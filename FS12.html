@@ -9,6 +9,7 @@
 <nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button><button id="stores">4 · Подвески</button></nav>
 <figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
 <section id="weapons">
+ <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button></div>
  <div id="picker">Оружие (W) &nbsp;</div>
  <p>Яркая рамка — выбранная подвеска. Цифра внутри — остаток на этой позиции. Тире — пусто.</p>
  <small>ПРОПОРЦИИ ЭКРАНА</small>
@@ -25,7 +26,7 @@ figure.full #layer{left:21.5%;top:9.55%;width:53.7%;height:39.1%;clip-path:polyg
 .stores #panel{left:14.75%;top:20.357%;width:71.25%;height:52.857%;display:block}
 .stores.test #panel{inset:0;width:100%;height:100%}
 #panel[hidden]{display:none}
-#weapons{margin-top:20px;text-align:center}#picker button,select{margin:3px;padding:8px 14px;font:15px monospace}
+#weapons{margin-top:14px;text-align:center}#picker button,#views button,select{margin:3px;padding:8px 14px;font:15px monospace}
 select{background:#121c20;color:#ddd;border:1px solid #344448;border-radius:4px}
 figure.stores.tall{max-width:min(510px,57vh)}
 </style>
@@ -67,9 +68,12 @@ document.onkeydown=e=>{
  if(e.code==='KeyC'&&current===3)choices[(selected+1)%choices.length].click()
  if(e.code==='Digit4')stores.click()
  if(e.code==='KeyW'&&!weapons.hidden)cycle()
+ if(e.code==='KeyP'&&!weapons.hidden)views[rear?0:1].click()
 }
 const picker=document.querySelector('#picker')
-let weapon=1
+let weapon=1,rear=true
+const views=[...document.querySelectorAll('#views button')]
+views.forEach((b,k)=>b.onclick=()=>{rear=!!k;layout()})
 profile.names.forEach((name,index)=>{
  const b=document.createElement('button')
  b.textContent=name
@@ -91,7 +95,8 @@ function layout(){
  cm.hidden=detail||current!==3
  document.querySelector('#desc').textContent=detail?'':notes[current]
  Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
- drawStores(panel,profile,weapon,aspect)
+ views.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===rear))
+ drawStores(panel,profile,weapon,aspect,rear)
 }
 ratio.onchange=layout
 stores.click()
