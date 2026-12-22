@@ -11,7 +11,8 @@
 <section id="weapons">
  <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button></div>
  <div id="picker">Оружие (W) &nbsp;</div>
- <p>Яркая рамка — выбранная подвеска. Цифра внутри — остаток на этой позиции. Тире — пусто.</p>
+  <p>Заливка — выбранное оружие. G — пушка. Цифра — остаток на позиции. Тире — пусто.</p>
+  <p id="missing" hidden>Для этого оружия пока нет снимка игрового значка.</p>
  <small>ПРОПОРЦИИ ЭКРАНА</small>
   <select id="ratio" aria-label="Пропорции экрана"><option value="0">FS-12 · в кабине</option><option value="1">Квадрат 1:1</option><option value="2">Широкий 16:9</option><option value="3">Вертикальный 3:4</option></select>
 </section>
@@ -71,7 +72,7 @@ document.onkeydown=e=>{
  if(e.code==='KeyP'&&!weapons.hidden)views[rear?0:1].click()
 }
 const picker=document.querySelector('#picker')
-let weapon=1,rear=true
+let weapon=0,rear=true
 const views=[...document.querySelectorAll('#views button')]
 views.forEach((b,k)=>b.onclick=()=>{rear=!!k;layout()})
 profile.names.forEach((name,index)=>{
@@ -96,6 +97,7 @@ function layout(){
  document.querySelector('#desc').textContent=detail?'':notes[current]
  Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
  views.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===rear))
+ document.querySelector('#missing').hidden=!!profile.icons[weapon]
  drawStores(panel,profile,weapon,aspect,rear)
 }
 ratio.onchange=layout
