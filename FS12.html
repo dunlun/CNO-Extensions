@@ -6,20 +6,46 @@
 *{box-sizing:border-box}body{margin:0 auto;padding:3vw;background:#090e11;color:#dee8e7;font:16px/1.5 system-ui;max-width:1850px}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:24px;margin:0}small,footer{font:13px monospace;letter-spacing:1px;color:#99b9af}nav{justify-content:flex-start;margin:22px 0}button{background:#121c20;border:1px solid #344448;color:#b9c9c8;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}button:hover{border-color:#79d598}button[aria-pressed=true]{color:#091710;background:#81ebb0}#zoom{margin-left:auto}figure{position:relative;margin:0;overflow:hidden;aspect-ratio:950/390;background:#05090b}img{position:absolute;width:100%;display:block}#base{width:210.526316%;left:-55.578947%;top:-148.717949%}figure.full{aspect-ratio:16/9;max-width:125vh;margin:auto}.full #base{width:100%;left:0;top:0}.full #layer{width:47.5%;left:26.4%;top:51.555556%}p{color:#c6d6d5}footer{border-top:1px solid #2c383a;padding-top:16px;letter-spacing:0}
 </style>
 <header><h1>FS-12 &nbsp; / &nbsp; Дисплеи CNO-EVIL</h1><small>МАКЕТЫ · TSD + RWR</small></header>
-<nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button></nav>
+<nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button><button id="stores">4 · Подвески</button></nav>
 <figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
+<section id="weapons">
+ <div id="picker">Оружие (W) &nbsp;</div>
+ <p>Яркая рамка — выбранная подвеска. Цифра внутри — остаток на этой позиции. Тире — пусто.</p>
+ <small>ПРОПОРЦИИ ЭКРАНА</small>
+  <select id="ratio" aria-label="Пропорции экрана"><option value="0">FS-12 · в кабине</option><option value="1">Квадрат 1:1</option><option value="2">Широкий 16:9</option><option value="3">Вертикальный 3:4</option></select>
+</section>
 <div id="cm">Контрмеры (C) &nbsp; <button>FLARE</button> <button>ECM</button> <button>CHAFF</button> <button>DECOY</button></div>
+<style>
+figure.stores{max-width:min(1000px,96vh);margin:auto}
+.stores img,.stores.test #base{display:none}
+figure.stores #base{display:block;width:500%;left:-192.5%;top:-178.57143%}
+figure.full #layer{left:21.5%;top:9.55%;width:53.7%;height:39.1%;clip-path:polygon(3.1% 8%,96.6% 8%,97.9% 92%,2.4% 92%)}
+#panel{position:absolute;background:#03090b;display:none}
+.full #panel{left:41.45%;top:49.51%;width:14.25%;height:13.15%;display:block}
+.stores #panel{left:14.75%;top:20.357%;width:71.25%;height:52.857%;display:block}
+.stores.test #panel{inset:0;width:100%;height:100%}
+#panel[hidden]{display:none}
+#weapons{margin-top:20px;text-align:center}#picker button,select{margin:3px;padding:8px 14px;font:15px monospace}
+select{background:#121c20;color:#ddd;border:1px solid #344448;border-radius:4px}
+figure.stores.tall{max-width:min(510px,57vh)}
+</style>
 <style>#cm{margin-top:16px}#cm button{font:14px monospace;padding:8px 12px}</style>
 <p id="desc"></p>
-<footer><span>0–3 или ← → · выбор варианта &nbsp; / &nbsp; V · масштаб</span><span>Условные полётные данные и контакты</span></footer>
+<footer><span>0–4 · вариант &nbsp; / &nbsp; V · масштаб &nbsp; / &nbsp; W · оружие</span><span>Демонстрационная загрузка и условные позиции подвесок</span></footer>
+<script src="stores.js"></script>
 <script>
-const buttons=[...document.querySelectorAll('nav button')], layer=document.querySelector('#layer'),zoom=buttons.pop()
+const buttons=[...document.querySelectorAll('nav button')], layer=document.querySelector('#layer'),stores=buttons.pop(),zoom=buttons.pop()
 const notes=['Исходный снимок на полосе. Оба дисплея без изменений.','Курс и топливо слева. Справа — направление главной угрозы и готовность постановщика помех.','Слева — полётные данные, маршрут и выбранная цель. Справа — сводка угроз, уровень сигнала и средства защиты.','Дополнительно — перегрузка, число Маха, запас времени, скорость сближения и часовые отметки на RWR.']
 notes[3]='RWR · Зелёные скобки отмечают границы нотча. В CM SEL показан остаток контрмер, для ECM — заряд в процентах.'
 const cm=document.querySelector('#cm'),choices=[...cm.querySelectorAll('button')]
-let current=3,selected=0
+let current=3,selected=0,detail=true,full=false
+const fig=document.querySelector('figure'),weapons=document.querySelector('#weapons'),ratio=document.querySelector('#ratio')
+const panel=document.createElementNS('http://www.w3.org/2000/svg','svg')
+panel.id='panel'
+fig.append(panel)
 choices.forEach((b,k)=>b.onclick=()=>{selected=k;show(3)})
 function show(i){
+ detail=false
  current=(i+4)%4
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===current))
  layer.style.visibility=current?'visible':'hidden'
@@ -27,9 +53,11 @@ function show(i){
  choices.forEach((b,k)=>b.setAttribute('aria-pressed',k===selected))
  if(current)layer.src=['','Minimal.png','Tactical.png',selected?'Advanced-'+choices[selected].textContent+'.png':'Advanced.png'][current]
  document.querySelector('#desc').textContent=notes[current]
+ layout()
 }
 buttons.forEach((b,k)=>b.onclick=()=>show(k))
-zoom.onclick=()=>zoom.textContent=document.querySelector('figure').classList.toggle('full')?'Крупный план':'Вся кабина'
+zoom.onclick=()=>{full=detail||!full;detail=false;layout()}
+stores.onclick=()=>{show(3);detail=true;full=false;layout()}
 document.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  if(/^[0-3]$/.test(e.key))show(+e.key)
@@ -37,6 +65,34 @@ document.onkeydown=e=>{
  if(e.key==='ArrowRight')show(current+1)
  if(e.code==='KeyV')zoom.click()
  if(e.code==='KeyC'&&current===3)choices[(selected+1)%choices.length].click()
+ if(e.code==='Digit4')stores.click()
+ if(e.code==='KeyW'&&!weapons.hidden)cycle()
 }
-show(3)
+const picker=document.querySelector('#picker')
+let weapon=1
+profile.names.forEach((name,index)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{weapon=index;layout()}
+ picker.append(b)
+})
+function cycle(){weapon=(weapon+1)%profile.names.length;layout()}
+function layout(){
+ const aspect=detail?Number(ratio.value):0
+ fig.className=detail?'stores'+(aspect?' test':'')+([1,3].includes(aspect)?' tall':''):full?'full':''
+ fig.style.aspectRatio=detail?['400/280','1','16/9','3/4'][aspect]:''
+ document.querySelector('#base').src=detail||full?'Cockpit.jpg':'FS12.jpg'
+ stores.setAttribute('aria-pressed',detail)
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',!detail&&k===current))
+ zoom.textContent=full?'Верхние дисплеи':'Вся кабина'
+ weapons.hidden=!(detail||full&&current===3)
+ panel.toggleAttribute('hidden',weapons.hidden)
+ ratio.disabled=!detail
+ cm.hidden=detail||current!==3
+ document.querySelector('#desc').textContent=detail?'':notes[current]
+ Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
+ drawStores(panel,profile,weapon,aspect)
+}
+ratio.onchange=layout
+stores.click()
 </script></html>
