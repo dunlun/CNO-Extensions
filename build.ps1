@@ -1,0 +1,32 @@
+param(
+    [string]$Game = 'E:\SteamLibrary\steamapps\common\Nuclear Option',
+    [switch]$Install
+)
+$ErrorActionPreference = 'Stop'
+$managed = Join-Path $Game 'NuclearOption_Data\Managed'
+$bep = Join-Path $Game 'BepInEx'
+$compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$modules = 'mscorlib','System','System.Core','netstandard','UnityEngine','UnityEngine.CoreModule',
+    'UnityEngine.InputLegacyModule','UnityEngine.PhysicsModule','UnityEngine.UI','UnityEngine.UIModule',
+    'UnityEngine.TextRenderingModule','Unity.TextMeshPro','Unity.Collections','Unity.Mathematics',
+    'Mirage','Mirage.SocketLayer','UniTask','Assembly-CSharp'
+$references = $modules | ForEach-Object { "/reference:$managed\$_.dll" }
+$references += "/reference:$bep\core\BepInEx.dll"
+$references += "/reference:$bep\plugins\CNO-EVIL\CNOEVIL.dll"
+$sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
+$out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
+$dll = Join-Path $out.FullName 'CnoExtensions.dll'
+& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/out:$dll" @references @sources
+if ($LASTEXITCODE) { throw 'Build failed; game files unchanged.' }
+[Reflection.AssemblyName]::GetAssemblyName($dll).FullName
+if ($Install) {
+    if (Get-Process NuclearOption -ErrorAction SilentlyContinue) { throw 'Close Nuclear Option before installing.' }
+    $folder = New-Item -ItemType Directory -Force "$bep\plugins\CNO-Extensions"
+    $dest = Join-Path $folder.FullName 'CnoExtensions.dll'
+    if (Test-Path -LiteralPath $dest) {
+        Copy-Item -LiteralPath $dest -Destination "$PSScriptRoot\bin\previous.dll"
+    }
+    Copy-Item -LiteralPath $dll -Destination $dest -Force
+    if ((Get-FileHash $dll).Hash -ne (Get-FileHash $dest).Hash) { throw 'Installation verification failed.' }
+    Write-Output "Installed: $dest"
+}
