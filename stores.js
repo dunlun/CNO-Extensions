@@ -23,11 +23,17 @@ function aftView(p,selected){
  const gun=p.stations.find(s=>s[2]===0)
  const stations=order.map(([,,id,n],i)=>{
   const x=(i-(order.length-1)/2)*pitch
-  return `<path d="M${x} 60V${98-10*k}" stroke="${id===selected&&n?green:dim}" stroke-width="1.5"/>
+  const start=Math.abs(x)<15?64:59-Math.abs(x)*.04
+  return `<path d="M${x} ${start}V${98-10*k}" stroke="${id===selected&&n?green:dim}" stroke-width="1.5"/>
   <g transform="translate(${x} 98) scale(${k})">${badge(id,n,selected)}</g>`
  }).join('')
- return `<path d="M-78 60H78M0 60V19M-22 33H22" stroke="#62d991" stroke-width="2.5"/>
- ${stations}<g transform="translate(0 60)">${gun?badge(0,gun[3],selected,true):`<circle r="10" stroke="${green}" fill="${bg}"/>`}</g>`
+ return `${stations}
+ <g stroke="#62d991" stroke-width="1.7" fill="#0b291e" stroke-linejoin="round">
+  <path d="M-4 44L-2 12H2L4 44Z"/>
+  <path d="M-8 39L-32 31L-30 36L-10 46H10L30 36L32 31L8 39Z"/>
+  <path d="M-79 51L-16 46Q-12 36 0 36Q12 36 16 46L79 51L77 56L17 59Q12 71 0 71Q-12 71 -17 59L-77 56Z"/>
+ </g>
+ <g transform="translate(0 54)">${gun?badge(0,gun[3],selected,true):`<circle r="10" stroke="${green}" fill="${bg}"/>`}</g>`
 }
 function topView(p,selected){
  return [1,-1].map(side=>`<path d="${p.half}" transform="scale(${side} 1)" fill="#0c2b21" stroke="#54c382" stroke-width="1.5"/>`).join('')+
