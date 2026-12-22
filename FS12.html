@@ -9,6 +9,7 @@
 <nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button><button id="stores">4 · Подвески</button></nav>
 <figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
 <section id="weapons">
+ <div id="layouts">Оружие (L) &nbsp; <button>Слева</button> <button>Снизу</button></div>
  <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button>
  <label>Точек подвески <select id="count"></select></label></div>
  <div id="picker">Оружие (W) &nbsp;</div>
@@ -28,7 +29,7 @@ figure.full #layer{left:21.5%;top:9.55%;width:53.7%;height:39.1%;clip-path:polyg
 .stores #panel{left:14.75%;top:20.357%;width:71.25%;height:52.857%;display:block}
 .stores.test #panel{inset:0;width:100%;height:100%}
 #panel[hidden]{display:none}
-#weapons{margin-top:14px;text-align:center}#picker button,#views button,select{margin:3px;padding:8px 14px;font:15px monospace}
+#weapons{margin-top:14px;text-align:center}#weapons button,select{margin:3px;padding:8px 14px;font:15px monospace}
 select{background:#121c20;color:#ddd;border:1px solid #344448;border-radius:4px}
 figure.stores.tall{max-width:min(510px,57vh)}
 </style>
@@ -71,9 +72,12 @@ document.onkeydown=e=>{
  if(e.code==='Digit4')stores.click()
  if(e.code==='KeyW'&&!weapons.hidden)cycle()
  if(e.code==='KeyP'&&!weapons.hidden)views[rear?0:1].click()
+ if(e.code==='KeyL'&&!weapons.hidden)layouts[bottom?0:1].click()
 }
 const picker=document.querySelector('#picker')
-let weapon=1,rear=true
+let weapon=0,rear=true,bottom=true
+const layouts=[...document.querySelectorAll('#layouts button')]
+layouts.forEach((b,k)=>b.onclick=()=>{bottom=!!k;layout()})
 const count=document.querySelector('#count')
 for(let n=0;n<=16;n++)count.add(new Option(n,n,false,n===6))
 count.onchange=layout
@@ -108,7 +112,8 @@ function layout(){
  Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
  views.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===rear))
  document.querySelector('#missing').hidden=!!profile.icons[weapon]
- drawStores(panel,demo,weapon,aspect,rear)
+ layouts.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===bottom))
+ drawStores(panel,demo,weapon,aspect,rear,bottom)
 }
 ratio.onchange=layout
 stores.click()
