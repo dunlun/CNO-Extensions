@@ -32,34 +32,42 @@ function mark($x,$y,$s,$c){
 function diamond($x,$y,$c){
  foreach($i in -1,1){foreach($j in -1,1){line ($x+$i*10) $y $x ($y+$j*10) $c 1.15}}
 }
-# Trace the margin around each scope. The outer edge follows the photographed bezel.
-function arcX($cx,$cy,$rx,$ry,$side,$y){
- $dy=($y-$cy)/$ry
- return $cx+$side*$rx*[math]::Sqrt(1-$dy*$dy)
-}
-function rail($cx,$cy,$rx,$ry,[int]$side,$edgeTop,$edgeBottom,$from,$to,$cuts){
+# Each photographed ring is a slightly sheared ellipse. Offset its normal
+# by a fixed distance so the gap stays the same even on the sloping parts.
+function rail($scope,[int]$side,$edgeTop,$edgeBottom,$cuts){
+ $cx,$cy,$rx,$ry,$shear=$scope
+ $gap=10.0
+ $points=[Drawing.PointF[]]::new(305)
+ for($i=0;$i -lt $points.Length;$i++){
+  $theta=($i-152)*[math]::PI/360
+  $u=$side*[math]::Cos($theta)
+  $v=[math]::Sin($theta)
+  $nx=$u/$rx
+  $ny=($v-$shear*$nx)/$ry
+  $scale=$gap/[math]::Sqrt($nx*$nx+$ny*$ny)
+  $points[$i]=[Drawing.PointF]::new(($cx+$rx*$u+$shear*$v+$scale*$nx),($cy+$ry*$v+$scale*$ny))
+ }
  $pen=[Drawing.Pen]::new((color '2DA967'),1.05)
- $a=[math]::Atan2(($from-$cy),((arcX $cx $cy $rx $ry 1 $from)-$cx))*180/[math]::PI
- $b=[math]::Atan2(($to-$cy),((arcX $cx $cy $rx $ry 1 $to)-$cx))*180/[math]::PI
- if($side -lt 0){$a=180-$a;$b=180-$b}
- $g.DrawArc($pen,[single]($cx-$rx),[single]($cy-$ry),[single](2*$rx),[single](2*$ry),[single]$a,[single]($b-$a))
+ $g.DrawLines($pen,$points)
  $pen.Dispose()
+ $j=1
  foreach($y in $cuts){
-  $x=arcX $cx $cy $rx $ry $side $y
+  while($points[$j].Y -lt $y){$j++}
+  $p=$points[$j-1];$q=$points[$j]
+  $x=$p.X+($q.X-$p.X)*($y-$p.Y)/($q.Y-$p.Y)
   $end=$edgeTop+($edgeBottom-$edgeTop)*($y-611)/326
   line $x $y $end $y '268657' .9
   line $x $y ($x+6*$side) $y '43B77A' 1.1
  }
 }
 function separators{
- # TSD: keep the range controls, target data and endurance readout clear.
- rail 781 774 147 155 -1 571 557 624 924 @(641,697,748,793,839,893)
- rail 781 774 147 155 1 997 998 624 924 @(641,704,777,850)
- # RWR: uninterrupted left edge, individual right-hand groups.
- rail 1224.5 774 147 156 -1 1010 1010 623 925 @(641,706,769,829)
- rail 1224.5 774 147 156 1 1434 1447 623 696 @(641,696)
- rail 1224.5 774 147 156 1 1434 1447 716 776 @(716,776)
- rail 1224.5 774 147 156 1 1434 1447 808 925 @(808)
+ # Center, radii and lateral shift at the bottom of the ring (2000 x 1125).
+ $tsd=780.86,775.96,136.51,143.5,-3.18
+ $rwr=1224.79,776.06,136.72,143.90,3.19
+ rail $tsd -1 571 557 @(641,697,748,793,839,893)
+ rail $tsd 1 997 998 @(641,704,777,850)
+ rail $rwr -1 1010 1010 @(641,706,769,829)
+ rail $rwr 1 1434 1447 @(641,706,792)
 }
 function savePreview($bitmap,$name){
  $out=[Drawing.Bitmap]::new(1900,780)
