@@ -7,7 +7,7 @@
 </style>
 <header><h1>FS-12 &nbsp; / &nbsp; Дисплеи CNO-EVIL</h1><small>МАКЕТЫ · TSD + RWR</small></header>
 <nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button><button id="stores">4 · Подвески</button></nav>
-<figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
+<figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><div id="layer"><img id="display" src="Advanced.png" alt="Индикация на дисплеях"><img id="lines" src="Separators.png" alt=""></div></figure>
 <section id="weapons">
  <div id="layouts">Оружие (L) &nbsp; <button>Слева</button> <button>Снизу</button></div>
  <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button>
@@ -18,8 +18,14 @@
  <small>ПРОПОРЦИИ ЭКРАНА</small>
   <select id="ratio" aria-label="Пропорции экрана"><option value="0">FS-12 · в кабине</option><option value="1">Квадрат 1:1</option><option value="2">Широкий 16:9</option><option value="3">Вертикальный 3:4</option></select>
 </section>
-<div id="cm">Контрмеры (C) &nbsp; <button>FLARE</button> <button>ECM</button> <button>CHAFF</button> <button>DECOY</button></div>
+<div id="controls"><button id="borders" aria-pressed="true">Разделители (S)</button>
+<div id="cm">Контрмеры (C) &nbsp; <button>FLARE</button> <button>ECM</button> <button>CHAFF</button> <button>DECOY</button></div></div>
 <style>
+#layer{position:absolute;inset:0}
+#layer img{inset:0;height:100%}
+#lines[hidden],#controls[hidden]{display:none}
+#controls{display:flex;align-items:baseline;gap:24px;flex-wrap:wrap;margin-top:12px}
+#borders{font-size:14px;padding:8px 12px}
 figure.stores{max-width:min(1000px,96vh);margin:auto}
 .stores img,.stores.test #base{display:none}
 figure.stores #base{display:block;width:500%;left:-192.5%;top:-178.57143%}
@@ -42,6 +48,9 @@ const buttons=[...document.querySelectorAll('nav button')], layer=document.query
 const notes=['Исходный снимок на полосе. Оба дисплея без изменений.','Курс и топливо слева. Справа — направление главной угрозы и готовность постановщика помех.','Слева — полётные данные, маршрут и выбранная цель. Справа — сводка угроз, уровень сигнала и средства защиты.','Дополнительно — перегрузка, число Маха, запас времени, скорость сближения и часовые отметки на RWR.']
 notes[3]='RWR · Зелёные скобки отмечают границы нотча. В CM SEL показан остаток контрмер, для ECM — заряд в процентах.'
 const cm=document.querySelector('#cm'),choices=[...cm.querySelectorAll('button')]
+const borders=document.querySelector('#borders'),lines=document.querySelector('#lines')
+let framed=true
+borders.onclick=()=>{framed=!framed;layout()}
 let current=3,selected=0,detail=true,full=false
 const fig=document.querySelector('figure'),weapons=document.querySelector('#weapons'),ratio=document.querySelector('#ratio')
 const panel=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -55,7 +64,7 @@ function show(i){
  layer.style.visibility=current?'visible':'hidden'
  cm.hidden=current!==3
  choices.forEach((b,k)=>b.setAttribute('aria-pressed',k===selected))
- if(current)layer.src=['','Minimal.png','Tactical.png',selected?'Advanced-'+choices[selected].textContent+'.png':'Advanced.png'][current]
+ if(current)document.querySelector('#display').src=['','Minimal.png','Tactical.png',selected?'Advanced-'+choices[selected].textContent+'.png':'Advanced.png'][current]
  document.querySelector('#desc').textContent=notes[current]
  layout()
 }
@@ -73,6 +82,7 @@ document.onkeydown=e=>{
  if(e.code==='KeyW'&&!weapons.hidden)cycle()
  if(e.code==='KeyP'&&!weapons.hidden)views[rear?0:1].click()
  if(e.code==='KeyL'&&!weapons.hidden)layouts[bottom?0:1].click()
+ if(e.code==='KeyS'&&current===3&&!detail)borders.click()
 }
 const picker=document.querySelector('#picker')
 let weapon=0,rear=true,bottom=true
@@ -107,7 +117,9 @@ function layout(){
  weapons.hidden=!(detail||full&&current===3)
  panel.toggleAttribute('hidden',weapons.hidden)
  ratio.disabled=!detail
- cm.hidden=detail||current!==3
+ document.querySelector('#controls').hidden=detail||current!==3
+ borders.setAttribute('aria-pressed',framed)
+ lines.hidden=!framed||current!==3
  document.querySelector('#desc').textContent=detail?'':notes[current]
  Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
  views.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===rear))
@@ -116,5 +128,5 @@ function layout(){
  drawStores(panel,demo,weapon,aspect,rear,bottom)
 }
 ratio.onchange=layout
-stores.click()
+show(3)
 </script></html>

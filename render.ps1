@@ -32,6 +32,53 @@ function mark($x,$y,$s,$c){
 function diamond($x,$y,$c){
  foreach($i in -1,1){foreach($j in -1,1){line ($x+$i*10) $y $x ($y+$j*10) $c 1.15}}
 }
+# Trace the margin around each scope. The outer edge follows the photographed bezel.
+function arcX($cx,$cy,$rx,$ry,$side,$y){
+ $dy=($y-$cy)/$ry
+ return $cx+$side*$rx*[math]::Sqrt(1-$dy*$dy)
+}
+function rail($cx,$cy,$rx,$ry,[int]$side,$edgeTop,$edgeBottom,$from,$to,$cuts){
+ $pen=[Drawing.Pen]::new((color '2DA967'),1.05)
+ $a=[math]::Atan2(($from-$cy),((arcX $cx $cy $rx $ry 1 $from)-$cx))*180/[math]::PI
+ $b=[math]::Atan2(($to-$cy),((arcX $cx $cy $rx $ry 1 $to)-$cx))*180/[math]::PI
+ if($side -lt 0){$a=180-$a;$b=180-$b}
+ $g.DrawArc($pen,[single]($cx-$rx),[single]($cy-$ry),[single](2*$rx),[single](2*$ry),[single]$a,[single]($b-$a))
+ $pen.Dispose()
+ foreach($y in $cuts){
+  $x=arcX $cx $cy $rx $ry $side $y
+  $end=$edgeTop+($edgeBottom-$edgeTop)*($y-611)/326
+  line $x $y $end $y '268657' .9
+  line $x $y ($x+6*$side) $y '43B77A' 1.1
+ }
+}
+function separators{
+ # TSD: keep the range controls, target data and endurance readout clear.
+ rail 781 774 147 155 -1 571 557 624 924 @(641,697,748,793,839,893)
+ rail 781 774 147 155 1 997 998 624 924 @(641,704,777,850)
+ # RWR: uninterrupted left edge, individual right-hand groups.
+ rail 1224.5 774 147 156 -1 1010 1010 623 925 @(641,706,769,829)
+ rail 1224.5 774 147 156 1 1434 1447 623 696 @(641,696)
+ rail 1224.5 774 147 156 1 1434 1447 716 776 @(716,776)
+ rail 1224.5 774 147 156 1 1434 1447 808 925 @(808)
+}
+function savePreview($bitmap,$name){
+ $out=[Drawing.Bitmap]::new(1900,780)
+ $gr=[Drawing.Graphics]::FromImage($out)
+ $gr.InterpolationMode='HighQualityBicubic'
+ $gr.DrawImage($bitmap,0,0,1900,780)
+ $out.Save("$PSScriptRoot\$name.png",[Drawing.Imaging.ImageFormat]::Png)
+ $gr.Dispose()
+ return $out
+}
+$frame=[Drawing.Bitmap]::new(3800,1560)
+$g=[Drawing.Graphics]::FromImage($frame)
+$g.SmoothingMode='AntiAlias'
+$g.ScaleTransform(4,4)
+$g.TranslateTransform(-528,-580)
+separators
+$g.Dispose()
+$framePreview=savePreview $frame 'Separators'
+$frame.Dispose()
 foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
  $mode='Advanced'
  $high=[Drawing.Bitmap]::new(3800,1560)
@@ -61,17 +108,17 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   block 1020 650 'PRIMARY' 'SAM' $amber
  txt 1020 683 'LOCK' 11 $amber
   $remaining=@{FLARE='40';ECM='82%';CHAFF='5';DECOY='1'}
-  txt 1366 817 'CM SEL' 9 $dim
-  line 1366 829 1438 829
+   txt 1372 819 'CM SEL' 9 $dim
+   line 1372 831 1439 831
   $row=833
   foreach($label in 'FLARE','ECM','CHAFF','DECOY'){
    $entry='{0,-5}{1,4}' -f $label,$remaining[$label]
    if($label -eq $cm){
     $brush=[Drawing.SolidBrush]::new((color $green))
-    $g.FillRectangle($brush,1366,$row,72,18)
+    $g.FillRectangle($brush,1372,$row,67,18)
     $brush.Dispose()
-    txt 1372 ($row+2) $entry 12 '07110D'
-   }else{txt 1372 ($row+2) $entry 12 $dim}
+    txt 1376 ($row+2) $entry 12 '07110D'
+   }else{txt 1376 ($row+2) $entry 12 $dim}
    $row+=22
   }
  if($mode -ne 'Minimal'){
@@ -81,12 +128,12 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   txt 574 914 'ETE     01:32' 10 $dim
   block 933 718 'RDR' 'AIR'
   txt 933 749 '60°' 10 $dim
-  line 899 862 986 862
-  line 899 862 899 924 $amber 1.5
-  txt 906 867 'TGT    01' 11 $amber
-  txt 906 882 'BRG   040°' 11
-  txt 906 897 'RNG  19 KM' 11
-  txt 906 912 'ALT  8400' 11
+  line 910 862 986 862
+  line 910 862 910 924 $amber 1.5
+  txt 917 867 'TGT    01' 11 $amber
+  txt 917 882 'BRG   040°' 11
+  txt 917 897 'RNG  19 KM' 11
+  txt 917 912 'ALT  8400' 11
   block 1019 719 'SIGNAL' '72%' $amber
   gauge 1021 752 7 $amber
   txt 1019 840 'CONTACTS' 9 $dim
@@ -102,7 +149,7 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   block 933 801 'VC KT' '+320'
   txt 636 618 'G +1.0' 10
   txt 859 618 'MAX +4.6' 10 $dim
-  txt 812 924 'END 24:36' 10 $dim
+  txt 756 922 'END 24:36' 10 $dim
   block 1019 781 'REL BRG' '028°' $amber
   block 1377 729 'MODE' 'MAN'
   txt 1090 618 'TRK  1' 10 $amber
@@ -125,17 +172,18 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   }
  }
  $g.Dispose()
- $out=[Drawing.Bitmap]::new(1900,780)
- $gr=[Drawing.Graphics]::FromImage($out)
- $gr.InterpolationMode='HighQualityBicubic'
- $gr.DrawImage($high,0,0,1900,780)
  $name=if($cm -eq 'FLARE'){'Advanced'}else{"Advanced-$cm"}
- $out.Save("$PSScriptRoot\$name.png",[Drawing.Imaging.ImageFormat]::Png)
+ $out=savePreview $high $name
  if($cm -eq 'FLARE'){
+  $gr=[Drawing.Graphics]::FromImage($out)
+  $gr.DrawImageUnscaled($framePreview,0,0)
+  $gr.Dispose()
+  $out.Save("$PSScriptRoot\AdvancedFramed.png",[Drawing.Imaging.ImageFormat]::Png)
   $crop=$out.Clone([Drawing.Rectangle]::new(950,50,916,680),$out.PixelFormat)
   $crop.Save("$PSScriptRoot\RWR.png",[Drawing.Imaging.ImageFormat]::Png)
   $crop.Dispose()
  }
- $gr.Dispose();$out.Dispose();$high.Dispose()
+ $out.Dispose();$high.Dispose()
 }
+$framePreview.Dispose()
 $src.Dispose()
