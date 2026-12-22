@@ -33,6 +33,13 @@ function aftView(p,selected){
   <path d="M-8 39L-32 31L-30 36L-10 46H10L30 36L32 31L8 39Z"/>
   <path d="M-79 51L-16 46Q-12 36 0 36Q12 36 16 46L79 51L77 56L17 59Q12 71 0 71Q-12 71 -17 59L-77 56Z"/>
  </g>
+ <g stroke="#419968" stroke-width="1" fill="none" stroke-linejoin="round">
+  ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
+   <path d="M21 58L22 54L70 53L71 56M49 53.5L50 57M73 51L74 56"/>
+   <path d="M2.5 21L.5 22V35M15 41L26 35.5"/>
+   <path d="M4 40Q12 42 14 49M5 68Q11 66 14 60"/>
+  </g>`).join('')}
+ </g>
  <g transform="translate(0 54)">${gun?badge(0,gun[3],selected,true):`<circle r="10" stroke="${green}" fill="${bg}"/>`}</g>`
 }
 function topView(p,selected){
