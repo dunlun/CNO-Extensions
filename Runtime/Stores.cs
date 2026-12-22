@@ -17,6 +17,14 @@ namespace CnoExtensions
         static readonly string[] Readouts = {
             "weaponName","weaponAmmo","weaponImage","flaresToggleImage","flaresValue","jammerToggleImage","jammerValue"
         };
+        // TMP can render above an opaque UI mesh. Suppress only the original
+        // cockpit readouts, leaving WeaponCMStatus subscribed to game events.
+        static readonly string[] NativeFields = {
+            "weaponName", "weaponAmmo", "weaponImage", "flaresToggleImage", "flaresToggleLabel",
+            "flaresValue", "jammerToggleImage", "jammerToggleLabel", "jammerValueBar", "jammerValue"
+        };
+        readonly List<Graphic> nativeGraphics = new List<Graphic>();
+        readonly List<Graphic> suppressed = new List<Graphic>();
         readonly Aircraft ac;
         readonly WeaponManager manager;
         readonly ManualLogSource log;
@@ -52,9 +60,9 @@ namespace CnoExtensions
                 // Include the native frame without covering the switches below it.
                 bounds.xMin-=4;
                 bounds.xMax+=4;
-                bounds.yMin-=2;
+                bounds.yMin-=7;
                 bounds.yMax+=3;
-                return new Stores(portal,ac,log,parent,bounds,app.name);
+                return new Stores(portal,ac,log,parent,bounds,app.name,app);
             }
             // Some cockpit prefabs have a named panel and a separate HUD app.
             foreach(var r in canvas.GetComponentsInChildren<RectTransform>(true))
@@ -62,7 +70,7 @@ namespace CnoExtensions
                 if (!r.gameObject.activeInHierarchy || r.name!="WeaponPanel") continue;
                 var b=RectTransformUtility.CalculateRelativeRectTransformBounds(parent,r);
                 Rect rect=new Rect(b.min.x,b.min.y,b.size.x,b.size.y);
-                if (Usable(rect,parent)) return new Stores(portal,ac,log,parent,rect,r.name);
+                if (Usable(rect,parent)) return new Stores(portal,ac,log,parent,rect,r.name,null);
             }
             log.LogWarning("No matching cockpit weapons area (WeaponCMStatus count: "+apps.Length+
                            ", canvas "+parent.rect+"). Keeping original readout.");
@@ -102,7 +110,7 @@ namespace CnoExtensions
         }
 
         Stores(TacScreenPortalMFD portal,Aircraft aircraft,ManualLogSource logger,
-               RectTransform parent,Rect area,string source)
+               RectTransform parent,Rect area,string source,WeaponCMStatus app)
         {
             ac=aircraft;
             log=logger;
@@ -110,16 +118,44 @@ namespace CnoExtensions
             ui=Panel.Create(parent,portal.Font,"Stores",area.center-parent.rect.center,area.size,285,148);
             try
             {
+                if (app)
+                {
+                    foreach (string field in NativeFields)
+                    {
+                        var f=typeof(WeaponCMStatus).GetField(field,Fields);
+                        var graphic=f==null?null:f.GetValue(app) as Graphic;
+                        if (graphic && graphic.transform.IsChildOf(parent) && !nativeGraphics.Contains(graphic))
+                            nativeGraphics.Add(graphic);
+                    }
+                }
                 icon=G.Box("WeaponIcon",ui.transform,new Vector2(.5f,.5f),new Vector2(11,-54),
                            new Vector2(28,81),Panel.Green);
                 icon.rectTransform.localEulerAngles=new Vector3(0,0,90);
                 manager.OnWeaponsLoaded+=Reload;
-                log.LogInfo("Stores attached: "+source+" area "+area+" / canvas "+parent.rect);
+                log.LogInfo("Stores attached: "+source+" area "+area+" / canvas "+parent.rect+
+                            " / native graphics: "+nativeGraphics.Count);
             }
             catch { Dispose(); throw; }
         }
 
         void Reload() { dirty=true; }
+
+        void HideNative()
+        {
+            foreach (Graphic graphic in nativeGraphics)
+            {
+                if (!graphic || !graphic.enabled) continue;
+                if (!suppressed.Contains(graphic)) suppressed.Add(graphic);
+                graphic.enabled=false;
+            }
+        }
+
+        void RestoreNative()
+        {
+            foreach (Graphic graphic in suppressed)
+                if (graphic) graphic.enabled=true;
+            suppressed.Clear();
+        }
 
         void ReadMounts()
         {
@@ -179,6 +215,7 @@ namespace CnoExtensions
             var current=manager.currentWeaponStation;
             if (current==null || current.Cargo || !current.WeaponInfo || manager.hardpointSets==null)
             {
+                RestoreNative();
                 if (ui.gameObject.activeSelf) ui.gameObject.SetActive(false);
                 dirty=true;
                 return;
@@ -210,6 +247,8 @@ namespace CnoExtensions
                 new Vector2(28,81):new Vector2(81,28);
             AircraftDiagram(current);
             ui.End();
+            if (ui.isActiveAndEnabled) HideNative();
+            else RestoreNative();
         }
 
         void Frame(float x,float y,float w,float h,Color ink,float stroke)
@@ -300,6 +339,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            RestoreNative();
             if (manager) manager.OnWeaponsLoaded-=Reload;
             if (ui) { ui.gameObject.SetActive(false); UnityEngine.Object.Destroy(ui.gameObject); }
         }
