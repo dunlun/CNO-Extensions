@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FS-12 · CNO-EVIL</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:3vw;background:#090e11;color:#dee8e7;font:16px/1.5 system-ui;max-width:1850px}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:24px;margin:0}small,footer{font:13px monospace;letter-spacing:1px;color:#99b9af}nav{justify-content:flex-start;margin:22px 0}button{background:#121c20;border:1px solid #344448;color:#b9c9c8;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}button:hover{border-color:#79d598}button[aria-pressed=true]{color:#091710;background:#81ebb0}#zoom{margin-left:auto}figure{position:relative;margin:0;overflow:hidden;aspect-ratio:950/390;background:#05090b}img{position:absolute;width:100%;display:block}#base{width:210.526316%;left:-55.578947%;top:-148.717949%}figure.full{aspect-ratio:16/9;max-width:125vh;margin:auto}.full #base{width:100%;left:0;top:0}.full #layer{width:47.5%;left:26.4%;top:51.555556%}p{color:#c6d6d5}footer{border-top:1px solid #2c383a;padding-top:16px;letter-spacing:0}
+</style>
+<header><h1>FS-12 &nbsp; / &nbsp; Дисплеи CNO-EVIL</h1><small>МАКЕТЫ · TSD + RWR</small></header>
+<nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button></nav>
+<figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
+<div id="cm">Контрмеры (C) &nbsp; <button>FLARE</button> <button>ECM</button> <button>CHAFF</button> <button>DECOY</button></div>
+<style>#cm{margin-top:16px}#cm button{font:14px monospace;padding:8px 12px}</style>
+<p id="desc"></p>
+<footer><span>0–3 или ← → · выбор варианта &nbsp; / &nbsp; V · масштаб</span><span>Условные полётные данные и контакты</span></footer>
+<script>
+const buttons=[...document.querySelectorAll('nav button')], layer=document.querySelector('#layer'),zoom=buttons.pop()
+const notes=['Исходный снимок на полосе. Оба дисплея без изменений.','Курс и топливо слева. Справа — направление главной угрозы и готовность постановщика помех.','Слева — полётные данные, маршрут и выбранная цель. Справа — сводка угроз, уровень сигнала и средства защиты.','Дополнительно — перегрузка, число Маха, запас времени, скорость сближения и часовые отметки на RWR.']
+notes[3]='RWR · Зелёные скобки отмечают границы нотча. В CM SEL показан остаток контрмер, для ECM — заряд в процентах.'
+const cm=document.querySelector('#cm'),choices=[...cm.querySelectorAll('button')]
+let current=3,selected=0
+choices.forEach((b,k)=>b.onclick=()=>{selected=k;show(3)})
+function show(i){
+ current=(i+4)%4
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===current))
+ layer.style.visibility=current?'visible':'hidden'
+ cm.hidden=current!==3
+ choices.forEach((b,k)=>b.setAttribute('aria-pressed',k===selected))
+ if(current)layer.src=['','Minimal.png','Tactical.png',selected?'Advanced-'+choices[selected].textContent+'.png':'Advanced.png'][current]
+ document.querySelector('#desc').textContent=notes[current]
+}
+buttons.forEach((b,k)=>b.onclick=()=>show(k))
+zoom.onclick=()=>zoom.textContent=document.querySelector('figure').classList.toggle('full')?'Крупный план':'Вся кабина'
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(/^[0-3]$/.test(e.key))show(+e.key)
+ if(e.key==='ArrowLeft')show(current-1)
+ if(e.key==='ArrowRight')show(current+1)
+ if(e.code==='KeyV')zoom.click()
+ if(e.code==='KeyC'&&current===3)choices[(selected+1)%choices.length].click()
+}
+show(3)
+</script></html>
