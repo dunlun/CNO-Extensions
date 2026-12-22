@@ -39,6 +39,7 @@ function stationLayout(count,span=1){
  })
 }
 function aftView(p,selected,span=1){
+ const body=1+(span-1)*.45
  const order=p.stations.filter(s=>s[2]!==0).sort((a,b)=>a[0]-b[0])
  const gun=p.stations.find(s=>s[2]===0)
  const slots=stationLayout(order.length,span)
@@ -55,12 +56,12 @@ function aftView(p,selected,span=1){
  <g stroke="#62d991" stroke-width="1.4" fill="#0a251b" stroke-linejoin="round">
  ${[1,-1].map(s=>`<g transform="scale(${s} 1)">
   <path transform="scale(${Math.sqrt(span)} 1)" d="M6 30L23 -14H28L20 30Z M12 24L45 18 42 23 17 30Z"/>
-  <path d="M0 24L16 28 ${79*span} 31 ${79*span} 34 21 37 15 44 0 46Z"/>
-  <path d="M22 30L${72*span} 33M${13*Math.sqrt(span)} 29L${24*Math.sqrt(span)} -5" stroke="#327452"/></g>`).join('')}
- <circle cy="35" r="13" fill="#03090b"/><circle cy="35" r="9" stroke="#397e5c"/>
- <circle cy="35" r="5" stroke="#397e5c" fill="#03090b"/>
+  <path d="M0 24L${16*body} ${35-7*body} ${79*span} 31 ${79*span} 34 ${21*body} 37 ${15*body} ${35+9*body} 0 ${35+11*body}Z"/>
+  <path d="M${22*body} 30L${72*span} 33M${13*Math.sqrt(span)} 29L${24*Math.sqrt(span)} -5" stroke="#327452"/></g>`).join('')}
+ <circle cy="35" r="${13*body}" fill="#03090b"/><circle cy="35" r="${9*body}" stroke="#397e5c"/>
+ <circle cy="35" r="${5*body}" stroke="#397e5c" fill="#03090b"/>
  </g>
- ${gun?`<g transform="translate(0 6)">${badge(0,gun[3],selected)}</g>`:''}
+  ${gun?`<g transform="translate(0 ${6-13*(body-1)})">${badge(0,gun[3],selected)}</g>`:''}
  ${labels}</g>`
 }
 function topView(p,selected){
@@ -76,7 +77,7 @@ function drawStores(svg,p,selected,aspect,rear=false,bottom=false){
  const width=bottom||stack?w:w-split,height=bottom?bar:stack?h-split:h
  const cx=w-width/2,cy=height/2+(stack&&!bottom?split:0)
  const scale=Math.min(width/168,height/136)
- const span=bottom&&rear?Math.min(2,width/(168*scale)):1
+ const span=bottom&&rear?Math.min(1.42,width/(168*scale)):1
  const icon=p.icons[selected]
  const row=bar+(h-bar)/2
  const summary=bottom?
