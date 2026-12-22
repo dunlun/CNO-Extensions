@@ -84,7 +84,12 @@ namespace CnoExtensions
 
         public void Fill(float x, float y, float width, float height, Color ink)
         {
-            quads.Add(new Quad { A=At(x,y), B=At(x+width,y), C=At(x+width,y+height), D=At(x,y+height), Ink=ink });
+            Band(x,x+width,y,x,x+width,y+height,ink);
+        }
+
+        public void Band(float left, float right, float top, float lowerLeft, float lowerRight, float bottom, Color ink)
+        {
+            quads.Add(new Quad { A=At(left,top), B=At(right,top), C=At(lowerRight,bottom), D=At(lowerLeft,bottom), Ink=ink });
         }
 
         public void Line(float x, float y, float u, float v, Color ink, float thickness = 1f)

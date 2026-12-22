@@ -8,10 +8,13 @@ function line($x,$y,$u,$v,$c=$edge,$w=0.85){
  $g.DrawLine($pen,[single]$x,[single]$y,[single]$u,[single]$v)
  $pen.Dispose()
 }
-function txt($x,$y,$s,$size=11,$c=$green){
+function txt($x,$y,$s,$size=11,$c=$green,$right=$false){
  $font=[Drawing.Font]::new('Consolas',[single]$size,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
  $brush=[Drawing.SolidBrush]::new((color $c))
- $g.DrawString($s,$font,$brush,[single]$x,[single]$y,[Drawing.StringFormat]::GenericTypographic)
+ $format=[Drawing.StringFormat]::GenericTypographic.Clone()
+ $format.Alignment=if($right){'Far'}else{'Near'}
+ $g.DrawString($s,$font,$brush,[single]$x,[single]$y,$format)
+ $format.Dispose()
  $brush.Dispose()
  $font.Dispose()
 }
@@ -19,6 +22,11 @@ function block($x,$y,$label,$value,$c=$green){
  txt $x $y $label 9 $dim
  line $x ($y+12) ($x+53) ($y+12)
  txt $x ($y+15) $value 13 $c
+}
+function rightBlock($end,$y,$label,$value){
+ txt $end $y $label 9 $dim $true
+ line ($end-53) ($y+12) $end ($y+12)
+ txt $end ($y+15) $value 13 $green $true
 }
 function gauge($x,$y,$n,$c=$green){
  foreach($k in 0..9){
@@ -56,8 +64,22 @@ function rail($scope,[int]$side,$edgeTop,$edgeBottom,$cuts){
   $p=$points[$j-1];$q=$points[$j]
   $x=$p.X+($q.X-$p.X)*($y-$p.Y)/($q.Y-$p.Y)
   $end=$edgeTop+($edgeBottom-$edgeTop)*($y-611)/326
-  line $x $y $end $y '268657' .9
-  line $x $y ($x+6*$side) $y '43B77A' 1.1
+  $dx=2.2*($q.X-$p.X)/($q.Y-$p.Y)
+  $band=[Drawing.PointF[]]@(
+   [Drawing.PointF]::new(($x-$dx),($y-2.2))
+   [Drawing.PointF]::new($end,($y-2.2))
+   [Drawing.PointF]::new($end,($y+2.2))
+   [Drawing.PointF]::new(($x+$dx),($y+2.2))
+  )
+  $brush=[Drawing.SolidBrush]::new((color '0C422D'))
+  $g.FillPolygon($brush,$band)
+  $brush.Dispose()
+  line ($x-$dx) ($y-2.2) $end ($y-2.2) '2DA967' 1
+  line ($x+$dx) ($y+2.2) $end ($y+2.2) $edge 1
+  foreach($offset in 4,10,16){
+   $a=$end-$side*$offset
+   line $a ($y+2.2) ($a-3*$side) ($y-2.2) $green 1.45
+  }
  }
 }
 function separators{
@@ -110,7 +132,7 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
  line 813 703 818 694 $amber 1.3
  line 727 745 733 738 $cyan 1.5
  line 733 738 739 745 $cyan 1.5
- block 578 650 'HDG' '012°'
+  block 578 650 'HDG' ('012'+[char]176)
  block 575 848 'FUEL' '68%'
  gauge 577 881 7
   block 1020 650 'PRIMARY' 'SAM' $amber
@@ -134,12 +156,12 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   block 575 756 'ALT  FT' '12450'
   txt 574 900 'WP 03   12.4 KM' 11
   txt 574 914 'ETE     01:32' 10 $dim
-  block 933 718 'RDR' 'AIR'
-  txt 933 749 '60°' 10 $dim
+   rightBlock 992 718 'RDR' 'AIR'
+   txt 992 749 ('60'+[char]176) 10 $dim $true
   line 910 862 986 862
   line 910 862 910 924 $amber 1.5
   txt 917 867 'TGT    01' 11 $amber
-  txt 917 882 'BRG   040°' 11
+   txt 917 882 ('BRG   040'+[char]176) 11
   txt 917 897 'RNG  19 KM' 11
   txt 917 912 'ALT  8400' 11
   block 1019 719 'SIGNAL' '72%' $amber
@@ -150,16 +172,16 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   txt 1019 875 'SAM   1' 11 $amber
   txt 1019 890 'UNK   1'
   txt 1019 905 'MSL   0' 11 $dim
-  block 1375 650 'DECOY' 'RDY'
+   rightBlock 1431 650 'DECOY' 'RDY'
  }
  if($mode -eq 'Advanced'){
   block 575 800 'MACH' '0.82'
-  block 933 801 'VC KT' '+320'
+   rightBlock 992 801 'VC KT' '+320'
   txt 636 618 'G +1.0' 10
   txt 859 618 'MAX +4.6' 10 $dim
   txt 756 922 'END 24:36' 10 $dim
-  block 1019 781 'REL BRG' '028°' $amber
-  block 1377 729 'MODE' 'MAN'
+   block 1019 781 'REL BRG' ('028'+[char]176) $amber
+   rightBlock 1434 729 'MODE' 'MAN'
   txt 1090 618 'TRK  1' 10 $amber
   txt 1299 618 'SRC  3' 10
   foreach($n in 1,2,4,5,7,8,10,11){

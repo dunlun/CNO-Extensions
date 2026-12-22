@@ -97,7 +97,7 @@ namespace CnoExtensions
             outer = radius + Mathf.Min(9, radius * .07f);
             column = Mathf.Min(64, cx - outer - 10);
             xL = 9;
-            xR = w-column-8;
+            xR = w-column-xL;
             if (page is PortalPageTsd && ContactField != null)
                 contacts = ContactField.GetValue(page) as List<PortalContact>;
             var size = new Vector2(w,h);
@@ -125,23 +125,41 @@ namespace CnoExtensions
             if (ui) { ui.gameObject.SetActive(false); UnityEngine.Object.Destroy(ui.gameObject); }
         }
 
+        float RailX(int side, float y)
+        {
+            return cx + side*Mathf.Sqrt(Mathf.Max(0,outer*outer-(y-cy)*(y-cy)));
+        }
+
         void Rail(int side, float[] separators)
         {
-            ui.Arc(cx,cy,outer,side<0 ? 104 : -76,side<0 ? 256 : 76,Panel.Curve,1);
+            float edge = side<0 ? 4 : w-4;
+            float half = Mathf.Min(2.2f,h*.0075f);
             foreach (float row in separators)
             {
                 float y = row*h;
-                float x = cx + side*Mathf.Sqrt(Mathf.Max(0,outer*outer-(y-cy)*(y-cy)));
-                ui.Line(x,y,side<0?4:w-4,y,new Color32(38,134,87,255),.85f);
+                float a = RailX(side,y-half), b = RailX(side,y+half);
+                ui.Band(Mathf.Min(a,edge),Mathf.Max(a,edge),y-half,
+                        Mathf.Min(b,edge),Mathf.Max(b,edge),y+half,new Color32(12,66,45,255));
+                ui.Line(a,y-half,edge,y-half,Panel.Curve,1);
+                ui.Line(b,y+half,edge,y+half,Panel.Edge,1);
+                for (int i=0;i<3;i++)
+                {
+                    float x=edge-side*(4+i*6);
+                    ui.Line(x,y+half,x-side*3,y-half,Panel.Green,1.45f);
+                }
             }
+            ui.Arc(cx,cy,outer,side<0 ? 104 : -76,side<0 ? 256 : 76,Panel.Curve,1);
         }
 
         void Block(float x, float row, string label, string value, Color color)
         {
             float y = h*row;
-            ui.Text(x,y,column,9.5f,label,Panel.Dim);
-            ui.Line(x,y+6,x+column-3,y+6,Panel.Edge,.9f);
-            ui.Text(x,y+16,column,13,value,color);
+            bool right = x>cx;
+            var align = right ? TMPro.TextAlignmentOptions.Right : TMPro.TextAlignmentOptions.Left;
+            ui.Text(x,y,column,9.5f,label,Panel.Dim,align);
+            float start = right ? x+3 : x;
+            ui.Line(start,y+6,start+column-3,y+6,Panel.Edge,.9f);
+            ui.Text(x,y+16,column,13,value,color,align);
         }
 
         void Gauge(float x, float y, float amount, Color color)
@@ -189,7 +207,7 @@ namespace CnoExtensions
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
             var radar=ac.radar;
             Block(xR,.337f,"RDR",!radar?"--":radar.activated?"SCAN":"STBY",Panel.Green);
-            if (radar) ui.Text(xR,h*.337f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim);
+            if (radar) ui.Text(xR,h*.337f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
             string vc="--", targetAlt="--";
             // Only reuse the already filtered positions and velocities visible to the TSD.
             if (contacts!=null && CombatHUD.i!=null && CombatHUD.i.HasTargets)
