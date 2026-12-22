@@ -9,7 +9,8 @@
 <nav><button>0 · Оригинал</button><button>1 · Minimal</button><button>2 · Tactical</button><button>3 · Advanced</button><button id="zoom">Вся кабина</button><button id="stores">4 · Подвески</button></nav>
 <figure><img id="base" src="FS12.jpg" alt="Исходный снимок FS-12"><img id="layer" src="Advanced.png" alt="Индикация на дисплеях"></figure>
 <section id="weapons">
- <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button></div>
+ <div id="views">Проекция (P) &nbsp; <button>A · Сверху</button> <button>B · Сзади</button>
+ <label>Точек подвески <select id="count"></select></label></div>
  <div id="picker">Оружие (W) &nbsp;</div>
   <p>Заливка — выбранное оружие. G — пушка. Цифра — остаток на позиции. Тире — пусто.</p>
   <p id="missing" hidden>Для этого оружия пока нет снимка игрового значка.</p>
@@ -61,7 +62,7 @@ buttons.forEach((b,k)=>b.onclick=()=>show(k))
 zoom.onclick=()=>{full=detail||!full;detail=false;layout()}
 stores.onclick=()=>{show(3);detail=true;full=false;layout()}
 document.onkeydown=e=>{
- if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT'&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key))return
  if(/^[0-3]$/.test(e.key))show(+e.key)
  if(e.key==='ArrowLeft')show(current-1)
  if(e.key==='ArrowRight')show(current+1)
@@ -72,7 +73,10 @@ document.onkeydown=e=>{
  if(e.code==='KeyP'&&!weapons.hidden)views[rear?0:1].click()
 }
 const picker=document.querySelector('#picker')
-let weapon=0,rear=true
+let weapon=1,rear=true
+const count=document.querySelector('#count')
+for(let n=0;n<=16;n++)count.add(new Option(n,n,false,n===6))
+count.onchange=layout
 const views=[...document.querySelectorAll('#views button')]
 views.forEach((b,k)=>b.onclick=()=>{rear=!!k;layout()})
 profile.names.forEach((name,index)=>{
@@ -81,8 +85,14 @@ profile.names.forEach((name,index)=>{
  b.onclick=()=>{weapon=index;layout()}
  picker.append(b)
 })
-function cycle(){weapon=(weapon+1)%profile.names.length;layout()}
+function cycle(){
+ do{weapon=(weapon+1)%profile.names.length}while(picker.children[weapon].disabled)
+ layout()
+}
 function layout(){
+ const demo=demoProfile(+count.value)
+ Array.from(picker.children).forEach((b,k)=>b.disabled=!demo.stations.some(s=>s[2]===k&&s[3]>0))
+ if(picker.children[weapon].disabled)weapon=0
  const aspect=detail?Number(ratio.value):0
  fig.className=detail?'stores'+(aspect?' test':'')+([1,3].includes(aspect)?' tall':''):full?'full':''
  fig.style.aspectRatio=detail?['400/280','1','16/9','3/4'][aspect]:''
@@ -98,7 +108,7 @@ function layout(){
  Array.from(picker.children).forEach((b,k)=>b.setAttribute('aria-pressed',k===weapon))
  views.forEach((b,k)=>b.setAttribute('aria-pressed',!!k===rear))
  document.querySelector('#missing').hidden=!!profile.icons[weapon]
- drawStores(panel,profile,weapon,aspect,rear)
+ drawStores(panel,demo,weapon,aspect,rear)
 }
 ratio.onchange=layout
 stores.click()

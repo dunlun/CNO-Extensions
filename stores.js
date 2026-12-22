@@ -10,41 +10,63 @@ const profile={
 }
 const green='#82fa9d',dim='#399564',bg='#03090b'
 const text=(x,y,v,size,c=green)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}">${v}</text>`
-function badge(id,n,selected,circle=false){
+function badge(id,n,selected){
  const active=selected===id&&n>0
- const shape=circle?'<circle r="12"':'<rect x="-9" y="-10" width="18" height="20" rx="1"'
- return `${shape} fill="${active?green:bg}" stroke="${active?green:dim}" stroke-width="1.3"/>
- ${text(0,5,id===0?'G':n||'–',id&&n>9?12:15,active?bg:n?green:dim)}`
+ const size=id&&n>99?9:id&&n>9?12:15
+ return `<rect x="-9" y="-10" width="18" height="20" rx="1" fill="${active?green:bg}" stroke="${active?green:n?'#58c885':dim}"/>
+ ${active?`<path d="M-11 -7V-13H-5 M5 -13H11V-7 M-11 7V13H-5 M5 13H11V7" fill="none" stroke="#92ffb2" stroke-width="1.5"/>`:''}
+ ${text(0,size*.34,id===0?'G':n||'–',size,active?bg:n?green:dim)}`
+}
+function demoProfile(count){
+ if(count===6)return profile
+ const stations=[profile.stations[0]]
+ for(let i=0;i<count;i++){
+  const d=i-(count-1)/2,offset=Math.floor(Math.abs(d))
+  const id=[1,3,2][offset%3]
+  stations.push([d*150/count,68+Math.abs(d)*42/count,id,id===1?2:1])
+ }
+ return {...profile,stations}
+}
+// Reserve the full selection frame (23.5 x 27.5) on every station, even when empty.
+function stationLayout(count){
+ const pitch=Math.min(34,156/Math.max(count,1))
+ const stagger=count>8
+ const k=stagger?Math.min(.73,2*pitch/26):Math.min(1,pitch/26)
+ return Array.from({length:count},(_,i)=>{
+  const x=(i-(count-1)/2)*pitch
+  const y=stagger?56:62-Math.abs(x)/6
+  return {x,y,k,label:stagger?73+(i%2)*22:y+21}
+ })
 }
 function aftView(p,selected){
  const order=p.stations.filter(s=>s[2]!==0).sort((a,b)=>a[0]-b[0])
- const pitch=Math.min(34,156/Math.max(1,order.length))
- const k=Math.min(1,pitch/25)
  const gun=p.stations.find(s=>s[2]===0)
- const stations=order.map(([,,id,n],i)=>{
-  const x=(i-(order.length-1)/2)*pitch
-  const start=Math.abs(x)<15?64:59-Math.abs(x)*.04
-  return `<path d="M${x} ${start}V${98-10*k}" stroke="${id===selected&&n?green:dim}" stroke-width="1.5"/>
-  <g transform="translate(${x} 98) scale(${k})">${badge(id,n,selected)}</g>`
+ const slots=stationLayout(order.length)
+ const pylons=slots.map(({x,y,k,label},i)=>{
+  const [,,id,n]=order[i],active=selected===id&&n>0
+  const ink=active?green:n?'#58c885':dim
+  return `<path d="M${x} 33V${y-4*k}" stroke="${ink}" stroke-width="1.8"/>
+  ${n?`<g transform="translate(${x} ${y}) scale(${k})" stroke="${ink}">
+   <path d="M-5 -3L5 3M5 -3L-5 3" stroke-width="2"/><circle r="3.5" fill="${active?green:bg}"/></g>`:''}
+  ${label-y>24?`<path d="M${x} ${y+5}V${label-11*k}" stroke="${ink}" stroke-width=".8"/>`:''}`
  }).join('')
- return `${stations}
- <g stroke="#62d991" stroke-width="1.7" fill="#0b291e" stroke-linejoin="round">
-  <path d="M-4 44L-2 12H2L4 44Z"/>
-  <path d="M-8 39L-32 31L-30 36L-10 46H10L30 36L32 31L8 39Z"/>
-  <path d="M-79 51L-16 46Q-12 36 0 36Q12 36 16 46L79 51L77 56L17 59Q12 71 0 71Q-12 71 -17 59L-77 56Z"/>
+ const labels=slots.map(({x,label,k},i)=>`<g transform="translate(${x} ${label}) scale(${k})">${badge(order[i][2],order[i][3],selected)}</g>`).join('')
+ return `<g transform="translate(0 ${order.length>8?20:27})">${pylons}
+ <g stroke="#62d991" stroke-width="1.4" fill="#0a251b" stroke-linejoin="round">
+ ${[1,-1].map(s=>`<g transform="scale(${s} 1)">
+  <path d="M6 30L23 -14H28L20 30Z M12 24L45 18 42 23 17 30Z"/>
+  <path d="M0 24L16 28 79 31 79 34 21 37 15 44 0 46Z"/>
+  <path d="M22 30L72 33M13 29L24 -5" stroke="#327452"/></g>`).join('')}
+ <circle cy="35" r="13" fill="#03090b"/><circle cy="35" r="9" stroke="#397e5c"/>
+ <circle cy="35" r="5" stroke="#397e5c" fill="#03090b"/>
  </g>
- <g stroke="#419968" stroke-width="1" fill="none" stroke-linejoin="round">
-  ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
-   <path d="M21 58L22 54L70 53L71 56M49 53.5L50 57M73 51L74 56"/>
-   <path d="M2.5 21L.5 22V35M15 41L26 35.5"/>
-   <path d="M4 40Q12 42 14 49M5 68Q11 66 14 60"/>
-  </g>`).join('')}
- </g>
- <g transform="translate(0 54)">${gun?badge(0,gun[3],selected,true):`<circle r="10" stroke="${green}" fill="${bg}"/>`}</g>`
+ ${gun?`<g transform="translate(0 6)">${badge(0,gun[3],selected)}</g>`:''}
+ ${labels}</g>`
 }
 function topView(p,selected){
+ const k=Math.min(1,150/(26*Math.max(1,p.stations.length-1)))
  return [1,-1].map(side=>`<path d="${p.half}" transform="scale(${side} 1)" fill="#0c2b21" stroke="#54c382" stroke-width="1.5"/>`).join('')+
- p.stations.map(([x,y,id,n])=>`<g transform="translate(${x} ${y})">${badge(id,n,selected)}</g>`).join('')
+ p.stations.map(([x,y,id,n])=>`<g transform="translate(${x} ${y}) scale(${id?k:1})">${badge(id,n,selected)}</g>`).join('')
 }
 function drawStores(svg,p,selected,aspect,rear=false){
  const [w,h]=[[285,148],[230,230],[288,162],[210,280]][aspect]
