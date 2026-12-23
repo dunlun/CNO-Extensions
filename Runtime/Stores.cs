@@ -56,10 +56,17 @@ namespace CnoExtensions
             if (!canvas) return null;
             var parent=(RectTransform)canvas.transform;
             var apps=new List<Component>(canvas.GetComponentsInChildren<WeaponCMStatus>(true));
-            if(model==10)apps.AddRange(canvas.GetComponentsInChildren<WeaponIndicator>(true));
             foreach(var app in apps)
             {
                 if (!app.gameObject.activeInHierarchy) continue;
+                if(model==10){
+                    // fastBomber1 samples three rows of this tile side by side.
+                    // Its separate, rotated missile light starts at u=956.5.
+                    Vector2 unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
+                    var tile=new Rect(parent.rect.min+Vector2.Scale(new Vector2(812,15),unit),
+                                      Vector2.Scale(new Vector2(138,170),unit));
+                    return new Stores(portal,ac,log,parent,tile,app.name,app,model);
+                }
                 var local=app.transform as RectTransform;
                 if(!local)continue;
                 var global=BoundsOfReadouts(app,parent);
@@ -71,13 +78,9 @@ namespace CnoExtensions
                     bounds=global;
                 }
                 if(bounds.width<=0 || bounds.height<=0)continue;
-                if(model==10 && local.rect.width>local.rect.height*5 && local.rect.width<bounds.width*2)
-                    bounds=local.rect;
-                else {
-                    float pad=Mathf.Min(bounds.height*.04f,bounds.width*.025f);
-                    bounds.xMin-=pad;bounds.xMax+=pad;
-                    bounds.yMin-=model==4?7:pad;bounds.yMax+=pad;
-                }
+                float pad=Mathf.Min(bounds.height*.04f,bounds.width*.025f);
+                bounds.xMin-=pad;bounds.xMax+=pad;
+                bounds.yMin-=model==4?7:pad;bounds.yMax+=pad;
                 return new Stores(portal,ac,log,local,bounds,app.name,app,model);
             }
             // Some cockpit prefabs have a named panel and a separate HUD app.
@@ -133,7 +136,7 @@ namespace CnoExtensions
             manager=ac.weaponManager;
             model=index;strip=index==10;
             portrait=index==0||index==1||index==2||index==3||index==7||index==9;
-            float w=strip?440:285,h=strip?36:portrait?310:148;
+            float w=strip?138:285,h=strip?170:portrait?310:148;
             split=portrait?182:108;
             background=G.At("CNOX_Weapons",parent,new Vector2(.5f,.5f),area.center-parent.rect.center,new Vector2(w,h));
             background.localScale=new Vector3(area.width/w,area.height/h,1);
@@ -289,8 +292,8 @@ namespace CnoExtensions
             WeaponIcon.Refresh(icon,current);
             icon.color=ink;
             icon.rectTransform.localEulerAngles=Vector3.forward*(icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width?90:0);
-            icon.rectTransform.anchoredPosition=strip?new Vector2(-63,0):portrait?new Vector2(0,-85):new Vector2(11,-54);
-            var size=strip?new Vector2(72,20):portrait?new Vector2(150,37):new Vector2(81,28);
+            icon.rectTransform.anchoredPosition=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):new Vector2(11,-54);
+            var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):new Vector2(81,28);
             icon.rectTransform.sizeDelta=icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width?new Vector2(size.y,size.x):size;
             ui.End();
             if (ui.isActiveAndEnabled) HideNative();
@@ -299,13 +302,12 @@ namespace CnoExtensions
 
         void Strip(WeaponStation current,string name,string ammo,Color ink)
         {
-            ui.Band(33,413,1,1,439,35,Panel.Dark);
-            ui.Line(33,1,413,1,Panel.Curve);ui.Line(1,35,439,35,Panel.Curve);
-            ui.Line(1,35,33,1,Panel.Curve);ui.Line(413,1,439,35,Panel.Curve);
-            ui.Center(72,10,74,9,"WEAPON",Panel.Dim);
-            ui.Center(72,24,78,Mathf.Min(15,117f/Mathf.Max(1,name.Length)),name,ink);
-            ui.Center(227,10,50,9,"QTY",Panel.Dim);
-            ui.Center(227,24,50,Mathf.Min(18,76f/Mathf.Max(1,ammo.Length)),ammo,ink);
+            // Canvas y runs down here: groups 0..55, weapon 56..113, icon 114..170.
+            ui.Fill(0,0,138,170,Panel.Dark);
+            Frame(2,59,134,51,Panel.Edge,1.3f);
+            Frame(2,116,134,51,Panel.Edge,1.3f);
+            ui.Center(69,75,126,Mathf.Min(19,181f/Mathf.Max(1,name.Length)),name,ink);
+            ui.Center(69,97,126,Mathf.Min(18,180f/(4+ammo.Length)),"QTY "+ammo,Panel.Green);
             for(int i=0;i<4;i++){
                 List<Weapon> group;
                 bool selected=false;
@@ -316,10 +318,10 @@ namespace CnoExtensions
                     selected|=current.Weapons.Contains(weapon);
                     n+=Mathf.Max(0,weapon.GetAmmoTotal());
                 }
-                float x=264+i*37;
-                if(selected)ui.Fill(x,6,32,24,Panel.Green);else Frame(x,6,32,24,Panel.Edge,1);
-                ui.Center(x+16,12,30,9,Groups[i],selected?Panel.Dark:Panel.Dim);
-                ui.Center(x+16,24,30,12,found?n.ToString():"-",selected?Panel.Dark:Panel.Green);
+                float x=4+i*33;
+                if(selected)ui.Fill(x,5,30,44,Panel.Green);else Frame(x,5,30,44,Panel.Edge,1);
+                ui.Center(x+15,17,28,12,Groups[i],selected?Panel.Dark:Panel.Dim);
+                ui.Center(x+15,36,28,15,found?n.ToString():"-",selected?Panel.Dark:Panel.Green);
             }
         }
 

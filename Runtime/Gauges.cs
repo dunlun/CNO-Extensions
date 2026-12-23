@@ -65,6 +65,9 @@ namespace CnoExtensions
             readonly float max;
             readonly bool kw;
             readonly Image circle;
+            readonly CanvasGroup native;
+            readonly bool addedGroup;
+            readonly float originalAlpha;
             static object Get(object obj,string key){return Fleet.Field(obj,key);}
             static TMP_Text Label(object obj,string key){return Get(obj,key) as TMP_Text;}
             public Face(TacScreenPortalMFD host,MonoBehaviour source,RectTransform root,int index)
@@ -78,7 +81,7 @@ namespace CnoExtensions
                 }else if(app is NozzleGauge){
                     w=210;h=150;
                 }else if(app is StatusGauges){
-                    w=144;h=288;
+                    w=index==10?176:144;h=288;
                     gauge=Get(app,"irLevelGauge");
                     mass=Label(app,"massValue");twr=Label(app,"twrValue");
                     reading=Label(gauge,"reading");circle=Get(gauge,"circle") as Image;
@@ -87,7 +90,7 @@ namespace CnoExtensions
                     if(index==7){w=256;h=194;}
                     if(index==8){w=100;h=396;}
                     if(index==9){w=266;h=154;}
-                    if(index==10){w=100;h=262;}
+                    if(index==10){w=100;h=246;}
                     status=Label(app,"statusDisplay");
                     engineName=(string)Get(app,"engineName")??app.name;
                     gauge=Get(app,"thrustGauge");
@@ -96,10 +99,33 @@ namespace CnoExtensions
                     if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
                 }
                 if(gauge!=null)max=(float)Get(gauge,"maxValue");
-                p=Panel.Create(root,host.Font,"Gauge",Vector2.zero,root.rect.size,w,h);
+                if(index==10 && app is EngineTelemetry){
+                    // The AB-4 packs ENG1/2 above ENG3/4 in its texture. A child
+                    // of engN becomes another entry in the native layout group.
+                    int slot=Array.IndexOf(new[]{"eng1","eng2","eng3","eng4"},root.name);
+                    if(slot<0)throw new Exception("Unknown AB-4 engine surface "+root.name);
+                    var canvas=(RectTransform)Fleet.CanvasOf(host).transform;
+                    Vector2 unit=new Vector2(canvas.rect.width/1024,canvas.rect.height/512);
+                    Vector2 center=new Vector2(slot%2==0?647.25f:751.85f,slot<2?383.25f:127.75f);
+                    p=Panel.Create(canvas,host.Font,"Gauge_"+root.name,
+                        Vector2.Scale(center-new Vector2(512,256),unit),
+                        Vector2.Scale(new Vector2(103,252),unit),w,h);
+                    native=root.GetComponent<CanvasGroup>();
+                    addedGroup=!native;
+                    if(addedGroup)native=root.gameObject.AddComponent<CanvasGroup>();
+                    originalAlpha=native.alpha;
+                }else p=Panel.Create(root,host.Font,"Gauge",Vector2.zero,root.rect.size,w,h);
                 p.gameObject.SetActive(false);
             }
-            public void Dispose(){if(p){p.gameObject.SetActive(false);UnityEngine.Object.Destroy(p.gameObject);}}
+            void Show(bool visible){
+                if(p && p.gameObject.activeSelf!=visible)p.gameObject.SetActive(visible);
+                if(native)native.alpha=visible?0:originalAlpha;
+            }
+            public void Dispose(){
+                Show(false);
+                if(addedGroup && native)UnityEngine.Object.Destroy(native);
+                if(p)UnityEngine.Object.Destroy(p.gameObject);
+            }
             void Band(float y){
                 p.Fill(5,y-2,w-10,4,Panel.Edge);p.Line(5,y-2,w-5,y-2,Panel.Curve);
                 for(int i=0;i<3;i++)p.Line(9+6*i,y+2,12+6*i,y-2,Panel.Green,1.4f);
@@ -124,7 +150,7 @@ namespace CnoExtensions
             }
             public void Draw(){
                 if(!app||!p)throw new Exception("Instrument removed");
-                if(!app.gameObject.activeInHierarchy)return;
+                if(!app.gameObject.activeInHierarchy){Show(false);return;}
                 if(!app.enabled && !(app is EngineTelemetry)){p.gameObject.SetActive(false);return;}
                 p.Begin();p.Fill(0,0,w,h,Panel.Dark);
                 p.Line(1,1,w-1,1,Panel.Edge);p.Line(1,h-1,w-1,h-1,Panel.Edge);
@@ -144,21 +170,21 @@ namespace CnoExtensions
                     Nozzle(nozzle.GetNozzleAngle(),cmd,range);
                 }else if(app is StatusGauges){
                     for(int i=0;i<2;i++){
-                        float x=37+70*i,v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
+                        float x=w*(i==0?.255f:.745f),v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
                         p.Center(x,15,62,14,i==0?"FUEL":"THR",Panel.Dim);
                         var ink=i==0&&v<.15f?G.Amber:Panel.Green;
                         for(int j=0;j<20;j++)p.Fill(x-13,108-j*4.3f,26,3.2f,j<Mathf.RoundToInt(v*20)?ink:Panel.Edge);
                         p.Center(x,126,60,16,(100*v).ToString("0")+"%",ink);
                     }
-                    Band(142);Dial(72,187,39,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
+                    Band(142);Dial(w/2,187,39,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
                     p.Line(8,229,w-8,229,Panel.Edge);Pair(245,"MASS",mass.text,15);Pair(269,"TWR",twr.text,15);
-                }else DrawEngine();
+                }else if(!DrawEngine()){Show(false);return;}
                 p.End();
-                if(!p.gameObject.activeSelf)p.gameObject.SetActive(true);
+                Show(true);
             }
-            void DrawEngine(){
+            bool DrawEngine(){
                 var motor=Get(app,"engineInterface") as IEngine;
-                if(!(motor as UnityEngine.Object)){p.gameObject.SetActive(false);return;}
+                if(!(motor as UnityEngine.Object))return false;
                 float ratio=motor.GetRPMRatio();
                 float level=kw && motor is IPowerSource?((IPowerSource)motor).GetPower()*.001f:
                     motor is IThrustSource?((IThrustSource)motor).GetThrust():0;
@@ -190,6 +216,7 @@ namespace CnoExtensions
                     Dial(w*left,y,r,unit,reading.text,level,ink);
                     Dial(w*(1-left),y,r,"RPM",rpm.text,ratio,ink);
                 }
+                return true;
             }
             void Nozzle(float angle,float cmd,float range){
                 p.Text(12,16,110,17,"NOZZLE",Panel.Green);

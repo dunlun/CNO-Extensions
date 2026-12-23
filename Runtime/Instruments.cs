@@ -93,6 +93,31 @@ namespace CnoExtensions
             rt.localScale=new Vector3(size.x*scale,size.y*scale,1);
         }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
+        readonly TMPro.TMP_Text warningChip;
+        readonly Transform missileArc;
+        static readonly Color AlertRed=new Color32(255,43,43,255);
+
+        // Clip the coverage wedge only. Its true radius can be four times the
+        // displayed range. Leave the scale, contacts and EW effects untouched.
+        void ClipCoverage(float nativeRadius)
+        {
+            var coverage=Page.Root.Find("View/Effects/Coverage") as RectTransform;
+            if(!coverage)return;
+            var parent=coverage.parent;
+            int index=coverage.GetSiblingIndex();
+            var mask=G.At("CNOX_RadarClip",parent,new Vector2(.5f,.5f),Vector2.zero,
+                          Vector2.one*(2*nativeRadius));
+            G.AddImage(mask,Color.white,PortalShape.DiscFilled);
+            mask.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic=false;
+            mask.SetSiblingIndex(index);
+            coverage.SetParent(mask,false);
+            restore.Add(delegate{
+                if(coverage && parent && coverage.parent==mask){
+                    coverage.SetParent(parent,false);coverage.SetSiblingIndex(index);
+                }
+                if(mask){mask.gameObject.SetActive(false);UnityEngine.Object.Destroy(mask.gameObject);}
+            });
+        }
         public bool Valid { get { return ui && Page.Root; } }
 
         public Instruments(TacScreenPortalMFD host, PortalPage page)
@@ -121,8 +146,12 @@ namespace CnoExtensions
             Fit("Compass",w-29,compact?64:66,1);
             if(compact)Fit("TgtInfo",w-53,h-28,1);
             else Fit("TgtInfo",w-51,h-25,.94f);
+            if(page is PortalPageTsd)ClipCoverage(native);
             if (page is PortalPageRwr)
             {
+                var chip=page.Root.Find("StatusChip");
+                if(chip)warningChip=chip.GetComponentInChildren<TMPro.TMP_Text>(true);
+                missileArc=page.Root.Find("Scope/MwsArc");
                 var scope = page.Root.Find("Scope");
                 if (scope)
                 {
@@ -318,6 +347,15 @@ namespace CnoExtensions
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
             ui.Center(w*.28f,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
             ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
+            // Follow CNO's launch hold and missile-warning arcs, including seekers
+            // and datalink warnings. A search or ordinary track is not a launch.
+            if((warningChip && warningChip.text=="LAUNCH") || (missileArc && missileArc.gameObject.activeSelf)){
+                float half=Mathf.Min(55,w*.125f);
+                ui.Fill(cx-half,2,2*half,18,new Color32(63,3,6,255));
+                ui.Line(cx-half,2,cx+half,2,AlertRed,1.5f);
+                ui.Line(cx-half,20,cx+half,20,AlertRed,1.5f);
+                ui.Center(cx,11,2*half-4,15,"MISSILE",AlertRed);
+            }
             if(compact)
             {
                 ui.Center(w*.18f,42,113,12,kind+(main==null?"":guide?" GUIDE":locked?" LOCK":" SEARCH"),ink);
