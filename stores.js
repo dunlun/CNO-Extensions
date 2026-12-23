@@ -55,13 +55,12 @@ function aftView(p,selected,span=1){
  return `<g transform="translate(0 ${slots[0]?.stagger?20:27})">${pylons}
  <g stroke="#62d991" stroke-width="1.4" fill="#0a251b" stroke-linejoin="round">
  ${[1,-1].map(s=>`<g transform="scale(${s} 1)">
-  <path transform="scale(${Math.sqrt(span)} 1)" d="M6 30L23 -14H28L20 30Z M12 24L45 18 42 23 17 30Z"/>
-  <path d="M0 24L${16*body} ${35-7*body} ${79*span} 31 ${79*span} 34 ${21*body} 37 ${15*body} ${35+9*body} 0 ${35+11*body}Z"/>
-  <path d="M${22*body} 30L${72*span} 33M${13*Math.sqrt(span)} 29L${24*Math.sqrt(span)} -5" stroke="#327452"/></g>`).join('')}
- <circle cy="35" r="${13*body}" fill="#03090b"/><circle cy="35" r="${9*body}" stroke="#397e5c"/>
- <circle cy="35" r="${5*body}" stroke="#397e5c" fill="#03090b"/>
+   <path d="M0 -14L2 -12L3 18Q10 19 16 26L${40*span} 33L${79*span} 34V36L${51*span} 37L${52*span} 44H${35*span}L${34*span} 38L17 44L0 47"/>
+   <path d="M12 27L${32*span} 25L${18*span} 29M12 28L${34*span} 36L14 41M${36*span} 36L${50*span} 37" stroke="#399564"/></g>`).join('')}
+  <circle cy="35" r="${13*body}" fill="#03090b"/><circle cy="35" r="${10*body}" stroke="#397e5c"/>
+  <circle cy="35" r="${11.5*body}" stroke="#397e5c" stroke-dasharray="1 3" fill="none"/>
  </g>
-  ${gun?`<g transform="translate(0 ${6-13*(body-1)})">${badge(0,gun[3],selected)}</g>`:''}
+   ${gun?`<g transform="translate(-23 ${6-13*(body-1)})">${badge(0,gun[3],selected)}</g>`:''}
  ${labels}</g>`
 }
 function topView(p,selected){

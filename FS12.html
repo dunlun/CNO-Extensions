@@ -129,4 +129,11 @@ function layout(){
 }
 ratio.onchange=layout
 show(3)
+if(location.hash==='#rear'||location.hash==='#rear-side'){
+ document.body.style.cssText='padding:0;max-width:none;overflow:hidden'
+ for(const el of document.querySelectorAll('header,nav,footer'))el.style.display='none'
+ fig.style.maxWidth='none'
+ bottom=location.hash==='#rear'
+ stores.click()
+}
 </script></html>

@@ -122,17 +122,78 @@ function page(a,img,ratio,rwr,selected){
 
 // Half outlines traced schematically from the rear views. Centerline at x=0.
 const shapes={
- 'CI-22':'M0 -4H98L96 5H91V0H54L51 13H46L47 1H15L10 11H0 M0 -27H42L55 7H51L40 -24H0',
- 'T/A-30':'M0 -6L31 -9L49 -48L45 -46L28 -10L98 -8V-6L35 -2L23 14L19 5L0 6',
- 'VT-7':'M0 -46L2 -45L3 -9L98 -1V2L18 -2L51 17L45 16L7 3L6 10H0 M0 -31H9V-29H0',
- 'A-19':'M0 -20L42 -34L59 3H54L40 -30L0 -16 M0 -5L98 -11L97 -6L14 3H0',
- 'FS-12':'M0 -49L3 -45L5 -12L15 -4L98 -2V1L27 3L15 7L0 9 M9 -5L41 -10L38 -7L12 0',
- 'FS-20':'M0 -16L18 -11L39 -6L70 -47L66 -45L34 -7L98 -4L96 0H37L18 9L0 12',
- 'KR-67':'M0 -16L8 -10L42 -6L92 -43L87 -37L47 -4L98 -3V0L36 2L22 7H0',
- 'EW-25':'M0 -13L53 -18L45 -41L51 -46L69 0H60L54 -15L16 -9L98 -2V1L23 2L16 10H0',
- 'SFB-81':'M0 -10L17 -12L40 0L83 -2L96 -11H99L93 0L42 4L29 10H0',
- 'C-75':'M0 -3L13 -5L22 -25L15 -4L92 -2L98 -13L96 0L17 2L11 12H0',
+ 'CI-22':'M0 -14Q5 -14 10 -6H39L42 -12H94L99 -10L96 -1H91L89 -9H72L67 -4H52L55 2L51 20L47 10L32 8L31 0H12L7 13H0 M0 -31H41L53 3H46L38 -28H0',
+ 'T/A-30':'M0 -19Q5 -19 7 -14L32 -11L45 -48L48 -49L38 -11L98 -10V-8L60 -7L58 -3L36 -4L35 2L86 3L82 5L34 5L25 17L24 9L12 11H0',
+ 'VT-7':'M0 -48H2L3 -13L14 -9L28 -7L97 0V3L30 -3L25 8L12 11L7 18H0 M0 -36H6L5 -34H0',
+ 'A-19':'M0 -24L38 -33L41 -38L45 -37L60 0L95 -8L98 -6L97 -3L65 3L58 5L54 2L34 4L30 7H0 M5 -20L39 -30L52 -3L10 -3Z',
+ 'FS-12':'M0 -49L2 -47L3 -17Q10 -15 16 -9L40 -2L96 -1L99 1L94 2H62L63 9L42 10L39 3L24 7L19 11L12 11L8 14H0',
+ 'FS-20':'M0 -21Q5 -21 9 -15L25 -10L54 -47L57 -48L28 -8L95 -5L99 -2L38 -3L24 5L17 14H0',
+ 'KR-67':'M0 -18L5 -12L10 -10L15 -12L28 -12L35 -5H42L86 -44L92 -46L48 -3L96 -2L99 0L64 2L66 13L52 19L35 13L34 6L23 10L7 8L3 11H0',
+ 'EW-25':'M0 -17H2L3 -10L16 -8L59 -14L48 -43L53 -49L70 -3H84L90 -5L98 -2V0H29L21 11L12 10L6 12H0 M18 -6L61 -11L64 -4H29Z',
+ 'SFB-81':'M0 -9L9 -11L11 -14H19L29 -2L83 -3L92 -12L99 -13L94 -4L85 -1L44 1L36 7H0 M19 -13L30 -14L44 1H39Z',
+ 'C-75':'M0 -4L9 -3L15 -6L21 -25L17 -5L44 -2L90 -1L97 -13L99 -14L96 -3L92 1H46L43 4H31L29 1L16 0L11 10H0',
  'AB-4':'M0 -9L20 -6L28 -16L23 -5L33 -1L98 -2V0L32 2L16 5H0'
+}
+function rearModel(id,{g,path,arc,line}){
+ g.lineJoin='round'
+ const detail=d=>path(d,bright,null,1)
+ const vent=d=>path(d,green,dark,1.1)
+ function exhaust(x,y,r){
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=dark;g.fill()
+  arc(x,y,r,green,1.25);arc(x,y,r*.72,bright,1)
+  for(let i=0;i<16;i++){
+   const t=i*Math.PI/8,u=Math.cos(t)*r,v=Math.sin(t)*r
+   line(x+u*.76,y+v*.76,x+u*.95,y+v*.95,edge,1)
+  }
+ }
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1)
+  path(shapes[id],green,'#0b281d',1.45)
+  switch(id){
+   case 'CI-22':
+    detail('M40 -29L49 2L51 18M31 0L46 2L47 10M12 -1H31M53 -9H72')
+    vent('M44 1L53 0L52 5H44Z');break
+   case 'T/A-30':
+    detail('M0 -2H8L14 -12L34 -10L38 -22M34 4L28 9')
+    exhaust(22,0,8.5);break
+   case 'VT-7':
+    path('M7 0L13 0L56 21L50 20Z',green,'#103b29')
+    detail('M10 -6L23 -4L20 3M3 -12L11 -8');arc(96,1,2,green);break
+   case 'A-19':
+    detail('M0 -18L8 -10V1H0M41 -32L56 2M62 -2L94 -6')
+    g.translate(27,-13)
+    for(let i=0;i<8;i++){
+     g.rotate(Math.PI/4);path('M4 0Q7 -4 15 -2Q14 2 4 2Z',green,'#114b31',1)
+    }
+    exhaust(0,0,5);break
+   case 'FS-12':
+    detail('M12 -8L42 1L38 4L16 7M43 0L59 1L61 8M18 -6L34 -9L31 -7L23 -5')
+    arc(96,1,1.8,green);break
+   case 'FS-20':
+    detail('M0 -15Q10 -16 25 -8L18 -5L17 12M28 -6L41 -4L22 1L17 10M0 11H15L20 6')
+    vent('M0 -10H16V10H0');break
+   case 'KR-67':
+    vent('M9 -6L14 -8H29L33 -5V5L27 7H12L9 5Z')
+    detail('M10 4H32M0 4H6L9 0M36 0L45 2L63 1M38 5L39 12L52 17L64 12L62 3M45 6L46 12M54 6L55 13');break
+   case 'EW-25':
+    detail('M0 -3H7L9 -9L19 -5L13 4L9 10M59 -14L67 -2M36 -3L42 -1')
+    vent('M13 1L16 -1H21L20 10H13Z');line(17,0,17,10,edge);break
+   case 'SFB-81':
+    path('M10 -13L21 -14L34 0H10Z',green,'#103728')
+    vent('M15 -7H22L27 -2H15Z')
+    detail('M0 -6L9 -8L11 0H42M30 -13L40 0M64 -2L83 -1');break
+   case 'C-75':
+    detail('M0 -1H7L11 9M0 7H10M14 -4L11 5M18 -3L29 0')
+    for(const x of [22,34,40])exhaust(x,2,2.4)
+  }
+  g.restore()
+ }
+ if(id==='FS-12')exhaust(0,0,15)
+ if(id==='FS-20')exhaust(0,0,11)
+ if(id==='CI-22'){exhaust(0,0,9);arc(0,0,3,green)}
+ if(id==='VT-7'){
+  vent('M-5 -6H5V6H-5Z M-7 9H7L5 16H-5Z')
+ }
 }
 function weaponStrip(a,img,weapon,count){
  const {canvas,g,line,box,text,path}=pen(440,36)
@@ -164,7 +225,7 @@ function weaponStrip(a,img,weapon,count){
 }
 function stores(a,img,ratio,weapon){
  const w=300,h=w/ratio,portrait=h>215
- const {canvas,g,line,text,path,box,arc}=pen(w,h)
+ const p=pen(w,h),{canvas,g,line,text,path,box,arc}=p
  const racks=a.racks.map(s=>s.split(':')),fixed=a.gun?.[0]===weapon
  const count=fixed?a.gun[1]:racks.reduce((n,[id,v])=>id===weapon?n+Number(v):n,0)
  if(a.id==='AB-4')return weaponStrip(a,img,weapon,count)
@@ -173,16 +234,7 @@ function stores(a,img,ratio,weapon){
   g.save();g.translate(150,split*.47)
   const k=Math.min(1.39,split/114)
   g.scale(k,k)
-  for(let side of [-1,1]){
-   g.save();g.scale(side,1);path(shapes[a.id],green,'#0b281d')
-   if(a.id==='A-19'){arc(25,-15,13,dim);arc(25,-15,4,green);for(let n=0;n<8;n++){let t=n*Math.PI/4;line(25+5*Math.cos(t),-15+5*Math.sin(t),25+12*Math.cos(t+.23),-15+12*Math.sin(t+.23),bright,2)}}
-   if(a.id==='T/A-30'){arc(20,0,8,green);arc(20,0,5,edge)}
-   if(['KR-67','SFB-81','AB-4','EW-25'].includes(a.id))box(8,-5,15,7,dim,false)
-   if(a.id==='C-75')for(let dx of [25,38])arc(dx,4,4,green)
-   g.restore()
-  }
-  if(['FS-12','FS-20','CI-22'].includes(a.id))for(let rad of [11,8,4])arc(0,0,rad,bright)
-  if(a.id==='EW-25'){box(-25,-22,50,5,bright,false);line(0,-17,0,-12,green)}
+  rearModel(a.id,p)
   const pitch=Math.min(40,188/racks.length),narrow=pitch<22
   function badge(x,y,s,on){
    const d=narrow?7:9
@@ -197,10 +249,12 @@ function stores(a,img,ratio,weapon){
   racks.forEach(([id,v],i)=>{
    const x=(i-(racks.length-1)/2)*pitch,y=narrow?28+i%2*13:38-Math.abs(x)*.085
    const c=id===weapon?green:dim
-   line(x,Math.abs(x)<20?10:2,x,y-9,c);arc(x,y-12,2.4,c)
+    const root=Math.abs(x)<20?({'FS-12':16,'VT-7':18,'EW-25':12}[a.id]||10):
+     ({'CI-22':-9,'FS-20':-3,'EW-25':0,'SFB-81':-1}[a.id]??0)
+    line(x,root,x,y-9,c);arc(x,y-12,2.4,c)
    badge(x,y,/^\d+ MM/.test(id)?'G':v,id===weapon)
   })
-  if(a.gun)badge(0,a.id==='EW-25'?-36:-26,a.id==='EW-25'?'L':'G',fixed)
+  if(a.gun)badge(a.id==='CI-22'?-65:['FS-12','VT-7'].includes(a.id)?-23:0,-40,a.id==='EW-25'?'L':'G',fixed)
   g.restore();line(3,split,w-3,split,bright)
  }
  const row=h-split,cy=split+row/2

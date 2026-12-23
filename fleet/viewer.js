@@ -82,7 +82,9 @@ function render(){
  else if(m==='Stores')detail.append(items[0])
  else if(m==='Engines'){
   detail.append(engineDetail(a,faces))
-  $('note').textContent='Sample instrument readings. kN = thrust, THR = throttle. Arc scales are illustrative.'
+  $('note').textContent=a.id==='CI-22'?'Propeller RPM, propeller angle of attack and available power.':
+   a.id==='EW-25'?'Green: actual nozzle angle. Amber: commanded angle. Sample shown during transition.':
+   'Sample instrument readings. kN = thrust, THR = throttle. Arc scales are illustrative.'
  }
  if(inspect){
   view.style.aspectRatio='2.1'

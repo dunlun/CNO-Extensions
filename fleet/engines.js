@@ -1,12 +1,15 @@
 // Separate glass areas so the existing bezels, knobs and status lights stay uncovered.
 // Each engine entry: face type, label, thrust (kN), RPM (%), projected corners.
 const instruments={
+ 'CI-22':[
+  ['prop',99.2,0,56.2,[837,686,931,686,931,824,837,824]]],
  'KR-67':[
   ['pair','L',0,2,[1151,737,1267,737,1266,852,1150,852]],
   ['pair','R',0,2,[1270,737,1386,736,1385,851,1269,852]]],
  'EW-25':[
   ['wide','L',3.8,32,[970,481,1121,465,1134,573,987,593]],
-  ['wide','R',3.8,32,[1291,446,1420,432,1431,534,1300,553]]],
+  ['wide','R',3.8,32,[1291,446,1420,432,1431,534,1300,553]],
+  ['nozzle',35,45,0,[1135,199,1236,193,1242,266,1143,272]]],
  'SFB-81':[
   ['triple','L',0,0,[1306,422,1346,421,1349,578,1309,582]],
   ['triple','R',0,0,[1346,421,1384,420,1386,575,1349,578]],
@@ -42,7 +45,40 @@ function dial(p,x,y,r,label,reading,level){
  text(x,y+r*.48,label,r*.263,dim,'center',r*1.32)
  path(`M${x-r*.21} ${y+r*.83}h${r*.42}`,edge,null,r*.034)
 }
+function propeller(rpm,aoa,kw){
+ const p=pen(150,220),{canvas,text,line,band}=p
+ text(75,14,'PROP',17);band(5,145,28)
+ dial(p,75,92,55,'RPM',rpm.toFixed(1)+'%',rpm/100)
+ band(5,145,149)
+ text(10,167,'AOA',15,dim,'left');text(140,167,aoa.toFixed(1)+'°',19,green,'right')
+ line(10,183,140,183)
+ text(10,200,'PWR',15,dim,'left');text(140,200,kw.toFixed(1)+' kW',17,green,'right')
+ return canvas
+}
+function nozzle(actual,command){
+ const {canvas,g,line,arc,path,text,band}=pen(210,150)
+ text(12,16,'NOZZLE',17,green,'left');text(198,16,actual+'°',22,green,'right')
+ band(6,204,31)
+ const rad=d=>d*Math.PI/180
+ arc(98,56,77,edge,2,0,120)
+ if(actual)arc(98,56,68,bright,5,0,actual)
+ g.save();g.translate(98,56)
+ for(let d=0;d<=120;d+=5){
+  g.save();g.rotate(rad(d));line(d%15?72:68,0,77,0,d%15?dim:green,d%15?1:2);g.restore()
+ }
+ g.save();g.rotate(rad(command));path('M79 0L91 -6V6Z',amber,amber);g.restore()
+ g.rotate(rad(actual))
+ path('M-16 -12H24L39 -8V8L24 12H-16Q-29 0 -16 -12Z',green,'#0b281d',2)
+ path('M21 -11V11M26 -6L38 -5M26 0H38M26 6L38 5',bright)
+ arc(-8,0,5,green,2)
+ line(40,0,72,0,green,2);path('M63 -4L74 0L63 4Z',green,green)
+ g.restore()
+ text(12,53,'CMD',14,dim,'left');text(12,72,command+'°',18,amber,'left')
+ return canvas
+}
 function engine(a,[kind,id,thrust,rpm]){
+ if(kind==='prop')return propeller(id,thrust,rpm)
+ if(kind==='nozzle')return nozzle(id,thrust)
  const tall=kind==='stack'||kind==='triple'
  const [w,h]={wide:[256,194],pair:[220,220],stack:[100,262],triple:[100,396],land:[266,154],power:[144,288]}[kind]
  const p=pen(w,h),{canvas,box,line,text,band}=p
@@ -93,11 +129,13 @@ function engine(a,[kind,id,thrust,rpm]){
  return canvas
 }
 function engineDetail(a,faces){
- const [w,h]=a.id==='C-75'?[814,314]:a.id==='SFB-81'?[420,396]:a.id==='AB-4'?[560,288]:
+ if(a.id==='CI-22')return faces[0]
+ const [w,h]=a.id==='EW-25'?[734,194]:a.id==='C-75'?[814,314]:a.id==='SFB-81'?[420,396]:a.id==='AB-4'?[560,288]:
   [faces[0].width*2/3+6,faces[0].height/3]
  const {canvas,g}=pen(w,h)
  g.clearRect(0,0,w,h)
  const positions={
+  'EW-25':[[0,0],[478,0],[262,22]],
   'C-75':[[0,0,135,314],[141,0],[141,160],[413,0],[413,160],[685,0,129,314]],
   'SFB-81':[[0,0],[106,0],[216,0,204,396]],
   'AB-4':[[0,13],[104,13],[208,13],[312,13],[416,0]]
