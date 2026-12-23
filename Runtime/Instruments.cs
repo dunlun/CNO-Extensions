@@ -15,10 +15,16 @@ namespace CnoExtensions
         public string Endurance = "--:--";
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
+        public bool MissileAlert, Flash;
+        float launchUntil, flashStart;
+        HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
 
         public void Reset()
         {
             sampleTime = -1;
+            guiding.Clear();previous.Clear();
+            launchUntil=0;
+            MissileAlert=Flash=false;
             burn = Peak = nextNav = 0;
             Endurance = Ete = "--:--";
             BaseDistance = "--";
@@ -31,8 +37,35 @@ namespace CnoExtensions
             return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
         }
 
+        // Sample once for all seats, even when the RWR page is closed. Match
+        // CNO's five-second hold on a transition into missile guidance.
+        void SampleWarning(Aircraft ac)
+        {
+            var receiver=PhysRWRReceiver.Get(ac);
+            bool incoming=false;
+            guiding.Clear();
+            if(receiver!=null){
+                foreach(var t in receiver.ActiveThreats){
+                    if(t==null || !t.EmitterUnit)continue;
+                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){incoming=true;continue;}
+                    if(t.State!=RwrThreatState.MissileGuidance)continue;
+                    guiding.Add(t.EmitterUnit);
+                    if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
+                }
+                var warnings=MissileWarningModel.GetWarnings(ac);
+                if(warnings!=null)foreach(var warning in warnings.Values)
+                    if(warning.Warned && warning.HasKinematics && warning.Missile){incoming=true;break;}
+            }else launchUntil=0;
+            var swap=previous;previous=guiding;guiding=swap;
+            bool active=incoming || Time.time<launchUntil;
+            if(active && !MissileAlert)flashStart=Time.unscaledTime;
+            MissileAlert=active;
+            Flash=active && Mathf.Repeat(Time.unscaledTime-flashStart,.5f)<.25f;
+        }
+
         public void Sample(Aircraft ac)
         {
+            SampleWarning(ac);
             Load = Vector3.Dot(ac.accel + Vector3.up, ac.transform.up);
             Peak = Mathf.Max(Peak, Load);
             Fuel = Mathf.Clamp01(ac.GetFuelLevel());
@@ -93,9 +126,7 @@ namespace CnoExtensions
             rt.localScale=new Vector3(size.x*scale,size.y*scale,1);
         }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
-        readonly TMPro.TMP_Text warningChip;
-        readonly Transform missileArc;
-        static readonly Color AlertRed=new Color32(255,43,43,255);
+        static readonly Color AlertRed=new Color32(255,65,58,255);
 
         // Clip the coverage wedge only. Its true radius can be four times the
         // displayed range. Leave the scale, contacts and EW effects untouched.
@@ -149,9 +180,6 @@ namespace CnoExtensions
             if(page is PortalPageTsd)ClipCoverage(native);
             if (page is PortalPageRwr)
             {
-                var chip=page.Root.Find("StatusChip");
-                if(chip)warningChip=chip.GetComponentInChildren<TMPro.TMP_Text>(true);
-                missileArc=page.Root.Find("Scope/MwsArc");
                 var scope = page.Root.Find("Scope");
                 if (scope)
                 {
@@ -238,7 +266,20 @@ namespace CnoExtensions
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
             if (rwr) Receiver(ac); else Tactical(ac,flight);
+            if(flight.MissileAlert)Banner(flight.Flash);
             ui.End();
+        }
+
+        void Banner(bool flash)
+        {
+            // Reserve the gap between the two header readouts. The wide
+            // scope starts at y=18; compact pages have a divider at y=25.
+            float half=Mathf.Clamp(w*.22f-32,26,51);
+            float size=Mathf.Min(15,(2*half-6)/4.5f);
+            ui.Fill(cx-half,4,2*half,13,flash?new Color32(204,10,16,255):new Color32(33,0,3,255));
+            ui.Line(cx-half,4,cx+half,4,AlertRed,1);
+            ui.Line(cx-half,17,cx+half,17,AlertRed,1);
+            ui.Center(cx,10.5f,2*half-4,size,"MISSILE",flash?Color.white:AlertRed);
         }
 
         static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
@@ -252,8 +293,8 @@ namespace CnoExtensions
             Vector3 air = ac.rb ? ac.rb.linearVelocity-ac.GetWindVelocity() : Vector3.zero;
             float density = ac.GetAirDensity()/Mathf.Max(.001f, LevelInfo.GetAirDensity(0));
             float indicated=air.magnitude*Mathf.Sqrt(Mathf.Max(0,density))*1.94384f;
-            ui.Center(w*.28f,12,74,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
-            ui.Center(w*.72f,12,74,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
+            ui.Center(w*.28f,12,60,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
+            ui.Center(w*.72f,12,60,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
             string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
             string mach="M "+F(ac.speed/LevelInfo.GetSpeedOfSound(alt),"0.00");
             Color fuel = f.Fuel < .15f ? G.Amber : Panel.Green;
@@ -347,15 +388,6 @@ namespace CnoExtensions
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
             ui.Center(w*.28f,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
             ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
-            // Follow CNO's launch hold and missile-warning arcs, including seekers
-            // and datalink warnings. A search or ordinary track is not a launch.
-            if((warningChip && warningChip.text=="LAUNCH") || (missileArc && missileArc.gameObject.activeSelf)){
-                float half=Mathf.Min(55,w*.125f);
-                ui.Fill(cx-half,2,2*half,18,new Color32(63,3,6,255));
-                ui.Line(cx-half,2,cx+half,2,AlertRed,1.5f);
-                ui.Line(cx-half,20,cx+half,20,AlertRed,1.5f);
-                ui.Center(cx,11,2*half-4,15,"MISSILE",AlertRed);
-            }
             if(compact)
             {
                 ui.Center(w*.18f,42,113,12,kind+(main==null?"":guide?" GUIDE":locked?" LOCK":" SEARCH"),ink);
