@@ -8,15 +8,20 @@ function line($x,$y,$u,$v,$c=$edge,$w=0.85){
  $g.DrawLine($pen,[single]$x,[single]$y,[single]$u,[single]$v)
  $pen.Dispose()
 }
-function txt($x,$y,$s,$size=11,$c=$green,$right=$false){
+function txt($x,$y,$s,$size=11,$c=$green,$right=$false,$center=$false){
  $font=[Drawing.Font]::new('Consolas',[single]$size,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
  $brush=[Drawing.SolidBrush]::new((color $c))
  $format=[Drawing.StringFormat]::GenericTypographic.Clone()
- $format.Alignment=if($right){'Far'}else{'Near'}
+ $format.Alignment=if($center){'Center'}elseif($right){'Far'}else{'Near'}
  $g.DrawString($s,$font,$brush,[single]$x,[single]$y,$format)
  $format.Dispose()
  $brush.Dispose()
  $font.Dispose()
+}
+function header($left,$right,$first,$second,$ink,$other){
+ $inset=($right-$left)*.265
+ txt ($left+$inset) 618 $first 10 $ink $false $true
+ txt ($right-$inset) 618 $second 10 $other $false $true
 }
 function block($x,$y,$label,$value,$c=$green){
  txt $x $y $label 9 $dim
@@ -119,6 +124,13 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
  $g.ScaleTransform(4,4)
  $g.TranslateTransform(-528,-580)
  $g.DrawImage($src,0,0,2000,1125)
+ # Center the photographed compass under the range chip.
+ $clear=[Drawing.RectangleF]::new(960,663,32,31)
+ $background=[Drawing.RectangleF]::new((929*1.28),(662*1.28),(20*1.28),(30*1.28))
+ $g.DrawImage($src,$clear,$background,[Drawing.GraphicsUnit]::Pixel)
+ $dest=[Drawing.RectangleF]::new(956.5,661.5,30,30)
+ $sample=[Drawing.RectangleF]::new((961*1.28),(663*1.28),(30*1.28),(30*1.28))
+ $g.DrawImage($src,$dest,$sample,[Drawing.GraphicsUnit]::Pixel)
  # Common simulated contacts and receiver state for a like-for-like comparison.
  $g.FillRectangle([Drawing.Brushes]::Black,1380,619,50,12)
  txt 1391 617 'TRACK' 10 $amber
@@ -138,7 +150,7 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
   block 1020 650 'PRIMARY' 'SAM' $amber
  txt 1020 683 'LOCK' 11 $amber
   $remaining=@{FLARE='40';ECM='82%';CHAFF='5';DECOY='1'}
-   txt 1372 819 'CM SEL' 9 $dim
+    txt 1435 819 'CM SEL' 9 $dim $true
    line 1372 831 1439 831
   $row=833
   foreach($label in 'FLARE','ECM','CHAFF','DECOY'){
@@ -177,13 +189,11 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
  if($mode -eq 'Advanced'){
   block 575 800 'MACH' '0.82'
    rightBlock 992 801 'VC KT' '+320'
-  txt 636 618 'G +1.0' 10
-  txt 859 618 'MAX +4.6' 10 $dim
+   header 567 1002 'G +1.0' 'MAX +4.6' $green $dim
   txt 756 922 'END 24:36' 10 $dim
    block 1019 781 'REL BRG' ('028'+[char]176) $amber
    rightBlock 1434 729 'MODE' 'MAN'
-  txt 1090 618 'TRK  1' 10 $amber
-  txt 1299 618 'SRC  3' 10
+   header 1004 1439 'TRK  1' 'SRC  3' $amber $green
   foreach($n in 1,2,4,5,7,8,10,11){
    $a=$n*[math]::PI/6
    $x=[math]::Sin($a);$y=-[math]::Cos($a)
