@@ -20,7 +20,8 @@ namespace CnoExtensions
         // cockpit readouts, leaving WeaponCMStatus subscribed to game events.
         static readonly string[] NativeFields = {
             "weaponName", "weaponAmmo", "weaponImage", "flaresToggleImage", "flaresToggleLabel",
-            "flaresValue", "jammerToggleImage", "jammerToggleLabel", "jammerValueBar", "jammerValue"
+            "flaresValue", "jammerToggleImage", "jammerToggleLabel", "jammerValueBar", "jammerValue",
+            "cargoImage","parachuteImage"
         };
         readonly List<Graphic> nativeGraphics = new List<Graphic>();
         readonly List<Graphic> suppressed = new List<Graphic>();
@@ -29,11 +30,18 @@ namespace CnoExtensions
         readonly ManualLogSource log;
         readonly Panel ui;
         readonly Image icon;
+        readonly Image chute;
         readonly int model;
         readonly bool strip,portrait;
         readonly RectTransform background;
         readonly float split;
         static readonly string[] Groups={"FWD","AFT","HTR","WNG"};
+        // The combined inner racks and split inner racks are alternatives.
+        static readonly string[] Darkreach={"weaponbay_LL","weaponbay_L","weaponbay_R","weaponbay_RR",
+            "weaponbay_L1","weaponbay_R1","weaponbay_L2","weaponbay_R2"};
+        static readonly string[] Mercator={"weaponBay_FL","weaponBay_FR","weaponBay_RL","weaponBay_RR",
+            "noseMount","cargoMount1","hardpoint_dorsal"};
+        readonly Dictionary<string,Station> byName=new Dictionary<string,Station>(StringComparer.OrdinalIgnoreCase);
         readonly List<Station> points = new List<Station>();
         readonly List<Weapon> guns = new List<Weapon>();
         bool dirty = true;
@@ -69,6 +77,10 @@ namespace CnoExtensions
                 }
                 var local=app.transform as RectTransform;
                 if(!local)continue;
+                // Native children extend beyond both frames. Use the actual glass
+                // in the app's local axes, keeping the sibling status strip clear.
+                if((model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
+                    return new Stores(portal,ac,log,local,local.rect,app.name,app,model);
                 var global=BoundsOfReadouts(app,parent);
                 if(!Usable(global,parent))continue;
                 // Use the app's local axes: Darkreach stores are turned in the texture.
@@ -139,17 +151,23 @@ namespace CnoExtensions
             float w=strip?138:285,h=strip?170:portrait?310:148;
             split=portrait?182:108;
             background=G.At("CNOX_Weapons",parent,new Vector2(.5f,.5f),area.center-parent.rect.center,new Vector2(w,h));
+            background.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
             background.localScale=new Vector3(area.width/w,area.height/h,1);
             try
             {
                 if(!strip)
                 {
                     G.Box("Backing",background,new Vector2(.5f,.5f),Vector2.zero,new Vector2(w,h),Panel.Dark);
+                    // Crop unused sky above the low-profile silhouettes so the
+                    // opaque image stays inside the frame and clear of switches.
+                    float center=index==8?27:index==9?39:split*.47f-12;
+                    float imageHeight=index==8?44:index==9?68:portrait?102:74;
                     var image=G.At("Rear",background,new Vector2(.5f,.5f),
-                        new Vector2(0,h/2-split*.47f+12),new Vector2(270,portrait?102:74)).gameObject.AddComponent<RawImage>();
+                        new Vector2(0,h/2-center),new Vector2(270,imageHeight)).gameObject.AddComponent<RawImage>();
                     image.raycastTarget=false;
                     image.texture=Fleet.Atlas();
-                    image.uvRect=new Rect(.005f,(9-index)*.1f+.001f,.99f,.098f);
+                    float fraction=index==8?.058f:index==9?.065f:.098f;
+                    image.uvRect=new Rect(.005f,(9-index)*.1f+.001f,.99f,fraction);
                 }
                 ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
                 if (app)
@@ -165,6 +183,13 @@ namespace CnoExtensions
                 icon=G.Box("WeaponIcon",ui.transform,new Vector2(.5f,.5f),new Vector2(11,-54),
                            new Vector2(28,81),Panel.Green);
                 icon.rectTransform.localEulerAngles=new Vector3(0,0,90);
+                if(model==9){
+                    var original=Fleet.Field(app,"parachuteImage") as Image;
+                    if(original){
+                        chute=G.Box("Drop",ui.transform,new Vector2(.5f,.5f),new Vector2(59,-86),new Vector2(36,36),Panel.Green);
+                        chute.sprite=original.sprite;chute.preserveAspect=true;chute.enabled=false;
+                    }
+                }
                 manager.OnWeaponsLoaded+=Reload;
                 log.LogInfo("Stores attached: "+source+" area "+area+" / canvas "+parent.rect+
                             " / native graphics: "+nativeGraphics.Count);
@@ -195,6 +220,7 @@ namespace CnoExtensions
         {
             points.Clear();
             guns.Clear();
+            byName.Clear();
             var lookup=new Dictionary<Hardpoint,Station>();
             foreach(var set in manager.hardpointSets)
             {
@@ -204,12 +230,13 @@ namespace CnoExtensions
                     if (hp==null || !hp.transform || lookup.ContainsKey(hp)) continue;
                     var slot=new Station { Mount=hp, Lateral=ac.transform.InverseTransformPoint(hp.transform.position).x };
                     lookup.Add(hp,slot);
+                    byName[hp.transform.name]=slot;
                     points.Add(slot);
                 }
             }
             foreach (var station in ac.weaponStations)
             {
-                if (station==null || station.Cargo) continue;
+                if (station==null || (station.Cargo && model!=9)) continue;
                 foreach (Weapon weapon in station.Weapons)
                 {
                     if (!weapon) continue;
@@ -242,6 +269,7 @@ namespace CnoExtensions
                 return order!=0?order:a.Mount.HardpointIndex.CompareTo(b.Mount.HardpointIndex);
             });
             log.LogInfo(Fleet.Names[model]+" loadout: "+points.Count+" physical mounts, "+guns.Count+" fixed guns.");
+            if(model==8||model==9)log.LogInfo("Station mapping: "+string.Join(", ",new List<string>(byName.Keys).ToArray()));
             dirty=false;
         }
 
@@ -250,7 +278,10 @@ namespace CnoExtensions
         public void Refresh()
         {
             var current=manager.currentWeaponStation;
-            if (current==null || current.Cargo || !current.WeaponInfo || manager.hardpointSets==null)
+            bool cargo=model==9 && current!=null && current.Cargo;
+            bool weapon=current!=null && !current.Cargo && current.WeaponInfo;
+            bool idle=!cargo && !weapon;
+            if ((model!=9 && !weapon) || manager.hardpointSets==null)
             {
                 RestoreNative();
                 if (background.gameObject.activeSelf) background.gameObject.SetActive(false);
@@ -264,14 +295,17 @@ namespace CnoExtensions
             }
             if (!background.gameObject.activeSelf) background.gameObject.SetActive(true);
             ui.Begin();
-            WeaponInfo info=current.WeaponInfo;
-            string name=string.IsNullOrEmpty(info.shortName)?info.name:info.shortName;
-            string ammo=current.GetAmmoReadout();
-            if(info.energy){
+            WeaponInfo info=cargo||idle?null:current.WeaponInfo;
+            var payload=cargo?current.GetNextCargo():null;
+            var definition=payload?payload.shownDefinition:null;
+            string name=idle?"STORES":cargo?(definition?definition.unitName:payload?"CARGO":"CARGO EMPTY"):
+                string.IsNullOrEmpty(info.shortName)?info.name:info.shortName;
+            string ammo=idle?"--":cargo && !payload?"0":current.GetAmmoReadout();
+            if(info && info.energy){
                 var supply=ac.GetPowerSupply();
                 if(supply!=null)ammo=Mathf.RoundToInt(100*Mathf.Clamp01(supply.GetCharge()))+"%";
             }
-            Color ink=current.Ammo>0||info.energy?Panel.Green:G.Amber;
+            Color ink=idle?Panel.Dim:(cargo?payload!=null:current.Ammo>0||info.energy)?Panel.Green:G.Amber;
             if(strip)Strip(current,name,ammo,ink);
             else {
                 Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
@@ -287,17 +321,76 @@ namespace CnoExtensions
                     ui.Center(242,122,78,Mathf.Min(23,115f/Mathf.Max(1,ammo.Length)),ammo,ink);
                     ui.Center(242,139,78,9,info.energy?"CHARGE":info.gun?"ROUNDS":"STORES",Panel.Dim);
                 }
-                AircraftDiagram(current);
+                if(model==8)BomberBays(current);
+                else if(model==9)TransportBays(current);
+                else AircraftDiagram(current);
             }
-            WeaponIcon.Refresh(icon,current);
+            if(cargo || idle){
+                icon.sprite=definition?definition.friendlyIcon:null;
+                icon.enabled=icon.sprite!=null;
+                icon.preserveAspect=true;
+                if(!icon.enabled)ui.Center(142.5f,240,240,18,idle?"NO SELECTION":payload?"LOADED":"NO PAYLOAD",Panel.Dim);
+            }else WeaponIcon.Refresh(icon,current);
+            if(chute)chute.enabled=definition && definition.IsAirdroppable;
             icon.color=ink;
-            icon.rectTransform.localEulerAngles=Vector3.forward*(icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width?90:0);
+            bool rotate=!cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
+            icon.rectTransform.localEulerAngles=Vector3.forward*(rotate?90:0);
             icon.rectTransform.anchoredPosition=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):new Vector2(11,-54);
             var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):new Vector2(81,28);
-            icon.rectTransform.sizeDelta=icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width?new Vector2(size.y,size.x):size;
+            icon.rectTransform.sizeDelta=cargo?new Vector2(43,43):rotate?new Vector2(size.y,size.x):size;
             ui.End();
             if (ui.isActiveAndEnabled) HideNative();
             else RestoreNative();
+        }
+
+        bool Mounted(string key){
+            Station station;
+            return byName.TryGetValue(key,out station) && station.Weapons.Count>0;
+        }
+
+        void Bay(WeaponStation current,string key,string title,float x,float y,float width,float height){
+            Station station;
+            bool found=byName.TryGetValue(key,out station);
+            bool selected=false;
+            int amount=0;
+            if(found)foreach(var weapon in station.Weapons){
+                if(!weapon || !weapon.IsAttached())continue;
+                amount+=Mathf.Max(0,weapon is UnitCargo?weapon.GetAmmoLoaded():weapon.GetAmmoTotal());
+                if(current!=null && current.Weapons.Contains(weapon))selected=true;
+            }
+            if(key=="cargoMount1" && current!=null && current.Cargo)selected=true;
+            Color ink=selected?Panel.Dark:amount>0?Panel.Green:Panel.Dim;
+            string value=!found?"?":amount==0?"-":amount.ToString();
+            if(selected)ui.Fill(x,y,width,height,Panel.Green);
+            else Frame(x,y,width,height,amount>0?Panel.Curve:Panel.Edge,1.3f);
+            if(height<30){
+                ui.Text(x+3,y+height/2,width*.57f,10,title,ink);
+                ui.Text(x+width*.5f,y+height/2,width*.5f-3,Mathf.Min(13,36f/value.Length),value,ink,TMPro.TextAlignmentOptions.Right);
+            }else{
+                ui.Center(x+width/2,y+height*.27f,width,model==9?14:10,title,ink);
+                ui.Center(x+width/2,y+height*.72f,width,model==9?19:14,value,ink);
+            }
+        }
+
+        void BomberBays(WeaponStation current){
+            bool combined=Mounted(Darkreach[1]) || Mounted(Darkreach[2]);
+            Bay(current,Darkreach[0],"OUT L",10,53,56,48);
+            Bay(current,Darkreach[3],"OUT R",219,53,56,48);
+            for(int i=0;i<2;i++){
+                float x=72+i*73;
+                if(combined)Bay(current,Darkreach[1+i],i==0?"INNER L":"INNER R",x,53,67,48);
+                else{
+                    Bay(current,Darkreach[4+i],"FWD",x,53,67,22);
+                    Bay(current,Darkreach[6+i],"AFT",x,79,67,22);
+                }
+            }
+        }
+
+        void TransportBays(WeaponStation current){
+            for(int i=0;i<4;i++)
+                Bay(current,Mercator[i],i==0?"FWD L":i==1?"FWD R":i==2?"AFT L":"AFT R",9+i*68,80,63,44);
+            for(int i=0;i<3;i++)
+                Bay(current,Mercator[4+i],i==0?"NOSE":i==1?"CARGO":"DORSAL",9+i*91,130,85,44);
         }
 
         void Strip(WeaponStation current,string name,string ammo,Color ink)

@@ -81,14 +81,14 @@ namespace CnoExtensions
                 }else if(app is NozzleGauge){
                     w=210;h=150;
                 }else if(app is StatusGauges){
-                    w=index==10?176:144;h=288;
+                    w=index==10?176:index==9?131:144;h=288;
                     gauge=Get(app,"irLevelGauge");
                     mass=Label(app,"massValue");twr=Label(app,"twrValue");
                     reading=Label(gauge,"reading");circle=Get(gauge,"circle") as Image;
                     if(!reading||!mass||!twr||!circle)throw new Exception("Status fields unavailable");
                 }else{
                     if(index==7){w=256;h=194;}
-                    if(index==8){w=100;h=396;}
+                    if(index==8){w=100;h=364;}
                     if(index==9){w=266;h=154;}
                     if(index==10){w=100;h=246;}
                     status=Label(app,"statusDisplay");
@@ -99,17 +99,20 @@ namespace CnoExtensions
                     if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
                 }
                 if(gauge!=null)max=(float)Get(gauge,"maxValue");
-                if(index==10 && app is EngineTelemetry){
+                if((index==10 || index==8) && app is EngineTelemetry){
                     // The AB-4 packs ENG1/2 above ENG3/4 in its texture. A child
                     // of engN becomes another entry in the native layout group.
-                    int slot=Array.IndexOf(new[]{"eng1","eng2","eng3","eng4"},root.name);
-                    if(slot<0)throw new Exception("Unknown AB-4 engine surface "+root.name);
+                    bool bomber=index==8;
+                    int slot=Array.IndexOf(bomber?new[]{"engL","engR"}:new[]{"eng1","eng2","eng3","eng4"},root.name);
+                    if(slot<0)throw new Exception("Unknown engine surface "+root.name);
                     var canvas=(RectTransform)Fleet.CanvasOf(host).transform;
                     Vector2 unit=new Vector2(canvas.rect.width/1024,canvas.rect.height/512);
-                    Vector2 center=new Vector2(slot%2==0?647.25f:751.85f,slot<2?383.25f:127.75f);
+                    Vector2 center=bomber?new Vector2(slot==0?652.25f:746.75f,320):
+                        new Vector2(slot%2==0?647.25f:751.85f,slot<2?383.25f:127.75f);
+                    Vector2 tile=bomber?new Vector2(93.5f,339.6f):new Vector2(103,252);
                     p=Panel.Create(canvas,host.Font,"Gauge_"+root.name,
                         Vector2.Scale(center-new Vector2(512,256),unit),
-                        Vector2.Scale(new Vector2(103,252),unit),w,h);
+                        Vector2.Scale(tile,unit),w,h);
                     native=root.GetComponent<CanvasGroup>();
                     addedGroup=!native;
                     if(addedGroup)native=root.gameObject.AddComponent<CanvasGroup>();
