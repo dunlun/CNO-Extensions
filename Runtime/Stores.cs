@@ -77,9 +77,9 @@ namespace CnoExtensions
                 }
                 var local=app.transform as RectTransform;
                 if(!local)continue;
-                // Native children extend beyond both frames. Use the actual glass
+                // Native children can extend beyond the frame. Use the actual glass
                 // in the app's local axes, keeping the sibling status strip clear.
-                if((model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
+                if((model==7 || model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
                     return new Stores(portal,ac,log,local,local.rect,app.name,app,model);
                 var global=BoundsOfReadouts(app,parent);
                 if(!Usable(global,parent))continue;

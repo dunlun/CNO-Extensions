@@ -79,7 +79,7 @@ namespace CnoExtensions
                     rpm=Label(app,"rpmText");aoa=Label(app,"aoaText");power=Label(app,"powerText");
                     if(!rpm||!aoa||!power)throw new Exception("Prop fields unavailable");
                 }else if(app is NozzleGauge){
-                    w=210;h=150;
+                    w=236;h=150;
                 }else if(app is StatusGauges){
                     w=index==10?176:index==9?131:144;h=288;
                     gauge=Get(app,"irLevelGauge");
@@ -99,7 +99,15 @@ namespace CnoExtensions
                     if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
                 }
                 if(gauge!=null)max=(float)Get(gauge,"maxValue");
-                if((index==10 || index==8) && app is EngineTelemetry){
+                if(app is NozzleGauge){
+                    // EW1_targetScreen: center (361.6,73.45), angled corners.
+                    // The native 100x100 pivot is below the center of the glass.
+                    var canvas=(RectTransform)Fleet.CanvasOf(host).transform;
+                    Vector2 unit=new Vector2(canvas.rect.width/1024,canvas.rect.height/512);
+                    p=Panel.Create(canvas,host.Font,"Gauge_Nozzle",
+                        Vector2.Scale(new Vector2(361.6f-512,73.45f-256),unit),
+                        Vector2.Scale(new Vector2(146,104),unit),w,h);
+                }else if((index==10 || index==8) && app is EngineTelemetry){
                     // The AB-4 packs ENG1/2 above ENG3/4 in its texture. A child
                     // of engN becomes another entry in the native layout group.
                     bool bomber=index==8;
@@ -113,11 +121,13 @@ namespace CnoExtensions
                     p=Panel.Create(canvas,host.Font,"Gauge_"+root.name,
                         Vector2.Scale(center-new Vector2(512,256),unit),
                         Vector2.Scale(tile,unit),w,h);
+                }else p=Panel.Create(root,host.Font,"Gauge",Vector2.zero,root.rect.size,w,h);
+                if(p.transform.parent!=root){
                     native=root.GetComponent<CanvasGroup>();
                     addedGroup=!native;
                     if(addedGroup)native=root.gameObject.AddComponent<CanvasGroup>();
                     originalAlpha=native.alpha;
-                }else p=Panel.Create(root,host.Font,"Gauge",Vector2.zero,root.rect.size,w,h);
+                }
                 p.gameObject.SetActive(false);
             }
             void Show(bool visible){
@@ -154,10 +164,15 @@ namespace CnoExtensions
             public void Draw(){
                 if(!app||!p)throw new Exception("Instrument removed");
                 if(!app.gameObject.activeInHierarchy){Show(false);return;}
-                if(!app.enabled && !(app is EngineTelemetry)){p.gameObject.SetActive(false);return;}
+                if(!app.enabled && !(app is EngineTelemetry)){Show(false);return;}
                 p.Begin();p.Fill(0,0,w,h,Panel.Dark);
-                p.Line(1,1,w-1,1,Panel.Edge);p.Line(1,h-1,w-1,h-1,Panel.Edge);
-                p.Line(1,1,1,h-1,Panel.Edge);p.Line(w-1,1,w-1,h-1,Panel.Edge);
+                float cut=app is NozzleGauge?17:0;
+                p.Line(1+cut,1,w-1-cut,1,Panel.Edge);p.Line(1+cut,h-1,w-1-cut,h-1,Panel.Edge);
+                p.Line(1,1+cut,1,h-1-cut,Panel.Edge);p.Line(w-1,1+cut,w-1,h-1-cut,Panel.Edge);
+                if(cut>0){
+                    p.Line(1,1+cut,1+cut,1,Panel.Edge);p.Line(w-1-cut,1,w-1,1+cut,Panel.Edge);
+                    p.Line(1,h-1-cut,1+cut,h-1,Panel.Edge);p.Line(w-1-cut,h-1,w-1,h-1-cut,Panel.Edge);
+                }
                 if(app is PropGauge){
                     var prop=Get(app,"source") as ConstantSpeedProp;
                     if(!prop){p.gameObject.SetActive(false);return;}
@@ -167,7 +182,7 @@ namespace CnoExtensions
                     p.Line(10,183,140,183,Panel.Edge);
                 }else if(app is NozzleGauge){
                     var nozzle=Get(app,"system") as INozzleGauge;
-                    if(nozzle==null){p.gameObject.SetActive(false);return;}
+                    if(nozzle==null){Show(false);return;}
                     float range=Mathf.Abs((float)Get(app,"inputRange"));
                     float cmd=Mathf.Clamp01(1-ac.GetInputs().customAxis1)*range;
                     Nozzle(nozzle.GetNozzleAngle(),cmd,range);
@@ -222,23 +237,24 @@ namespace CnoExtensions
                 return true;
             }
             void Nozzle(float angle,float cmd,float range){
-                p.Text(12,16,110,17,"NOZZLE",Panel.Green);
-                p.Text(118,16,80,22,angle.ToString("0")+"°",Panel.Green,TextAlignmentOptions.Right);
-                Band(31);p.Text(12,53,55,14,"CMD",Panel.Dim);
-                p.Text(12,72,55,18,cmd.ToString("0")+"°",G.Amber);
-                p.Arc(98,56,77,0,range,Panel.Edge,2);
-                if(angle>0)p.Arc(98,56,68,0,angle,Panel.Curve,5);
-                for(int i=0;i<=range;i+=5)Tick(98,56,i,i%15==0?68:72,77,Panel.Dim,1.4f);
-                Tick(98,56,cmd,79,90,G.Amber,6);
+                p.Text(18,16,110,18,"NOZZLE",Panel.Green);
+                p.Text(w-98,16,80,22,angle.ToString("0")+"°",Panel.Green,TextAlignmentOptions.Right);
+                Band(31);p.Text(18,65,58,16,"CMD",Panel.Dim);
+                p.Text(18,89,58,21,cmd.ToString("0")+"°",G.Amber);
+                const float x=128,y=52;
+                p.Arc(x,y,77,0,range,Panel.Edge,2);
+                if(angle>0)p.Arc(x,y,68,0,angle,Panel.Curve,5);
+                for(int i=0;i<=range;i+=5)Tick(x,y,i,i%15==0?68:72,77,Panel.Dim,1.4f);
+                Tick(x,y,cmd,79,90,G.Amber,6);
                 float u=Mathf.Cos(angle*Mathf.Deg2Rad),v=Mathf.Sin(angle*Mathf.Deg2Rad);
-                p.Arc(98,56,10,0,360,Panel.Green,2);
-                p.Arc(98,56,4,0,360,Panel.Curve,2);
+                p.Arc(x,y,10,0,360,Panel.Green,2);
+                p.Arc(x,y,4,0,360,Panel.Curve,2);
                 for(int s=-1;s<=1;s+=2){
-                    p.Line(98-s*10*v,56+s*10*u,98+35*u-s*7*v,56+35*v+s*7*u,Panel.Green,2);
-                    p.Line(98+73*u,56+73*v,98+63*u-s*5*v,56+63*v+s*5*u,Panel.Green,2);
+                    p.Line(x-s*10*v,y+s*10*u,x+35*u-s*7*v,y+35*v+s*7*u,Panel.Green,2);
+                    p.Line(x+73*u,y+73*v,x+63*u-s*5*v,y+63*v+s*5*u,Panel.Green,2);
                 }
-                for(int d=23;d<=35;d+=12)p.Line(98+d*u-7*v,56+d*v+7*u,98+d*u+7*v,56+d*v-7*u,Panel.Green,2);
-                Tick(98,56,angle,35,73,Panel.Green,2);
+                for(int d=23;d<=35;d+=12)p.Line(x+d*u-7*v,y+d*v+7*u,x+d*u+7*v,y+d*v-7*u,Panel.Green,2);
+                Tick(x,y,angle,35,73,Panel.Green,2);
             }
         }
     }
