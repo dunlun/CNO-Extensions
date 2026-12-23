@@ -9,6 +9,8 @@ document.body.append(atlas)
 const ctx=atlas.getContext('2d')
 Object.keys(shapes).slice(0,10).forEach((id,i)=>{
  const p=pen(640,240)
+ // The instrument draws its own frame. Clear the preview border before export.
+ p.box(0,0,640,240,dark)
  p.g.setTransform(3,0,0,3,320,160)
  rearModel(id,p)
  ctx.drawImage(p.canvas,0,0,640,240,0,i*240,640,240)

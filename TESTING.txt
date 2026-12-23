@@ -1,4 +1,4 @@
-CNO Extensions 0.2.3 | Nuclear Option | Windows fleet test
+CNO Extensions 0.2.4 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -25,8 +25,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.2.3]
-       Fleet test build 0.2.3 ready
+       Loading [CNO Extensions 0.2.4]
+       Fleet test build 0.2.4 ready
 
 Controls (defaults)
   Left Ctrl + F10   Toggle the extension for this session
@@ -34,6 +34,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Check for a single outer frame with no extra line above or left of
+    the aircraft silhouette on the weapon display.
   - EW-25: check the weapon frame above the switches on both sides.
     Sweep the nozzle through full travel. Check the center frame, amber
     command marker and green angle pointer. Toggle original displays.
