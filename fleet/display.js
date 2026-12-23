@@ -18,8 +18,9 @@ function pen(w,h){
  return {canvas,g,line,arc,box,text,path,band}
 }
 const cmNames=['FLARE','ECM','CHAFF','DECOY']
+const dividers=[29,93,159,225]
 function page(a,img,ratio,rwr,selected){
- const w=320*ratio,h=320,x=w/2,compact=ratio<1.3,y=compact?153:162,r=compact?98:138
+ const w=320*ratio,h=320,x=w/2,compact=ratio<1.2,y=compact?153:162,r=compact?98:Math.min(138,x-67)
  const {canvas,g,line,arc,box,text,path,band}=pen(w,h)
  const fl=a.cm.map((v,i)=>v==null?'--':v+(i===1?'%':''))
  const fs=compact?10:12, pad=compact?23:30
@@ -78,8 +79,9 @@ function page(a,img,ratio,rwr,selected){
    for(const v of rows)band(side<0?4:w-4,x+side*Math.sqrt(outer**2-(v-y)**2),v,-side)
    arc(x,y,outer,bright,1,side<0?104:-76,side<0?256:76)
   }
-  rail(-1,rwr?[29,93,155,216]:[29,83,130,175,219,272])
-  rail(1,rwr?[29,93,177]:[29,93,167,240])
+  rail(-1,dividers)
+  rail(1,dividers)
+  const [first,second,third]=dividers.slice(1).map((v,i)=>(v+dividers[i])/2)
   function block(v,label,value,right=false,ink=green){
    const l=right?w-10:10,align=right?'right':'left'
    text(l,v,label,10,dim,align,col);line(l,v+7,l+(right?-col:col),v+7)
@@ -87,28 +89,30 @@ function page(a,img,ratio,rwr,selected){
   }
   function gauge(v,n,c){for(let i=0;i<10;i++)box(10+i*col/10,v,col*.068,5,i<n?c:edge)}
   if(!rwr){
-   block(45,'HDG','012°');block(96,'IAS KT','282');block(143,'ALT FT','12450')
-   block(188,'MACH','0.48');block(231,'FUEL',a.fuel+'%');gauge(259,Math.round(a.fuel/10),green)
+   block(first-9,'HDG','012°');block(second-17,'IAS KT','282')
+   text(10,second+18,'M 0.48',11,dim,'left')
+   block(third-9,'ALT FT','12450');block(238,'FUEL',a.fuel+'%');gauge(268,Math.round(a.fuel/10),green)
    text(10,287,'BASE  12.4 KM',11,green,'left');text(10,303,'ETE   01:32',11,dim,'left')
    text(x,311,'END 24:36',10,dim)
    text(w-34,43,'40 KM',11);box(w-58,35,48,16,edge,false)
    arc(w-34,71,12,edge);path(`M${w-37} 62l-2 8 8 -3Z`,'#ff5656','#ff5656')
    path(`M${w-31} 80l2 -8 -8 3Z`,dim)
-   block(113,sensor,status,true);if(!a.opt)text(w-10,148,'60°',11,dim,'right')
-   block(192,'VC KT','+120',true)
-   line(w-88,251,w-88,310,amber,1.6)
-   ;['TGT    01','BRG  040°','RNG 19 KM','ALT  8400'].forEach((t,i)=>text(w-12,259+15*i,t,11,i?green:amber,'right'))
+   block(second-17,sensor,status,true);if(!a.opt)text(w-10,second+18,'60°',11,dim,'right')
+   block(third-9,'VC KT','+120',true)
+   line(w-col-12,235,w-col-12,309,amber,1.6)
+   ;['TGT    01','BRG  040°','RNG 19 KM','ALT  8400'].forEach((t,i)=>text(w-10,244+19*i,t,11,i?green:amber,'right',col-2))
   }else{
-   block(43,'PRIMARY','SAM',false,amber);text(10,79,'LOCK',12,amber,'left')
-   block(109,'SIGNAL','72%',false,amber);gauge(140,7,amber);block(176,'REL BRG','028°',false,amber)
-   text(10,231,'CONTACTS',10,dim,'left');line(10,238,10+col,238)
-   ;['AIR   1','SAM   1','UNK   1','MSL   0'].forEach((t,i)=>text(10,251+16*i,t,12,i===1?amber:green,'left'))
-   block(48,'DECOY','RDY',true);block(120,'MODE','MAN',true)
-   const width=col+8
-   text(w-10,200,'CM SEL',11,dim,'right');line(w-width-6,207,w-6,207)
+   block(first-17,'PRIMARY','SAM',false,amber);text(10,first+18,'LOCK',12,amber,'left')
+   block(second-17,'SIGNAL','72%',false,amber);gauge(second+15,7,amber)
+   block(third-9,'REL BRG','028°',false,amber)
+   text(10,238,'CONTACTS',10,dim,'left',col);line(10,245,10+col,245)
+   ;['AIR   1','SAM   1','UNK   1','MSL   0'].forEach((t,i)=>text(10,256+16*i,t,12,i===1?amber:green,'left',col))
+   block(first-9,'DECOY','RDY',true);block(second-9,'MODE','MAN',true)
+   block(third-9,'CM SEL',cmNames[selected],true)
+   const width=Math.max(65,col+8)
    cmNames.forEach((name,i)=>{
-    const v=219+25*i,ink=i===selected?dark:a.cm[i]==null?edge:green
-    if(i===selected)box(w-width-6,v-10,width,20,green)
+    const v=241+21*i,ink=i===selected?dark:a.cm[i]==null?edge:green
+    if(i===selected)box(w-width-6,v-9,width,18,green)
     text(w-width-3,v,name,11.5,ink,'left');text(w-10,v,fl[i],11.5,ink,'right')
    })
   }
@@ -130,13 +134,42 @@ const shapes={
  'C-75':'M0 -3L13 -5L22 -25L15 -4L92 -2L98 -13L96 0L17 2L11 12H0',
  'AB-4':'M0 -9L20 -6L28 -16L23 -5L33 -1L98 -2V0L32 2L16 5H0'
 }
+function weaponStrip(a,img,weapon,count){
+ const {canvas,g,line,box,text,path}=pen(440,36)
+ g.clearRect(0,0,440,36)
+ path('M1 31L33 1H413L439 31V35H1Z',bright,dark,1.3)
+ for(const x of [115,199,254]){
+  line(x,5,x,31,edge,1.5)
+  line(x+3,6,x+3,12,bright)
+ }
+ text(72,10,'WEAPON',8.5,dim)
+ text(72,24,weapon,15,green,'center',75)
+ if(weapon===a.initial){
+  const [u,v,b,d]=a.icon
+  g.filter='brightness(165%)'
+  g.drawImage(img,u*1.28,v*1.28,b*1.28,d*1.28,123,10,68,16)
+  g.filter='none'
+ }else if(weapon==='IRM-S2')path('M123 18L133 15H149L155 10H158L156 15H182L189 11V25L182 21H156L158 26H155L149 21H133Z',green)
+ else path('M126 12H181L188 18L181 24H126L122 18Z M168 12V24',green)
+ text(227,10,'QTY',9,dim);text(227,24,count,18)
+ const groups=['FWD','AFT','HTR','WNG']
+ const ids=[2,3,1,0]
+ groups.forEach((name,i)=>{
+  const x=264+i*37,[id,n]=a.racks[ids[i]].split(':'),active=id===weapon
+  box(x,6,32,24,active?green:edge,active)
+  text(x+16,12,name,9,active?dark:dim)
+  text(x+16,24,i<2?n:2*n,12,active?dark:green)
+ })
+ return canvas
+}
 function stores(a,img,ratio,weapon){
- const w=300,h=w/ratio,strip=a.id==='AB-4',portrait=h>215
+ const w=300,h=w/ratio,portrait=h>215
  const {canvas,g,line,text,path,box,arc}=pen(w,h)
  const racks=a.racks.map(s=>s.split(':')),fixed=a.gun?.[0]===weapon
  const count=fixed?a.gun[1]:racks.reduce((n,[id,v])=>id===weapon?n+Number(v):n,0)
- const split=strip?0:h*(portrait?.59:.70)
- if(!strip){
+ if(a.id==='AB-4')return weaponStrip(a,img,weapon,count)
+ const split=h*(portrait?.59:.70)
+ {
   g.save();g.translate(150,split*.47)
   const k=Math.min(1.39,split/114)
   g.scale(k,k)

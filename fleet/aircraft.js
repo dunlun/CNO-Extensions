@@ -56,7 +56,7 @@ const fleet=[
  note:'The cockpit shows eight stores. Their 4 + 4 split is illustrative; the loadout photo shows a different configuration. Cargo and engine panels stay visible.'},
  {id:'AB-4',name:'Alkyon',img:203423,aspect:1.70,crew:true,
  screens:[[474,484,910,461,919,684,505,729],[1405,435,1686,421,1668,604,1397,633]],
- map:[714,591,109,104],stores:[[974,395,1351,380,1353,415,976,432]],icon:[1108,401,51,12],
+ map:[714,591,109,104],stores:[[940,396,1378,379,1379,413,941,434]],icon:[1108,401,51,12],
  fuel:80,cm:[95,82,71,24],racks:pair('TUSKO-B:4','IRM-S2:1','JAM POD:1'),
- note:'The upper strip holds the weapon, icon and count. The original overhead bay diagram and engine gauges stay visible.'}
+ note:'The upper strip shows the selected weapon, remaining quantity and station groups. The original overhead bay diagram stays visible.'}
 ]

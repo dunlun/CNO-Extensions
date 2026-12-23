@@ -91,10 +91,11 @@ function separators{
  # Center, radii and lateral shift at the bottom of the ring (2000 x 1125).
  $tsd=780.86,775.96,136.51,143.5,-3.18
  $rwr=1224.79,776.06,136.72,143.90,3.19
- rail $tsd -1 571 557 @(641,697,748,793,839,893)
- rail $tsd 1 997 998 @(641,704,777,850)
- rail $rwr -1 1010 1010 @(641,706,769,829)
- rail $rwr 1 1434 1447 @(641,706,792)
+ $rows=641,706,773,840
+ rail $tsd -1 571 557 $rows
+ rail $tsd 1 997 998 $rows
+ rail $rwr -1 1010 1010 $rows
+ rail $rwr 1 1434 1447 $rows
 }
 function savePreview($bitmap,$name){
  $out=[Drawing.Bitmap]::new(1900,780)
@@ -144,15 +145,14 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
  line 813 703 818 694 $amber 1.3
  line 727 745 733 738 $cyan 1.5
  line 733 738 739 745 $cyan 1.5
-  block 578 650 'HDG' ('012'+[char]176)
- block 575 848 'FUEL' '68%'
- gauge 577 881 7
+  block 578 659 'HDG' ('012'+[char]176)
+ block 575 849 'FUEL' '68%'
+ gauge 577 882 7
   block 1020 650 'PRIMARY' 'SAM' $amber
  txt 1020 683 'LOCK' 11 $amber
   $remaining=@{FLARE='40';ECM='82%';CHAFF='5';DECOY='1'}
-    txt 1435 819 'CM SEL' 9 $dim $true
-   line 1372 831 1439 831
-  $row=833
+  rightBlock 1436 792 'CM SEL' $cm
+  $row=848
   foreach($label in 'FLARE','ECM','CHAFF','DECOY'){
    $entry='{0,-5}{1,4}' -f $label,$remaining[$label]
    if($label -eq $cm){
@@ -161,38 +161,37 @@ foreach($cm in 'FLARE','ECM','CHAFF','DECOY'){
     $brush.Dispose()
     txt 1376 ($row+2) $entry 12 '07110D'
    }else{txt 1376 ($row+2) $entry 12 $dim}
-   $row+=22
+    $row+=21
   }
  if($mode -ne 'Minimal'){
-  block 576 709 'IAS  KT' '482'
-  block 575 756 'ALT  FT' '12450'
+  block 576 717 'IAS  KT' '482'
+  block 575 792 'ALT  FT' '12450'
   txt 574 900 'WP 03   12.4 KM' 11
   txt 574 914 'ETE     01:32' 10 $dim
-   rightBlock 992 718 'RDR' 'AIR'
+   rightBlock 992 717 'RDR' 'AIR'
    txt 992 749 ('60'+[char]176) 10 $dim $true
-  line 910 862 986 862
-  line 910 862 910 924 $amber 1.5
-  txt 917 867 'TGT    01' 11 $amber
-   txt 917 882 ('BRG   040'+[char]176) 11
-  txt 917 897 'RNG  19 KM' 11
-  txt 917 912 'ALT  8400' 11
-  block 1019 719 'SIGNAL' '72%' $amber
+  line 921 850 921 924 $amber 1.5
+  txt 992 852 'TGT    01' 11 $amber $true
+  txt 992 871 ('BRG   040'+[char]176) 11 $green $true
+  txt 992 890 'RNG 19 KM' 11 $green $true
+  txt 992 909 'ALT  8400' 11 $green $true
+  block 1019 717 'SIGNAL' '72%' $amber
   gauge 1021 752 7 $amber
-  txt 1019 840 'CONTACTS' 9 $dim
-  line 1019 853 1073 853
-  txt 1019 860 'AIR   1'
-  txt 1019 875 'SAM   1' 11 $amber
-  txt 1019 890 'UNK   1'
-  txt 1019 905 'MSL   0' 11 $dim
-   rightBlock 1431 650 'DECOY' 'RDY'
+  txt 1019 849 'CONTACTS' 9 $dim
+  line 1019 861 1073 861
+  txt 1019 866 'AIR   1'
+  txt 1019 882 'SAM   1' 11 $amber
+  txt 1019 898 'UNK   1'
+  txt 1019 914 'MSL   0' 11 $dim
+   rightBlock 1431 659 'DECOY' 'RDY'
  }
  if($mode -eq 'Advanced'){
-  block 575 800 'MACH' '0.82'
-   rightBlock 992 801 'VC KT' '+320'
+  txt 576 749 'M 0.82' 10 $dim
+   rightBlock 992 792 'VC KT' '+320'
    header 567 1002 'G +1.0' 'MAX +4.6' $green $dim
   txt 756 922 'END 24:36' 10 $dim
-   block 1019 781 'REL BRG' ('028'+[char]176) $amber
-   rightBlock 1434 729 'MODE' 'MAN'
+   block 1019 792 'REL BRG' ('028'+[char]176) $amber
+   rightBlock 1434 725 'MODE' 'MAN'
    header 1004 1439 'TRK  1' 'SRC  3' $amber $green
   foreach($n in 1,2,4,5,7,8,10,11){
    $a=$n*[math]::PI/6

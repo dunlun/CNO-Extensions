@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
-const modes=['Panel','Cockpit','Displays','Stores','Original']
+const modes=['Panel','Cockpit','Displays','Stores','Original','Engines']
 let current,photo,mode=Math.max(0,modes.indexOf(params.get('view'))),swapped=false,cm=0,alt=false
 if(params.has('export'))document.body.classList.add('export')
 function button(parent,label,action){
@@ -32,6 +32,8 @@ function load(i){
  current=fleet[(i+fleet.length)%fleet.length];swapped=alt=false;cm=0
  $('mirror').checked=false
  const a=current
+ $('modes').lastElementChild.hidden=!instruments[a.id]
+ if(mode===5&&!instruments[a.id])mode=0
  $('title').textContent=a.id+'  /  '+a.name
  highlight('aircraft',a.id)
  $('mirrorLabel').hidden=!a.crew
@@ -63,7 +65,9 @@ function render(){
  const el=$('photo'),detail=$('detail'),view=$('view')
  view.style.width='100%'
  el.replaceChildren(photo);detail.replaceChildren()
- const inspect=m==='Displays'||m==='Stores'
+ const inspect=m==='Displays'||m==='Stores'||m==='Engines'
+ const gauges=instruments[a.id]||[]
+ const faces=gauges.map(spec=>engine(a,spec))
  detail.hidden=!inspect;el.hidden=inspect
  const screens=a.screens.map((corners,i)=>{
   const right=a.screens.length===4?i===1||i===2:i===1
@@ -76,15 +80,19 @@ function render(){
  })
  if(m==='Displays')detail.append(...screens.slice(0,2))
  else if(m==='Stores')detail.append(items[0])
+ else if(m==='Engines'){
+  detail.append(engineDetail(a,faces))
+  $('note').textContent='Sample instrument readings. kN = thrust, THR = throttle. Arc scales are illustrative.'
+ }
  if(inspect){
   view.style.aspectRatio='2.1'
   if(!params.has('export'))view.style.height='min(64vh, 52vw)'
   for(const c of detail.children){
-   c.style.width=m==='Stores'?'100%':`${98*c.width/(screens[0].width+screens[1].width)}%`
+   c.style.width=m==='Displays'?`${98*c.width/(screens[0].width+screens[1].width)}%`:'100%'
    c.style.height='100%'
   }
  }else{
-  const corners=[...a.screens,...a.stores].flat()
+  const corners=[...a.screens,...a.stores,...gauges.map(g=>g[4])].flat()
   const xs=corners.filter((_,i)=>!(i%2)),ys=corners.filter((_,i)=>i%2)
   let l=Math.min(...xs)-47,r=Math.max(...xs)+47,t=Math.min(...ys)-45,b=Math.min(1125,Math.max(...ys)+50)
   if(m==='Cockpit'){l=t=0;r=2000;b=1125}
@@ -94,6 +102,7 @@ function render(){
   if(m!=='Original'){
    screens.forEach((c,i)=>place(c,a.screens[i]))
    items.forEach((c,i)=>place(c,a.stores[i]))
+   faces.forEach((c,i)=>place(c,gauges[i][4]))
   }
   el.style.transform=`translate(${(view.clientWidth-(l+r)*z)/2}px,${(view.clientHeight-(b+t)*z)/2}px) scale(${z})`
  }
@@ -113,6 +122,7 @@ onkeydown=e=>{
  if(key==='w'){$('weapon').selectedIndex=($('weapon').selectedIndex+1)%$('weapon').length;render()}
  if(key==='p')$('switch').click()
  if(key==='c')$('cm').click()
+ if(key==='e'&&instruments[current.id])$('modes').lastElementChild.click()
  if(/^[1-5]$/.test(key))$('modes').children[Number(key)-1].click()
 }
 onresize=render
