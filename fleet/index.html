@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNO Extensions · Cockpit studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e11;color:#dfece7;font:14px system-ui}main{max-width:1760px;margin:auto;padding:16px 2vw}
+header,nav,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 15px}strong{font:600 19px system-ui}small{font:12px Consolas,monospace;letter-spacing:1.6px;color:#7ce6ab}
+button,select{background:#101b20;color:#b9ccc9;border:1px solid #293d42;border-radius:4px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+button:hover,select:hover{border-color:#6b9589}button[aria-pressed=true]{background:#83f3b4;color:#082617;border-color:#83f3b4}
+nav{margin:12px 0 10px}#tools{margin-left:auto}#view{position:relative;overflow:hidden;background:#03090b;border:1px solid #263d3d}
+#photo{position:absolute;width:2000px;height:1125px;transform-origin:0 0}#photo img{width:100%;height:100%}#photo canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#detail{display:flex;justify-content:center;align-items:center;gap:1%;padding:1%;width:100%;height:100%}#detail canvas{min-width:0;max-height:100%;object-fit:contain}
+footer{justify-content:space-between;margin-top:12px;color:#a1b7b4}p{margin:8px 0;max-width:90ch;line-height:1.5}label{cursor:pointer}input{accent-color:#83f3b4}
+[hidden]{display:none!important}body.export main{padding:0;max-width:none}body.export #view{border:none;height:100vh}body.export :is(header,nav,footer,#aircraft){display:none}
+@media(max-width:850px){#tools{margin:0}button,select{padding:7px;font-size:12px}}
+</style>
+<main>
+<header><small>CNO EXTENSIONS / COCKPIT STUDIES</small><strong id="title"></strong><small>MOCKUP · SAMPLE DATA</small></header>
+<div class="row" id="aircraft"></div>
+<nav><div class="row" id="modes"></div><div class="row" id="tools">
+<label id="mirrorLabel"><input type="checkbox" id="mirror"> Mirror seats</label>
+<button id="switch">Switch pilot page</button><button id="cm">CM: FLARE</button>
+<select id="weapon" aria-label="Selected weapon"></select></div></nav>
+<div id="view"><div id="photo"></div><div id="detail"></div></div>
+<footer><p id="note"></p><span>← → Aircraft &nbsp; P Page &nbsp; W Weapon &nbsp; C Countermeasure &nbsp; 1–5 View</span></footer>
+</main>
+<script src="aircraft.js"></script><script src="display.js"></script><script src="viewer.js"></script></html>

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Fleet checks</title>
+<style>body{margin:0;background:#14201f;color:white;font:16px monospace}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}section{height:260px;display:grid;place-items:center;background:#020606}canvas{width:98%;height:230px;object-fit:contain;min-width:0}section{min-width:0}</style>
+<div id="grid"></div><output></output>
+<script src="aircraft.js"></script><script src="display.js"></script>
+<script>
+async function check(){
+ let count=0
+ const images=await Promise.all(fleet.map(a=>new Promise((resolve,reject)=>{
+  const img=new Image()
+  img.onload=()=>resolve(img)
+  img.onerror=()=>reject(Error(a.id))
+  img.src=a.img?`photos/${a.img}.jpg`:'../FS12.jpg'
+ })))
+ for(const [index,a] of fleet.entries()){
+  const img=images[index]
+  if(img.naturalWidth!==2560||!shapes[a.id])throw Error(a.id)
+  a.initial=a.gun?.[0]||a.racks[Math.floor(a.racks.length/2)].split(':')[0]
+  for(const ratio of new Set([a.aspect,a.second||a.aspect])){
+   for(let i=0;i<4;i++){
+    if(a.cm[i]==null)continue
+    for(const rwr of [false,true]){page(a,img,ratio,rwr,i);count++}
+   }
+  }
+  const [x,y,u,v,s,t,l,b]=a.stores[0],ratio=a.id==='AB-4'?10.8:(u-x+s-l)/(t-v+b-y)
+  for(const name of new Set([a.initial,...a.racks.map(s=>s.split(':')[0])])){
+   const c=stores(a,img,ratio,name)
+   count++
+   if(name===a.initial){
+    const tile=document.createElement('section')
+    tile.append(c,a.id)
+    document.querySelector('#grid').append(tile)
+   }
+  }
+ }
+ document.querySelector('output').textContent=count+' renders completed'
+}
+check().catch(e=>document.querySelector('output').textContent=e.stack)
+</script>
