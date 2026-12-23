@@ -7,7 +7,7 @@ $managed = Join-Path $Game 'NuclearOption_Data\Managed'
 $bep = Join-Path $Game 'BepInEx'
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $modules = 'mscorlib','System','System.Core','netstandard','UnityEngine','UnityEngine.CoreModule',
-    'UnityEngine.InputLegacyModule','UnityEngine.PhysicsModule','UnityEngine.UI','UnityEngine.UIModule',
+    'UnityEngine.InputLegacyModule','UnityEngine.PhysicsModule','UnityEngine.UI','UnityEngine.UIModule','UnityEngine.ImageConversionModule',
     'UnityEngine.TextRenderingModule','Unity.TextMeshPro','Unity.Collections','Unity.Mathematics',
     'Mirage','Mirage.SocketLayer','UniTask','Assembly-CSharp'
 $references = $modules | ForEach-Object { "/reference:$managed\$_.dll" }
@@ -16,7 +16,7 @@ $references += "/reference:$bep\plugins\CNO-EVIL\CNOEVIL.dll"
 $sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
 $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
 $dll = Join-Path $out.FullName 'CnoExtensions.dll'
-& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/out:$dll" @references @sources
+& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$PSScriptRoot\Runtime\Rear.png,Rear.png" "/out:$dll" @references @sources
 if ($LASTEXITCODE) { throw 'Build failed; game files unchanged.' }
 [Reflection.AssemblyName]::GetAssemblyName($dll).FullName
 if ($Install) {

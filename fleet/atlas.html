@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0;background:#03090b}canvas{display:block}</style>
+<body><script src="display.js"></script>
+<script>
+// Export at 640x2400, device scale 1. Row order is shared with Fleet.cs.
+const atlas=document.createElement('canvas')
+atlas.width=640;atlas.height=2400
+document.body.append(atlas)
+const ctx=atlas.getContext('2d')
+Object.keys(shapes).slice(0,10).forEach((id,i)=>{
+ const p=pen(640,240)
+ p.g.setTransform(3,0,0,3,320,160)
+ rearModel(id,p)
+ ctx.drawImage(p.canvas,0,0,640,240,0,i*240,640,240)
+})
+</script>

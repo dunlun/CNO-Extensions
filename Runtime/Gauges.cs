@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using BepInEx.Logging;
+using CnoEvil.Components;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using G=CnoEvil.Core.PortalMFDGraphics;
+
+namespace CnoExtensions
+{
+    // Draw last inside each native glass area. Keep all source components running:
+    // the game still owns engine damage events, unit conversions and warning colours.
+    sealed class Gauges:IDisposable
+    {
+        readonly List<Face> faces=new List<Face>();
+        readonly ManualLogSource log;
+        public Gauges(TacScreenPortalMFD host,int model,ManualLogSource logger)
+        {
+            log=logger;
+            var canvas=Fleet.CanvasOf(host);
+            if(!canvas)return;
+            var apps=new List<MonoBehaviour>();
+            if(model==0)apps.AddRange(canvas.GetComponentsInChildren<PropGauge>(true));
+            if(model==7)apps.AddRange(canvas.GetComponentsInChildren<NozzleGauge>(true));
+            if(model>=6)apps.AddRange(canvas.GetComponentsInChildren<EngineTelemetry>(true));
+            if(model>=8)apps.AddRange(canvas.GetComponentsInChildren<StatusGauges>(true));
+            foreach(var app in apps){
+                try{
+                    var root=app.transform as RectTransform;
+                    if(!root || root==canvas.transform)continue;
+                    var b=RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform,root);
+                    var area=((RectTransform)canvas.transform).rect;
+                    if(b.size.x*b.size.y>area.width*area.height*.18f || root.rect.width<1 || root.rect.height<1){
+                        log.LogWarning("Skipping ambiguous "+app.name+" bounds "+b.size);continue;
+                    }
+                    var face=new Face(host,app,root,model);
+                    faces.Add(face);
+                    log.LogInfo("Gauge: "+app.GetType().Name+" "+app.name+" "+root.rect);
+                }catch(Exception e){log.LogWarning("Native gauge retained: "+e.Message);}
+            }
+            log.LogInfo("Gauge surfaces: "+faces.Count+" / "+apps.Count);
+        }
+        public void Refresh(){
+            for(int i=faces.Count-1;i>=0;i--){
+                try{faces[i].Draw();}
+                catch(Exception ex){
+                    faces[i].Dispose();faces.RemoveAt(i);
+                    log.LogWarning("Reverted instrument: "+ex.Message);
+                }
+            }
+        }
+        public void Dispose(){foreach(var f in faces)f.Dispose();faces.Clear();}
+
+        sealed class Face:IDisposable
+        {
+            readonly MonoBehaviour app;
+            readonly Aircraft ac;
+            readonly Panel p;
+            readonly int model;
+            readonly float w,h;
+            readonly object gauge;
+            readonly TMP_Text status,reading,rpm,aoa,power,mass,twr;
+            readonly string engineName;
+            readonly float max;
+            readonly bool kw;
+            readonly Image circle;
+            static object Get(object obj,string key){return Fleet.Field(obj,key);}
+            static TMP_Text Label(object obj,string key){return Get(obj,key) as TMP_Text;}
+            public Face(TacScreenPortalMFD host,MonoBehaviour source,RectTransform root,int index)
+            {
+                app=source;ac=host.Aircraft;model=index;
+                w=220;h=220;
+                if(app is PropGauge){
+                    w=150;h=220;
+                    rpm=Label(app,"rpmText");aoa=Label(app,"aoaText");power=Label(app,"powerText");
+                    if(!rpm||!aoa||!power)throw new Exception("Prop fields unavailable");
+                }else if(app is NozzleGauge){
+                    w=210;h=150;
+                }else if(app is StatusGauges){
+                    w=144;h=288;
+                    gauge=Get(app,"irLevelGauge");
+                    mass=Label(app,"massValue");twr=Label(app,"twrValue");
+                    reading=Label(gauge,"reading");circle=Get(gauge,"circle") as Image;
+                    if(!reading||!mass||!twr||!circle)throw new Exception("Status fields unavailable");
+                }else{
+                    if(index==7){w=256;h=194;}
+                    if(index==8){w=100;h=396;}
+                    if(index==9){w=266;h=154;}
+                    if(index==10){w=100;h=262;}
+                    status=Label(app,"statusDisplay");
+                    engineName=(string)Get(app,"engineName")??app.name;
+                    gauge=Get(app,"thrustGauge");
+                    reading=Label(gauge,"reading");rpm=Label(Get(app,"rpmGauge"),"reading");
+                    kw=(bool)Get(app,"displayPower") && !(bool)Get(app,"preferDisplayThrust");
+                    if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
+                }
+                if(gauge!=null)max=(float)Get(gauge,"maxValue");
+                p=Panel.Create(root,host.Font,"Gauge",Vector2.zero,root.rect.size,w,h);
+                p.gameObject.SetActive(false);
+            }
+            public void Dispose(){if(p){p.gameObject.SetActive(false);UnityEngine.Object.Destroy(p.gameObject);}}
+            void Band(float y){
+                p.Fill(5,y-2,w-10,4,Panel.Edge);p.Line(5,y-2,w-5,y-2,Panel.Curve);
+                for(int i=0;i<3;i++)p.Line(9+6*i,y+2,12+6*i,y-2,Panel.Green,1.4f);
+            }
+            void Tick(float x,float y,float a,float from,float to,Color color,float width){
+                float u=Mathf.Cos(a*Mathf.Deg2Rad),v=Mathf.Sin(a*Mathf.Deg2Rad);
+                p.Line(x+from*u,y+from*v,x+to*u,y+to*v,color,width);
+            }
+            void Dial(float x,float y,float r,string title,string value,float amount,Color ink){
+                float end=137+266*Mathf.Clamp01(amount);
+                p.Arc(x,y,r,137,403,Panel.Edge,1.8f);
+                p.Arc(x,y,r*.79f,137,403,Panel.Edge,r*.10f);
+                if(end>137)p.Arc(x,y,r*.79f,137,end,ink,r*.11f);
+                for(int i=0;i<=20;i++)Tick(x,y,137+13.3f*i,r*(i%5==0?.86f:.91f),r,Panel.Dim,i%5==0?2:1);
+                Tick(x,y,end,r*.69f,r*1.04f,Color.white,r*.06f);
+                p.Center(x,y-r*.05f,r*1.4f,r*Mathf.Min(.49f,2.1f/Mathf.Max(1,value.Length)),value,ink);
+                p.Center(x,y+r*.48f,r*1.35f,r*.26f,title,Panel.Dim);
+            }
+            void Pair(float y,string key,string text,float size){
+                p.Text(9,y,41,size*.8f,key,Panel.Dim);
+                p.Text(47,y,w-56,Mathf.Min(size,(w-56)*1.5f/Mathf.Max(1,text.Length)),text,Panel.Green,TextAlignmentOptions.Right);
+            }
+            public void Draw(){
+                if(!app||!p)throw new Exception("Instrument removed");
+                if(!app.gameObject.activeInHierarchy)return;
+                if(!app.enabled && !(app is EngineTelemetry)){p.gameObject.SetActive(false);return;}
+                p.Begin();p.Fill(0,0,w,h,Panel.Dark);
+                p.Line(1,1,w-1,1,Panel.Edge);p.Line(1,h-1,w-1,h-1,Panel.Edge);
+                p.Line(1,1,1,h-1,Panel.Edge);p.Line(w-1,1,w-1,h-1,Panel.Edge);
+                if(app is PropGauge){
+                    var prop=Get(app,"source") as ConstantSpeedProp;
+                    if(!prop){p.gameObject.SetActive(false);return;}
+                    p.Center(75,14,130,17,"PROP",Panel.Green);Band(28);
+                    Dial(75,92,55,"RPM",rpm.text,prop.GetRPMRatio(),rpm.color);
+                    Band(149);Pair(167,"AOA",aoa.text,19);Pair(200,"PWR",power.text,17);
+                    p.Line(10,183,140,183,Panel.Edge);
+                }else if(app is NozzleGauge){
+                    var nozzle=Get(app,"system") as INozzleGauge;
+                    if(nozzle==null){p.gameObject.SetActive(false);return;}
+                    float range=Mathf.Abs((float)Get(app,"inputRange"));
+                    float cmd=Mathf.Clamp01(1-ac.GetInputs().customAxis1)*range;
+                    Nozzle(nozzle.GetNozzleAngle(),cmd,range);
+                }else if(app is StatusGauges){
+                    for(int i=0;i<2;i++){
+                        float x=37+70*i,v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
+                        p.Center(x,15,62,14,i==0?"FUEL":"THR",Panel.Dim);
+                        var ink=i==0&&v<.15f?G.Amber:Panel.Green;
+                        for(int j=0;j<20;j++)p.Fill(x-13,108-j*4.3f,26,3.2f,j<Mathf.RoundToInt(v*20)?ink:Panel.Edge);
+                        p.Center(x,126,60,16,(100*v).ToString("0")+"%",ink);
+                    }
+                    Band(142);Dial(72,187,39,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
+                    p.Line(8,229,w-8,229,Panel.Edge);Pair(245,"MASS",mass.text,15);Pair(269,"TWR",twr.text,15);
+                }else DrawEngine();
+                p.End();
+                if(!p.gameObject.activeSelf)p.gameObject.SetActive(true);
+            }
+            void DrawEngine(){
+                var motor=Get(app,"engineInterface") as IEngine;
+                if(!(motor as UnityEngine.Object)){p.gameObject.SetActive(false);return;}
+                float ratio=motor.GetRPMRatio();
+                float level=kw && motor is IPowerSource?((IPowerSource)motor).GetPower()*.001f:
+                    motor is IThrustSource?((IThrustSource)motor).GetThrust():0;
+                level=max>0?level/max:0;
+                string unit=kw?"kW":"kN";
+                int state=Convert.ToInt32(Get(app,"engineState"));
+                Color ink=state==2?G.Missile:state==1?G.Amber:Panel.Green;
+                string title=engineName.ToUpperInvariant().Replace("ENGINE","ENG");
+                float top=w==100?53:model==6?65:model==7?46:34;
+                bool stacked=w==100||model==6;
+                float titleWidth=stacked?w-8:w-107;
+                p.Center(stacked?w/2:5+titleWidth/2,stacked?15:top/2,titleWidth,
+                    Mathf.Min(17,titleWidth*1.5f/Mathf.Max(1,title.Length)),title,Panel.Green);
+                float sx=stacked?w/2:w-53,sy=stacked?top-16:top/2;
+                p.Fill(sx-44,sy-10,88,20,state==0?Panel.Edge:ink);
+                p.Center(sx,sy,86,Mathf.Min(15,129f/Mathf.Max(1,status.text.Length)),status.text,state==0?Panel.Green:Panel.Dark);
+                Band(top);
+                if(w==100){
+                    float step=(h-top)/(model==8?3:2);
+                    Dial(50,top+step*.5f,43,unit,reading.text,level,ink);
+                    Dial(50,top+step*1.5f,43,"RPM",rpm.text,ratio,ink);
+                    if(model==8){
+                        float thr=ac.GetInputs().throttle;
+                        Dial(50,top+step*2.5f,43,"THR",(100*thr).ToString("0")+"%",thr,ink);
+                    }
+                }else{
+                    float left=model==9?.75f:.25f,y=(top+h)/2,r=Mathf.Min(w*.215f,(h-top)*.422f);
+                    p.Line(w/2,top+12,w/2,h-12,Panel.Edge);
+                    Dial(w*left,y,r,unit,reading.text,level,ink);
+                    Dial(w*(1-left),y,r,"RPM",rpm.text,ratio,ink);
+                }
+            }
+            void Nozzle(float angle,float cmd,float range){
+                p.Text(12,16,110,17,"NOZZLE",Panel.Green);
+                p.Text(118,16,80,22,angle.ToString("0")+"°",Panel.Green,TextAlignmentOptions.Right);
+                Band(31);p.Text(12,53,55,14,"CMD",Panel.Dim);
+                p.Text(12,72,55,18,cmd.ToString("0")+"°",G.Amber);
+                p.Arc(98,56,77,0,range,Panel.Edge,2);
+                if(angle>0)p.Arc(98,56,68,0,angle,Panel.Curve,5);
+                for(int i=0;i<=range;i+=5)Tick(98,56,i,i%15==0?68:72,77,Panel.Dim,1.4f);
+                Tick(98,56,cmd,79,90,G.Amber,6);
+                float u=Mathf.Cos(angle*Mathf.Deg2Rad),v=Mathf.Sin(angle*Mathf.Deg2Rad);
+                p.Arc(98,56,10,0,360,Panel.Green,2);
+                p.Arc(98,56,4,0,360,Panel.Curve,2);
+                for(int s=-1;s<=1;s+=2){
+                    p.Line(98-s*10*v,56+s*10*u,98+35*u-s*7*v,56+35*v+s*7*u,Panel.Green,2);
+                    p.Line(98+73*u,56+73*v,98+63*u-s*5*v,56+63*v+s*5*u,Panel.Green,2);
+                }
+                for(int d=23;d<=35;d+=12)p.Line(98+d*u-7*v,56+d*v+7*u,98+d*u+7*v,56+d*v-7*u,Panel.Green,2);
+                Tick(98,56,angle,35,73,Panel.Green,2);
+            }
+        }
+    }
+}

@@ -1,0 +1,63 @@
+CNO Extensions 0.2.0 | Nuclear Option | Windows fleet test
+
+Before installing
+  Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
+  and CNO-EVIL 1.1.8. Those are separate downloads:
+  https://github.com/BepInEx/BepInEx/releases
+  https://github.com/croezus/CNO-EVIL/releases
+
+  Start in single player. CNO-EVIL changes gameplay beyond the displays.
+  Check compatibility and server rules before any multiplayer test.
+
+Installation
+  1. In Steam, open Nuclear Option > Manage > Browse local files.
+     Close the game. Install BepInEx 5 x64 and CNO-EVIL per their instructions.
+     Run once and quit to generate their configuration files.
+  2. Back up any previous CnoExtensions.dll OUTSIDE the game folder.
+     Merge the BepInEx folder from this ZIP into the folder containing
+     NuclearOption.exe. The final path must be:
+     BepInEx\plugins\CNO-Extensions\CnoExtensions.dll
+     Keep just one copy under plugins. No artwork files or scripts are needed.
+  3. In BepInEx\config\com.cnoevil.nuclearoption.overhaul.cfg set the
+     existing settings below. Keep your other settings and key bindings.
+       TacScreenDisplayPreset = PortalMFD
+       PortalMFDLeftPage = TSD
+       PortalMFDRightPage = RWR
+       PortalMFDRenderScale = 2
+  4. Launch and check BepInEx\LogOutput.log for:
+       Loading [CNO Extensions 0.2.0]
+       Fleet test build 0.2.0 ready
+
+Controls (defaults)
+  Left Ctrl + F10   Toggle the extension for this session
+  ; and '           Cycle the pilot's left and right pages, where present
+  Left Shift + page key   Cycle range on supported pages
+
+Test checklist
+  - CI-22 and KR-67: check compact rows, map alignment, compass, target
+    card, RWR warnings and CM selection. CI-22: compare prop RPM, AoA, power.
+  - T/A-30, VT-7, A-19, FS-12, FS-20: cycle weapons, expend a rack,
+    rearm and compare ammo and highlighting with the original. Check both
+    A-19 gun options. Look for clipped labels or covered status switches.
+  - EW-25: change nozzle angle. Green shows actual, amber shows command.
+    Compare both engines, both screen pairs and damage warnings.
+  - SFB-81, C-75 and AB-4: try changing the pilot page while the right
+    seat shows RWR. This is experimental. If both surfaces cannot be
+    identified, the screens stay mirrored. Check engine and fuel gauges,
+    C-75 cargo readout and AB-4 bay groups against the original.
+  - Toggle twice, change aircraft, exit and restart the mission. Check
+    that controls, warnings, native pages and normal graphics return.
+  - BASE is the nearest friendly airbase. ETE requires closing speed.
+    END needs a fuel-burn sample. "--" means unavailable. Hardpoint
+    positions are schematic. Only the eleven aircraft above are targeted.
+
+Troubleshooting / reporting
+  In BepInEx\config\local.nuclearoption.cnoextensions.cfg set CopilotRWR,
+  Gauges or Stores to false individually with the game closed, then restart.
+  To remove, close the game and remove only the CNO-Extensions plugin
+  folder. Restore your earlier DLL if desired.
+
+  Please send the aircraft, loadout, game and mod versions, steps, and
+  matching cockpit screenshots with the extension on and off. Include the
+  CNO Extensions lines and related errors from BepInEx\LogOutput.log
+  before the next launch. Remove personal information before sharing.

@@ -79,10 +79,19 @@ namespace CnoExtensions
         readonly float w, h, cx, cy, radius, outer, column, xL, xR;
         readonly int[] cm = new int[4];
         static readonly string[] Names = { "FLARE", "ECM", "CHAFF", "DECOY" };
-        static readonly float[] TsdLeft = { .09f,.27f,.423f,.56f,.705f,.865f };
-        static readonly float[] TsdRight = { .085f,.28f,.51f,.82f };
-        static readonly float[] RwrLeft = { .09f,.29f,.49f,.67f };
-        static readonly float[] RwrRight = { .09f,.29f,.56f };
+        static readonly float[] Rows = { .09f,.29f,.497f,.703f };
+        readonly bool compact;
+        readonly List<Action> restore = new List<Action>();
+        void Fit(string name,float x,float y,float scale)
+        {
+            var rt=Page.Root.Find(name) as RectTransform;
+            if(!rt)return;
+            Vector2 original=rt.anchoredPosition;
+            Vector3 size=rt.localScale;
+            restore.Add(delegate { if(rt){rt.anchoredPosition=original;rt.localScale=size;} });
+            rt.anchoredPosition=new Vector2(x-w/2,h/2-y);
+            rt.localScale=new Vector3(size.x*scale,size.y*scale,1);
+        }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
         public bool Valid { get { return ui && Page.Root; } }
 
@@ -92,16 +101,26 @@ namespace CnoExtensions
             w = page.Width;
             h = page.Height;
             cx = w/2 + G.ScopeCenter.x;
-            cy = h/2 - G.ScopeCenter.y;
-            radius = Mathf.Min(w,h)/2 - G.ScopeInset;
+            compact=w/h<1.2f;
+            cy = compact?h*.476f:h/2-G.ScopeCenter.y;
+            float native = Mathf.Min(w,h)/2 - G.ScopeInset;
+            radius = compact?Mathf.Min(h*.297f,w*.444f):Mathf.Min(native,cx-72);
             outer = radius + Mathf.Min(9, radius * .07f);
-            column = Mathf.Min(64, cx - outer - 10);
+            column = Mathf.Min(64, cx - outer - 12);
             xL = 9;
             xR = w-column-xL;
             if (page is PortalPageTsd && ContactField != null)
                 contacts = ContactField.GetValue(page) as List<PortalContact>;
             var size = new Vector2(w,h);
             ui = Panel.Create(page.Root, host.Font, page.Id.ToString(), Vector2.zero, size, w, h);
+            Fit("Scope",cx,cy,radius/native);
+            Fit("ScopeClip",cx,cy,radius/native);
+            Fit("View",cx,cy,radius/native);
+            Fit("RangeChip",w-29,compact?39:41,1);
+            Fit("CompassRing",w-29,compact?64:66,1);
+            Fit("Compass",w-29,compact?64:66,1);
+            if(compact)Fit("TgtInfo",w-53,h-28,1);
+            else Fit("TgtInfo",w-51,h-25,.94f);
             if (page is PortalPageRwr)
             {
                 var scope = page.Root.Find("Scope");
@@ -111,7 +130,7 @@ namespace CnoExtensions
                     {
                         RectTransform tick = child as RectTransform;
                         if (!tick || tick.name != "Tick" || !tick.gameObject.activeSelf ||
-                            Mathf.Abs(tick.anchoredPosition.y)>1 || Mathf.Abs(tick.anchoredPosition.x)<radius-2) continue;
+                            Mathf.Abs(tick.anchoredPosition.y)>1 || Mathf.Abs(tick.anchoredPosition.x)<native-12) continue;
                         hiddenTicks.Add(tick.gameObject);
                         tick.gameObject.SetActive(false);
                     }
@@ -121,6 +140,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            foreach(var undo in restore)undo();
             foreach (var tick in hiddenTicks) if (tick) tick.SetActive(true);
             if (ui) { ui.gameObject.SetActive(false); UnityEngine.Object.Destroy(ui.gameObject); }
         }
@@ -175,8 +195,18 @@ namespace CnoExtensions
             ui.Begin();
             if (frames)
             {
-                Rail(-1,rwr?RwrLeft:TsdLeft);
-                Rail(1,rwr?RwrRight:TsdRight);
+                if(compact)
+                {
+                    foreach(float y in new[]{27f,h*.81f})
+                    {
+                        ui.Fill(4,y-2,w-8,4,Panel.Edge);
+                        ui.Line(4,y-2,w-4,y-2,Panel.Curve);
+                        for(int i=0;i<3;i++)ui.Line(8+i*6,y+2,11+i*6,y-2,Panel.Green,1.4f);
+                    }
+                    ui.Arc(cx,cy,outer,106,254,Panel.Curve,1);
+                    ui.Arc(cx,cy,outer,-74,74,Panel.Curve,1);
+                }
+                else {Rail(-1,Rows);Rail(1,Rows);}
             }
             if (rwr) Receiver(ac); else Tactical(ac,flight);
             ui.End();
@@ -193,21 +223,13 @@ namespace CnoExtensions
             Vector3 air = ac.rb ? ac.rb.linearVelocity-ac.GetWindVelocity() : Vector3.zero;
             float density = ac.GetAirDensity()/Mathf.Max(.001f, LevelInfo.GetAirDensity(0));
             float indicated=air.magnitude*Mathf.Sqrt(Mathf.Max(0,density))*1.94384f;
-            ui.Text(63,12,74,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
-            ui.Text(w-132,12,74,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
-            Block(xL,.14f,"HDG",Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg),Panel.Green);
-            Block(xL,.31f,"IAS KT",F(indicated,"0"),Panel.Green);
-            Block(xL,.453f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
-            Block(xL,.593f,"MACH",F(ac.speed / LevelInfo.GetSpeedOfSound(alt),"0.00"),Panel.Green);
+            ui.Center(w*.28f,12,74,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
+            ui.Center(w*.72f,12,74,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
+            string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
+            string mach="M "+F(ac.speed/LevelInfo.GetSpeedOfSound(alt),"0.00");
             Color fuel = f.Fuel < .15f ? G.Amber : Panel.Green;
-            Block(xL,.735f,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
-            Gauge(xL,.735f*h+26,f.Fuel,fuel);
-            ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
-            ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
-            ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
             var radar=ac.radar;
-            Block(xR,.337f,"RDR",!radar?"--":radar.activated?"SCAN":"STBY",Panel.Green);
-            if (radar) ui.Text(xR,h*.337f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
+            string sensor=radar?"RDR":"OPT",state=!radar?"--":radar.activated?"SCAN":"STBY";
             string vc="--", targetAlt="--";
             // Only reuse the already filtered positions and velocities visible to the TSD.
             if (contacts!=null && CombatHUD.i!=null && CombatHUD.i.HasTargets)
@@ -225,8 +247,32 @@ namespace CnoExtensions
                         break;
                     }
             }
-            Block(xR,.567f,"VC KT",vc,Panel.Green);
-            Block(xR,.706f,"TGT FT",targetAlt,Panel.Green);
+            if(compact)
+            {
+                ui.Center(w*.14f,42,82,12,"HDG "+hdg,Panel.Green);
+                ui.Center(w*.4f,42,82,12,"KT "+F(indicated,"0"),Panel.Green);
+                ui.Center(w*.67f,42,86,12,"FT "+F(alt*3.28084f,"0"),Panel.Green);
+                ui.Center(w*.113f,h*.862f,70,12,mach,Panel.Dim);
+                ui.Center(w*.34f,h*.862f,82,12,"FUEL "+F(100*f.Fuel,"0")+"%",fuel);
+                ui.Center(w*.57f,h*.862f,78,11,sensor+" "+state,Panel.Green);
+                ui.Line(6,h*.90f,w-108,h*.90f,Panel.Edge);
+                ui.Center(w*.16f,h*.946f,95,11,"TGT FT "+targetAlt,Panel.Green);
+                ui.Center(w*.50f,h*.946f,94,11,"VC KT "+vc,Panel.Green);
+                return;
+            }
+            Block(xL,.16f,"HDG",hdg,Panel.Green);
+            Block(xL,.34f,"IAS KT",F(indicated,"0"),Panel.Green);
+            ui.Text(xL,h*.34f+32,column,10,mach,Panel.Dim);
+            Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
+            Block(xL,.744f,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
+            Gauge(xL,.744f*h+26,f.Fuel,fuel);
+            ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
+            ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
+            ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
+            Block(xR,.34f,sensor,state,Panel.Green);
+            if (radar) ui.Text(xR,h*.34f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
+            Block(xR,.57f,"VC KT",vc,Panel.Green);
+            Block(xR,.74f,"TGT FT",targetAlt,Panel.Green);
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 
@@ -270,16 +316,26 @@ namespace CnoExtensions
             bool guide=main!=null && main.State==RwrThreatState.MissileGuidance;
             bool locked=main!=null && main.State==RwrThreatState.Track;
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
-            ui.Text(76,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
-            ui.Text(w-126,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
+            ui.Center(w*.28f,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
+            ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
+            if(compact)
+            {
+                ui.Center(w*.18f,42,113,12,kind+(main==null?"":guide?" GUIDE":locked?" LOCK":" SEARCH"),ink);
+                ui.Center(cx,42,87,12,"SIG "+(main==null?"--":F(main.SignalStrength01*100,"0")+"%"),ink);
+                ui.Center(w*.82f,42,87,12,"BRG "+(main==null?"--":Bearing(main.RelativeBearing)),ink);
+                ui.Center(cx,h*.862f,w-10,12,"AIR "+air+"    SAM "+sam+"    OTH "+other+"    MSL "+missile,Panel.Green);
+                ui.Line(5,h*.90f,w-5,h*.90f,Panel.Edge);
+                Countermeasures(ac);
+                return;
+            }
             Block(xL,.135f,"PRIMARY",kind,ink);
             ui.Text(xL,h*.135f+30,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
             float power=main==null?0:Mathf.Clamp01(main.SignalStrength01);
-            Block(xL,.331f,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
-            Gauge(xL,h*.331f+26,power,ink);
-            Block(xL,.545f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
-            ui.Text(xL,h*.725f,column,9.5f,"CONTACTS",Panel.Dim);
-            ui.Line(xL,h*.725f+6,xL+column-3,h*.725f+6,Panel.Edge);
+            Block(xL,.34f,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
+            Gauge(xL,h*.34f+29,power,ink);
+            Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
+            ui.Text(xL,h*.744f,column,9.5f,"CONTACTS",Panel.Dim);
+            ui.Line(xL,h*.744f+6,xL+column-3,h*.744f+6,Panel.Edge);
             Contact(.79f,"AIR",air,Panel.Green);
             Contact(.84f,"SAM",sam,G.Amber);
             Contact(.89f,"OTH",other,Panel.Green);
@@ -316,14 +372,16 @@ namespace CnoExtensions
                     }
                     else cm[type]=Mathf.Max(0,cm[type])+ChaffDispenserSetup.StationAmmo(station);
                 }
-            Block(xR,.135f,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
-            Block(xR,.38f,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
-            float x=xR-5, width=column+6;
-            ui.Text(x,h*.645f,width,10,"CM SEL",Panel.Dim);
-            ui.Line(x,h*.645f+6,x+width,h*.645f+6,Panel.Edge);
+            if(!compact){
+                Block(xR,.16f,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
+                Block(xR,.365f,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
+                Block(xR,.57f,"CM SEL",active<0?"--":Names[active],Panel.Green);
+            }
+            float width=compact?(w-12)/4:Mathf.Max(60,column+6);
             for(int i=0;i<4;i++)
             {
-                float y=h*(.713f+i*.071f);
+                float x=compact?6+i*width:w-7-width;
+                float y=h*(compact?.948f:.752f+i*.066f);
                 if(i==active)ui.Fill(x,y-8.5f,width,17,Panel.Green);
                 Color ink=i==active?Panel.Dark:cm[i]<0?Panel.Edge:cm[i]==0?G.Amber:Panel.Dim;
                 float size=Mathf.Min(11,width/6.4f);

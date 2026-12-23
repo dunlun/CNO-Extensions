@@ -6,21 +6,25 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.1.2")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.0")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting;
+        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting;
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
         TacScreenPortalMFD portal;
         Instruments tsd, rwr;
         Stores stores;
+        Gauges gauges;
+        Copilot crew;
+        bool crewTried;
+        int model;
         readonly FlightSample flight = new FlightSample();
         float nextUpdate, retryStores, nextError;
         bool paused, skipped;
@@ -31,18 +35,24 @@ namespace CnoExtensions
 
         void Awake()
         {
-            enabledSetting = Config.Bind("Display", "Enabled", true, "Show FS-12 overlays when PortalMFD is active.");
+            enabledSetting = Config.Bind("Display", "Enabled", true, "Show cockpit overlays on supported vanilla PortalMFD profiles.");
+            gaugesSetting = Config.Bind("Display", "Gauges", true, "Restyle engine, status, propeller and nozzle instruments.");
+            crewSetting = Config.Bind("Display", "CopilotRWR", true, "Experimental separate right-seat RWR on AB-4, SFB-81 and C-75. Disable to mirror.");
             storesSetting = Config.Bind("Display", "Stores", true, "Replace the cockpit stores readout.");
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("FS-12 overlays ready. Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.2.0 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
         }
 
-        void OnDisable() { ResetViews(); }
+        void OnDisable() { ResetViews(); Fleet.Release(); }
 
         void ResetViews()
         {
+            if(crew!=null)crew.Dispose();
+            crew=null;crewTried=false;
+            if(gauges!=null)gauges.Dispose();
+            gauges=null;
             if (tsd != null) tsd.Dispose();
             if (rwr != null) rwr.Dispose();
             if (stores != null) stores.Dispose();
@@ -71,19 +81,20 @@ namespace CnoExtensions
                 if (paused || !enabledSetting.Value || !GameManager.GetLocalAircraft(out ac) ||
                     !ac || ac.disabled)
                 {
-                    if (portal != null || tsd != null || rwr != null || stores != null) ResetViews();
+                    if (!ReferenceEquals(portal,null)) ResetViews();
                     return;
                 }
                 var active = TacScreenPortalMFD.ForAircraft(ac);
                 if (!active || active != portal || ac != aircraft)
                 {
-                    if (portal != null || tsd != null || rwr != null || stores != null) ResetViews();
+                    if (!ReferenceEquals(portal,null)) ResetViews();
                     if (!active) return;
                     portal = active;
                     aircraft = ac;
                     string key = active.gameObject.name.Replace("(Clone)", "").Trim();
-                    skipped = !string.Equals(key, "tacScreen_fighter1", StringComparison.OrdinalIgnoreCase);
-                    Logger.LogInfo("Portal " + key + (skipped ? " has no calibrated profile." : " / FS-12"));
+                    model=Fleet.Identify(key);
+                    skipped=model<0;
+                    Logger.LogInfo("Portal " + key + (skipped ? " has no calibrated profile." : " / "+Fleet.Names[model]));
                     flight.Reset();
                 }
                 if (skipped || !portal.Font) return;
@@ -99,6 +110,28 @@ namespace CnoExtensions
                 flight.Sample(ac);
                 UpdatePage(ref tsd, t);
                 UpdatePage(ref rwr, r);
+                if(gaugesSetting.Value && (model==0||model>=6)){
+                    if(gauges==null)gauges=new Gauges(portal,model,Logger);
+                    gauges.Refresh();
+                }else if(gauges!=null){gauges.Dispose();gauges=null;}
+                if(model>=8 && crewSetting.Value){
+                    try{
+                        if(!crewTried){
+                            crewTried=true;
+                            crew=new Copilot();
+                            crew.Attach(portal,model);
+                            Logger.LogInfo("Separate copilot RWR attached.");
+                        }
+                        if(crew!=null)crew.Refresh(ac,flight,framesSetting.Value);
+                    }catch(Exception ex){
+                        if(crew!=null)crew.Dispose();
+                        crew=null;
+                        Logger.LogWarning("Keeping mirrored screens: "+ex.Message);
+                    }
+                }else if(crewTried){
+                    if(crew!=null)crew.Dispose();
+                    crew=null;crewTried=false;
+                }
                 if (!storesSetting.Value)
                 {
                     if (stores != null) stores.Dispose();
@@ -111,8 +144,8 @@ namespace CnoExtensions
                     if (stores == null || !stores.Valid)
                     {
                         if (stores != null) stores.Dispose();
-                        stores = Stores.Attach(portal, aircraft, Logger);
-                        if (stores == null) { retryStores = now + 3f; return; }
+                        stores = Stores.Attach(portal, aircraft, Logger,model);
+                        if (stores == null) { retryStores = now + 15f; return; }
                     }
                     stores.Refresh();
                 }
