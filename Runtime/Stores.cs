@@ -67,6 +67,14 @@ namespace CnoExtensions
             foreach(var app in apps)
             {
                 if (!app.gameObject.activeInHierarchy) continue;
+                if(model==6){
+                    // multirole1_tacScreen: the rotated icon and native labels
+                    // extend left of the glass. Use the complete rounded UV tile.
+                    Vector2 unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
+                    var tile=new Rect(parent.rect.min+Vector2.Scale(new Vector2(790,243.1f),unit),
+                                      Vector2.Scale(new Vector2(205,118.6f),unit));
+                    return new Stores(portal,ac,log,parent,tile,app.name,app,model);
+                }
                 if(model==10){
                     // fastBomber1 samples three rows of this tile side by side.
                     // Its separate, rotated missile light starts at u=956.5.
@@ -160,7 +168,7 @@ namespace CnoExtensions
                     G.Box("Backing",background,new Vector2(.5f,.5f),Vector2.zero,new Vector2(w,h),Panel.Dark);
                     // Crop unused sky above the low-profile silhouettes so the
                     // opaque image stays inside the frame and clear of switches.
-                    float center=index==8?27:index==9?39:split*.47f-12;
+                    float center=index==8?27:index==9?39:index==6?43:split*.47f-12;
                     float imageHeight=index==8?44:index==9?68:portrait?102:74;
                     var image=G.At("Rear",background,new Vector2(.5f,.5f),
                         new Vector2(0,h/2-center),new Vector2(270,imageHeight)).gameObject.AddComponent<RawImage>();
@@ -308,11 +316,20 @@ namespace CnoExtensions
             Color ink=idle?Panel.Dim:(cargo?payload!=null:current.Ammo>0||info.energy)?Panel.Green:G.Amber;
             if(strip)Strip(current,name,ammo,ink);
             else {
-                Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
-                ui.Line(2,split,283,split,Panel.Curve,1.5f);
+                if(model==6)KrFrame();
+                else Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
+                float inset=model==6?6:2;
+                ui.Line(inset,split,285-inset,split,Panel.Curve,1.5f);
                 if(portrait){
                     ui.Center(142.5f,204,266,Mathf.Min(25,390f/Mathf.Max(1,name.Length)),name,ink);
                     ui.Center(142.5f,282,260,32,ammo,ink);
+                }else if(model==6){
+                    ui.Line(97,112,97,138,Panel.Edge);
+                    ui.Line(188,112,188,138,Panel.Edge);
+                    ui.Center(52,116,82,10,"WPN",Panel.Dim);
+                    ui.Center(52,131,82,Mathf.Min(14,122f/Mathf.Max(1,name.Length)),name,ink);
+                    ui.Center(233,120,82,Mathf.Min(19,115f/Mathf.Max(1,ammo.Length)),ammo,ink);
+                    ui.Center(233,135,82,9,info.energy?"CHARGE":info.gun?"ROUNDS":"STORES",Panel.Dim);
                 }else{
                     ui.Line(108,113,108,142,Panel.Edge);
                     ui.Line(200,113,200,142,Panel.Edge);
@@ -335,8 +352,8 @@ namespace CnoExtensions
             icon.color=ink;
             bool rotate=!cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
             icon.rectTransform.localEulerAngles=Vector3.forward*(rotate?90:0);
-            icon.rectTransform.anchoredPosition=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):new Vector2(11,-54);
-            var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):new Vector2(81,28);
+            icon.rectTransform.anchoredPosition=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):model==6?new Vector2(0,-51):new Vector2(11,-54);
+            var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):model==6?new Vector2(81,26):new Vector2(81,28);
             icon.rectTransform.sizeDelta=cargo?new Vector2(43,43):rotate?new Vector2(size.y,size.x):size;
             ui.End();
             if (ui.isActiveAndEnabled) HideNative();
@@ -418,6 +435,19 @@ namespace CnoExtensions
             }
         }
 
+        void KrFrame()
+        {
+            const float r=14,t=1.3f;
+            ui.Line(20,6,265,6,Panel.Edge,t);
+            ui.Line(20,142,265,142,Panel.Edge,t);
+            ui.Line(6,20,6,128,Panel.Edge,t);
+            ui.Line(279,20,279,128,Panel.Edge,t);
+            ui.Arc(20,20,r,180,270,Panel.Edge,t);
+            ui.Arc(265,20,r,270,360,Panel.Edge,t);
+            ui.Arc(265,128,r,0,90,Panel.Edge,t);
+            ui.Arc(20,128,r,90,180,Panel.Edge,t);
+        }
+
         void Frame(float x,float y,float w,float h,Color ink,float stroke)
         {
             ui.Line(x,y,x+w,y,ink,stroke);
@@ -449,7 +479,7 @@ namespace CnoExtensions
             float pitch=Mathf.Min(38,176f/Mathf.Max(n,1));
             bool stagger=pitch<15.5f;
             float k=Mathf.Min(stagger?.59f:.84f,pitch*(stagger?2:1)/26f);
-            float y=split*.47f-12+(portrait?17:12);
+            float y=model==6?55:split*.47f-12+(portrait?17:12);
             if(portrait)k*=1.22f;
             if (guns.Count>0)
             {

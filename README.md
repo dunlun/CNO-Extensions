@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.2.4 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.2.5 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
 The DLL embeds `Runtime/Rear.png`. To update its artwork, capture `fleet/atlas.html` at 640×2400, device scale 1, without scrollbars. The ten rows follow `Runtime/Fleet.cs`; AB-4 uses the native bay diagram and a separate weapon strip.
 
