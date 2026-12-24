@@ -21,7 +21,8 @@ namespace CnoExtensions
         public int Air,Sam,Other,Missiles,Searches,Locks,Guidance;
         public int Tracks { get {return Locks+Guidance;} }
         public bool HasReceiver;
-        public string SearchText { get {return HasReceiver?"SRCH "+Searches:"SRCH --";} }
+        public string Reading(int value){return HasReceiver?value.ToString():"--";}
+        public string SearchText { get {return "SRCH "+Reading(Searches);} }
         public readonly ContactBuffer Contacts=new ContactBuffer();
         public readonly OpenScope Picture=new OpenScope();
         public bool Enhanced;
@@ -34,8 +35,7 @@ namespace CnoExtensions
             guiding.Clear();previous.Clear();
             launchUntil=0;
             MissileAlert=Flash=false;
-            Primary=null;
-            Contacts.Clear();
+            ClearReceiver();
             burn = Peak = nextNav = 0;
             Endurance = Ete = "--:--";
             BaseDistance = "--";
@@ -48,21 +48,24 @@ namespace CnoExtensions
             return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
         }
 
+        void ClearReceiver(){
+            HasReceiver=false;
+            Primary=null;Kind="--";
+            Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
+            Picture.Clear();Contacts.Clear();guiding.Clear();
+        }
+
         // Sample once for all seats, even when the RWR page is closed. Match
         // CNO's five-second hold on a transition into missile guidance.
         public void SampleWarning(Aircraft ac,bool collect,DroneRwr drone=null)
         {
             if(drone!=null)drone.Begin();
             bool enhanced=Enhanced && drone==null;
-            Picture.Clear();
+            ClearReceiver();
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
-            Primary=null;Kind="--";
-            Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
-            HasReceiver=receiver!=null;
-            Contacts.Clear();
-            guiding.Clear();
-            if(receiver!=null){
+            HasReceiver=receiver && receiver.isActiveAndEnabled && receiver.AttachedAircraft==ac;
+            if(HasReceiver){
                 Contacts.Classify=receiver.Capabilities.CanClassifyThreats;
                 foreach(var t in receiver.ActiveThreats){
                     if(t==null || !t.EmitterUnit)continue;
@@ -108,7 +111,7 @@ namespace CnoExtensions
                         }
                     }
             }else launchUntil=0;
-            if(enhanced){
+            if(enhanced && HasReceiver){
                 string code=Picture.Resolve(ac,Contacts);
                 if(Contacts.Count>0){
                     Primary=Contacts.Items[0].Threat;
@@ -269,6 +272,12 @@ namespace CnoExtensions
                 {
                     nativeScope=scope;
                     fittedScope=scope.localScale;
+                    var chip=page.Root.Find("StatusChip");
+                    if(chip){
+                        statusChip=chip;
+                        chipScale=chip.localScale;
+                        restore.Add(delegate{if(chip)chip.localScale=chipScale;});
+                    }
                     foreach (Transform child in scope)
                     {
                         if(rotor && child.name=="Threat"){
@@ -499,17 +508,22 @@ namespace CnoExtensions
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 
-        Transform nativeScope;
-        Vector3 fittedScope;
+        Transform nativeScope,statusChip;
+        Vector3 fittedScope,chipScale;
         void Receiver(Aircraft ac,FlightSample flight)
         {
             if(nativeScope){
                 // Fit() restores the original scale on disposal. Keep Tick and
                 // its dynamically pooled child icons alive while covered.
-                Vector3 scale=flight.Enhanced?Vector3.zero:fittedScope;
+                Vector3 scale=flight.Enhanced||!flight.HasReceiver?Vector3.zero:fittedScope;
                 if(nativeScope.localScale!=scale)nativeScope.localScale=scale;
-                if(flight.Enhanced)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
+                if(flight.Enhanced||!flight.HasReceiver)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
             }
+            if(statusChip){
+                Vector3 scale=flight.HasReceiver?chipScale:Vector3.zero;
+                if(statusChip.localScale!=scale)statusChip.localScale=scale;
+            }
+            if(!flight.HasReceiver)ui.Center(cx,cy-radius*.24f,radius*.85f,Mathf.Min(16,radius*.12f),"RWR OFF",G.Amber);
             for (int s=-1;s<=1;s+=2)
                 for (int j=-1;j<=1;j+=2)
                 {
@@ -523,10 +537,10 @@ namespace CnoExtensions
             bool guide=main!=null && main.State==RwrThreatState.MissileGuidance;
             bool locked=main!=null && main.State==RwrThreatState.Track;
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
-            ui.Center(w*.28f,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
-            ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
+            ui.Center(w*.28f,12,60,10,"TRK  "+flight.Reading(tracks),tracks>0?G.Amber:Panel.Dim);
+            ui.Center(w*.72f,12,60,10,"SRC  "+flight.Reading(air+sam+other+missile),Panel.Green);
             if(rotor){
-                RotorReceiver(ac,main,kind,ink,air,sam,other,missile);
+                RotorReceiver(ac,main,kind,ink,flight);
                 return;
             }
             if(compact)
@@ -545,10 +559,10 @@ namespace CnoExtensions
                 Gauge(xL,h*.63f+15,strength,ink);
                 Side(true,0,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
                 float cell=(w-12)/4;
-                ui.Center(6+cell*.5f,h*.862f,cell,12,"AIR "+air,Panel.Green);
-                ui.Center(6+cell*1.5f,h*.862f,cell,12,"SAM "+sam,sam>0?G.Amber:Panel.Green);
-                ui.Center(6+cell*2.5f,h*.862f,cell,12,"OTH "+other,Panel.Green);
-                ui.Center(6+cell*3.5f,h*.862f,cell,12,"MSL "+missile,missile>0?G.Missile:Panel.Green);
+                ui.Center(6+cell*.5f,h*.862f,cell,12,"AIR "+flight.Reading(air),Panel.Green);
+                ui.Center(6+cell*1.5f,h*.862f,cell,12,"SAM "+flight.Reading(sam),sam>0?G.Amber:Panel.Green);
+                ui.Center(6+cell*2.5f,h*.862f,cell,12,"OTH "+flight.Reading(other),Panel.Green);
+                ui.Center(6+cell*3.5f,h*.862f,cell,12,"MSL "+flight.Reading(missile),missile>0?G.Missile:Panel.Green);
                 ui.Line(5,h*.90f,w-5,h*.90f,Panel.Edge);
                 Countermeasures(ac);
                 return;
@@ -561,18 +575,18 @@ namespace CnoExtensions
             Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
             ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
             Underline(false,h*BottomRow+6);
-            Contact(0,"AIR",air,Panel.Green);
-            Contact(1,"SAM",sam,G.Amber);
-            Contact(2,"OTH",other,Panel.Green);
-            Contact(3,"MSL",missile,G.Missile);
+            Contact(0,"AIR",flight.Reading(air),air>0?Panel.Green:Panel.Dim);
+            Contact(1,"SAM",flight.Reading(sam),sam>0?G.Amber:Panel.Dim);
+            Contact(2,"OTH",flight.Reading(other),other>0?Panel.Green:Panel.Dim);
+            Contact(3,"MSL",flight.Reading(missile),missile>0?G.Missile:Panel.Dim);
             Countermeasures(ac);
         }
 
-        void Contact(int row,string name,int n,Color ink)
+        void Contact(int row,string name,string reading,Color ink)
         {
             float y=h*BottomRow+16+row*h*.05f;
-            ui.Text(xL,y,column,11,name,n>0?ink:Panel.Dim);
-            ui.Text(xL+column*.65f,y,25,11,n.ToString(),n>0?ink:Panel.Dim);
+            ui.Text(xL,y,column,11,name,ink);
+            ui.Text(xL+column*.65f,y,25,11,reading,ink);
         }
 
         internal static int ReadCM(Aircraft ac,int[] cm)

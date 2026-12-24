@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.3 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.4 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss. The preview's Receiver menu simulates both states.
 
 [Close pair preview](fleet/rwr-close-pair.html): overlapping missile labels can share a single M while separate red ticks retain their approach bearings. Ticks within about 9° merge. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
 

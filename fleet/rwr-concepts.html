@@ -32,6 +32,7 @@ section.zoom{display:block;max-width:860px;margin:auto}
 <a href="?missiles" style="color:#7ef4ae">Selected: 01 Open scope + 04 Bearing line →</a>
 <small>SIMULATED CONTACTS &nbsp; · &nbsp; PREVIEW ONLY</small></header>
 <nav>
+<label>Receiver<select id="receiver"><option>Active</option><option>Clear</option><option>Unavailable</option></select></label>
 <label>Scenario<select id="scene"><option>Search</option><option>Hard lock</option><option selected>Missile</option><option>Crowded</option></select></label>
 <label>Identification<select id="tier"><option>Mixed</option><option>Class only</option><option>Unknown</option></select></label>
 <label>Primary bearing<input type="range" min="0" max="359" value="38" id="bearing"><output></output></label>
@@ -108,12 +109,13 @@ function contacts(scene,bearing,tier){
 function draw(variant,rows,alert,phase){
  const i=missiles?0:variant,cue=missiles?variant:i===0?3:0
  const {canvas,g,line,arc,box,text,path,band}=pen(420,320)
- const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=ink[primary.state]
+ const off=el('receiver').selectedIndex===2
+ const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=primary?ink[primary.state]:dim
  const counts=[0,1,2].map(n=>rows.filter(t=>t.state===n).length)
  box(6,5,50,17,bright,false);text(31,13,'RWR')
- text(108,13,'SRCH '+counts[0])
- text(307,13,'LOCK '+counts[1],12,counts[1]?amber:green)
- text(379,13,'GUIDE '+counts[2],12,counts[2]?red:green)
+ text(108,13,'SRCH '+(off?'--':counts[0]))
+ text(307,13,'LOCK '+(off?'--':counts[1]),12,counts[1]?amber:green)
+ text(379,13,'GUIDE '+(off?'--':counts[2]),12,counts[2]?red:green)
  if(alert){box(163,3,94,21,phase?red:'#8e2222');text(210,13,'MISSILE',15,phase?dark:'white')}
  band(4,416,28)
  const cx=210,cy=174,r=132,outer=139
@@ -123,7 +125,8 @@ function draw(variant,rows,alert,phase){
      band(cx+sign*204,cx+sign*Math.sqrt(outer**2-(y-cy)**2),y,-sign)
  }
  arc(cx,cy,outer,bright);arc(cx,cy,r,green,1.6);arc(cx,cy,66,'#194133')
- const left=[['PRIMARY',primary.id],['STATE',['SEARCH','LOCK','GUIDE'][primary.state]],['REL BRG',el('bearing').value.padStart(3,'0')+'°'],['MODE','MAN']]
+ if(off)text(cx,cy-r*.24,'RWR OFF',16,amber)
+ const left=[['PRIMARY',primary?primary.id:'--'],['STATE',primary?['SEARCH','LOCK','GUIDE'][primary.state]:'--'],['REL BRG',primary?el('bearing').value.padStart(3,'0')+'°':'--'],['MODE','MAN']]
  const right=[['FLARE','48'],['ECM','82%'],['CHAFF','24'],['DECOY','2']]
  for(let j=0;j<4;j++){
    const y=70+j*65,c=j===2?dark:green
@@ -188,7 +191,7 @@ function draw(variant,rows,alert,phase){
    g.restore()
  }
  canvas.dataset.shown=shown.length
- canvas.setAttribute('aria-label',`${designs[variant][0]}: ${shown.length} of ${rows.length} simulated contacts visible`)
+ canvas.setAttribute('aria-label',`${designs[variant][0]}: ${off?'RWR OFF':`${shown.length} of ${rows.length} simulated contacts visible`}`)
  return canvas
 }
 function render(){
@@ -196,9 +199,11 @@ function render(){
  const scene=el('scene').selectedIndex,bearing=+el('bearing').value
  document.querySelector('output').textContent=String(bearing).padStart(3,'0')+'°'
  el('incoming').querySelector('output').textContent=el('missile').value.padStart(3,'0')+'°'
- const rows=contacts(scene,bearing,el('tier').selectedIndex)
- const blink=scene>=2&&el('flash').checked
- const pairs=designs.map((_,i)=>[draw(i,rows,scene>=2,true),blink&&draw(i,rows,true,false)])
+ const active=el('receiver').selectedIndex===0
+ for(const id of ['scene','tier','bearing','missile','filter','flash'])el(id).disabled=!active
+ const rows=active?contacts(scene,bearing,el('tier').selectedIndex):[]
+ const alert=active&&scene>=2,blink=alert&&el('flash').checked
+ const pairs=designs.map((_,i)=>[draw(i,rows,alert,true),blink&&draw(i,rows,true,false)])
  let frame=0
  function show(){pairs.forEach((pair,i)=>grid.children[i].children[1].replaceChildren(pair[frame]))}
  show()
@@ -206,6 +211,7 @@ function render(){
 }
 document.querySelector('nav').oninput=render
 el('reset').onclick=()=>{
+ el('receiver').selectedIndex=0
  el('scene').selectedIndex=2;el('tier').selectedIndex=0;el('bearing').value=38;el('missile').value=86
  el('filter').checked=true;el('flash').checked=false;focusCard(-1);render()
 }

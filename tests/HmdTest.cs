@@ -22,13 +22,17 @@ namespace UnityEngine {
   public Vector3 min,max;
  }
  public struct Color32{public byte a;public Color32(int r,int g,int b,int alpha){a=(byte)alpha;}}
- public static class Mathf{public const float Deg2Rad=.01745329252f;public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
+ public static class Mathf{public const float Deg2Rad=.01745329252f,Rad2Deg=1/Deg2Rad;
+ public static float Clamp01(float a){return Math.Max(0,Math.Min(1,a));}
+ public static float Sqrt(float a){return (float)Math.Sqrt(a);}
+ public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
+ public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
  public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
- public class Transform{public Vector3 position,localScale;}public class RectTransform{}
+ public class Transform{public Vector3 position,localScale,forward;}public class RectTransform{}
  public class Canvas:Object{public RenderMode renderMode;public Transform transform=new Transform();public int sortingOrder;public bool enabled;public GameObject gameObject;}
  public class CanvasGroup{public float alpha;public bool blocksRaycasts;}
  public enum RenderMode{ScreenSpaceOverlay}
- public class Screen{public static int height=1440,width=2560;}public class Time{public static float unscaledTime;}
+ public class Screen{public static int height=1440,width=2560;}public class Time{public static float unscaledTime,time;}
 }
 namespace TMPro{public class TMP_FontAsset{}}
 namespace UnityEngine.UI{
@@ -64,7 +68,25 @@ namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Obj
  public Vector3 WorldToViewportPoint(Vector3 v){return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
 }}
 namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool IsLocated(TriangulationTrack t){return t.located;}}}
-namespace CnoEvil.Components{public class RwrThreatEntry{public float SignalStrength01,RelativeBearing;public RwrThreatState State;public Unit EmitterUnit;}}
+public class Missile:Unit{}
+public class Ship:Unit{}
+namespace CnoEvil.Components{
+ public class RwrThreatEntry{public bool IsActiveSeeker;public float SignalStrength01,RelativeBearing;public RwrThreatState State;public Unit EmitterUnit;}
+ public class PhysRWRReceiver:UnityEngine.Object{
+  public static PhysRWRReceiver current;
+  public static PhysRWRReceiver Get(Aircraft ac){return current;}
+  public bool isActiveAndEnabled=true,CanClassifyThreats=true;
+  public Aircraft AttachedAircraft;
+  public PhysRWRReceiver Capabilities{get{return this;}}
+  public List<RwrThreatEntry> ActiveThreats=new List<RwrThreatEntry>();
+  public bool HearsMissile(Missile m){return false;}
+ }
+ public class MissileWarningModel{
+  public bool Warned,HasKinematics;
+  public Missile Missile;public Vector3 Position;
+  public static Dictionary<Missile,MissileWarningModel> GetWarnings(Aircraft ac){return null;}
+ }
+}
 namespace CnoEvil.Core{
  public enum IdentTier{Low,Mid,High}public enum RwrThreatState{None,Search,Track,MissileGuidance}
  public class TriangulationTrack{public bool located=true,HasRecentPreciseContact=true,LastKnownFromFix;public float LastKnownTime=1,UncertaintyRadiusMeters=100;public Vector3 LastKnownGlobalPosition;public IdentTier tier=IdentTier.High;}
@@ -73,6 +95,7 @@ namespace CnoEvil.Core{
  class RWRTriangulationProcessor{public static bool TryPeekTrack(FactionHQ h,Unit u,out TriangulationTrack t){t=u.track;return t!=null;}}
 }
 namespace CnoExtensions{
+ class DroneRwr{public void Begin(){}public void Ping(RwrThreatEntry t,string label){}public void Warning(Aircraft ac,Vector3 position){}}
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
@@ -150,7 +173,31 @@ namespace CnoExtensions{
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
  }
+ static void ReceiverTest(){
+  var own=new Aircraft();var f=new FlightSample{Enhanced=true};
+  var receiver=new PhysRWRReceiver{AttachedAircraft=own};
+  var panel=new Panel{cockpit=true};
+  var guiding=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.MissileGuidance};
+  var seeker=new RwrThreatEntry{EmitterUnit=new Missile(),RelativeBearing=180,IsActiveSeeker=true};
+  Action sample=()=>{f.SampleWarning(own,true);panel.Begin();f.Picture.Draw(panel,200,200,132,f.Flash);};
+  for(int mode=0;mode<3;mode++){
+   PhysRWRReceiver.current=receiver;receiver.AttachedAircraft=own;receiver.isActiveAndEnabled=true;
+   receiver.ActiveThreats.Clear();sample();
+   Check(f.HasReceiver&&f.SearchText=="SRCH 0"&&!f.MissileAlert&&panel.text==0,"clear");
+   receiver.ActiveThreats.Add(guiding);receiver.ActiveThreats.Add(seeker);sample();
+   Check(f.MissileAlert&&f.Guidance==1&&f.Missiles==1&&panel.text==2&&panel.ticks==1,"active");
+   if(mode==0)PhysRWRReceiver.current=null;
+   if(mode==1)receiver.isActiveAndEnabled=false;
+   if(mode==2)receiver.AttachedAircraft=new Aircraft();
+   sample();
+   Check(!f.HasReceiver&&f.SearchText=="SRCH --"&&f.Reading(f.Tracks)=="--"&&f.Primary==null&&
+         f.Contacts.Count==0&&panel.text==0&&panel.ticks==0&&!f.MissileAlert&&!f.Flash,"lost receiver");
+  }
+  f.Reset();Check(!f.HasReceiver&&f.Kind=="--","reset");
+  Console.WriteLine("Receiver loss, recovery, ownership and warning reset passed");
+ }
  public static void Main(){
+  ReceiverTest();
   ScopeTest();
  StrokeTest();
  var own=new Aircraft();var h=new HmdContacts();var b=new ContactBuffer{Classify=true};

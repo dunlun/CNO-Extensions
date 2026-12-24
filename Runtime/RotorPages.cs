@@ -183,7 +183,7 @@ namespace CnoExtensions
                 (drift.y<0?"AFT ":"FWD ")+F(Mathf.Abs(drift.y),"0.0")+" KT   /   "+
                 (drift.x<0?"L ":"R ")+F(Mathf.Abs(drift.x),"0.0")+" KT",Cyan);
         }
-        void RotorReceiver(Aircraft ac,RwrThreatEntry main,string kind,Color ink,int air,int sam,int other,int missile){
+        void RotorReceiver(Aircraft ac,RwrThreatEntry main,string kind,Color ink,FlightSample flight){
             bool vl=model==Fleet.Tarantula,uh=model==Fleet.Ibis;
             string signal=main==null?"--":F(Mathf.Clamp01(main.SignalStrength01)*100,"0")+"%";
             string bearing=main==null?"--":Bearing(main.RelativeBearing);
@@ -194,10 +194,10 @@ namespace CnoExtensions
             FieldAt(!vl,vl?.6975f:.81f,"MODE",mode,Panel.Green);
             if(!vl){
                 float y=uh?353:306;
-                Cell(w-12,0,4,y,"AIR "+air,Panel.Green);
-                Cell(w-12,1,4,y,"SAM "+sam,sam>0?G.Amber:Panel.Green);
-                Cell(w-12,2,4,y,"OTH "+other,Panel.Green);
-                Cell(w-12,3,4,y,"MSL "+missile,missile>0?G.Missile:Panel.Green);
+                Cell(w-12,0,4,y,"AIR "+flight.Reading(flight.Air),Panel.Green);
+                Cell(w-12,1,4,y,"SAM "+flight.Reading(flight.Sam),flight.Sam>0?G.Amber:Panel.Green);
+                Cell(w-12,2,4,y,"OTH "+flight.Reading(flight.Other),Panel.Green);
+                Cell(w-12,3,4,y,"MSL "+flight.Reading(flight.Missiles),flight.Missiles>0?G.Missile:Panel.Green);
                 ui.Line(6,y+(uh?13:9),w-6,y+(uh?13:9),Panel.Edge);
                 if(uh){
                     Cell(w-12,0,3,379,"HDG "+heading,Panel.Green);
