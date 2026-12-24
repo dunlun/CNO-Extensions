@@ -38,7 +38,8 @@ let layout=Number(q.get('layout')||0),selected=Number(q.get('cm')||0),view=q.get
 if(q.has('export'))document.body.className='export'
 $('layout').selectedIndex=layout
 function text(x,y,s,size=23){return `<text x="${x}" y="${y}" fill="currentColor" text-anchor="middle" font-family="Consolas,monospace" font-size="${size}">${s}</text>`}
-function icon(i,x,y,k){return `<path transform="translate(${x} ${y}) scale(${k})" d="${art[i]}" fill="none" stroke="currentColor" stroke-width="${2.8/Math.min(1,k)}" stroke-linejoin="round" stroke-linecap="round"/>`}
+const stroke=1.5
+function icon(i,x,y,k){return `<path transform="translate(${x} ${y}) scale(${k})" d="${art[i]}" fill="none" stroke="currentColor" stroke-width="${stroke/Math.min(1,k)}" stroke-linejoin="round" stroke-linecap="round"/>`}
 function indicator(mode){
  const state=$('state').selectedIndex,values=['40','44','86%','6']
  if(state===1)values[selected]=['4','5','9%','1'][selected]
@@ -84,7 +85,7 @@ if(q.has('atlas')){
  const canvas=document.createElement('canvas')
  canvas.width=1024;canvas.height=256
  const g=canvas.getContext('2d')
- g.scale(4,4);g.strokeStyle='white';g.lineWidth=2.8;g.lineJoin=g.lineCap='round'
+ g.scale(4,4);g.strokeStyle='white';g.lineWidth=stroke;g.lineJoin=g.lineCap='round'
  art.forEach((path,i)=>{
   g.save();g.translate(32+64*i,32);g.stroke(new Path2D(path));g.restore()
  })

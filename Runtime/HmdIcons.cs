@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using TMPro;
 
 namespace CnoExtensions
 {
@@ -11,6 +12,30 @@ namespace CnoExtensions
     {
         struct Native { public Texture Map; public Vector4 UV; }
         readonly Dictionary<MeshRenderer,Native> saved=new Dictionary<MeshRenderer,Native>();
+        struct OriginalText { public HorizontalAlignmentOptions Alignment; public float X; }
+        readonly Dictionary<TextMeshPro,OriginalText> labels=new Dictionary<TextMeshPro,OriginalText>();
+
+        void Center(TextMeshPro text,MeshRenderer image){
+            var rect=text.rectTransform;
+            if(!labels.ContainsKey(text))
+                labels[text]=new OriginalText{Alignment=text.horizontalAlignment,X=rect.anchoredPosition.x};
+            text.horizontalAlignment=HorizontalAlignmentOptions.Center;
+            // Both native fields pivot at the right edge. Align the actual
+            // text area with the icon, preserving its baseline and depth.
+            var margin=text.margin;
+            var center=rect.rect.center;
+            center.x+=(margin.x-margin.z)*.5f;
+            float dx=rect.parent.InverseTransformVector(image.transform.position-rect.TransformPoint(center)).x;
+            if(Mathf.Abs(dx)>.0001f)rect.anchoredPosition+=Vector2.right*dx;
+        }
+
+        void RestoreText(TextMeshPro text){
+            OriginalText prior;
+            if(!text || !labels.TryGetValue(text,out prior))return;
+            text.horizontalAlignment=prior.Alignment;
+            var rect=text.rectTransform;
+            rect.anchoredPosition=new Vector2(prior.X,rect.anchoredPosition.y);
+        }
         MaterialPropertyBlock block;
         Texture2D atlas;
         int map,uv;
@@ -40,11 +65,16 @@ namespace CnoExtensions
             }
         }
 
-        public void Apply(MeshRenderer image,string label){
+        public void Apply(MeshRenderer image,TextMeshPro name,TextMeshPro ammo){
             if(!image || !image.enabled || Failed)return;
-            int tile=Tile(label);
-            if(tile<0){Restore(image);saved.Remove(image);return;}
+            int tile=Tile(name.text);
+            if(tile<0){
+                Restore(image);saved.Remove(image);
+                RestoreText(name);RestoreText(ammo);
+                labels.Remove(name);labels.Remove(ammo);return;
+            }
             if(!atlas)Load();
+            Center(name,image);Center(ammo,image);
             image.GetPropertyBlock(block);
             Texture current=block.GetTexture(map);
             Vector4 rect=block.GetVector(uv);
@@ -68,6 +98,8 @@ namespace CnoExtensions
             image.SetPropertyBlock(block);
         }
         public void Reset(){
+            foreach(var text in labels.Keys)RestoreText(text);
+            labels.Clear();
             foreach(var image in saved.Keys)Restore(image);
             saved.Clear();
         }

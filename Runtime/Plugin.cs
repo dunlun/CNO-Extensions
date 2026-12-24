@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.3.3.0")]
+[assembly: AssemblyVersion("0.3.4.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.3")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.4")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -57,7 +57,7 @@ namespace CnoExtensions
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.3.3 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.3.4 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -80,7 +80,7 @@ namespace CnoExtensions
                PlayerSettings.hudWeapons!=0 || !___counterName || !___counterAmmo)return;
             string label=___counterName.text;
             if(plugin.iconSetting.Value && !plugin.icons.Failed){
-                try{plugin.icons.Apply(___counterImage,label);}
+                try{plugin.icons.Apply(___counterImage,___counterName,___counterAmmo);}
                 catch(Exception e){
                     plugin.icons.Failed=true;
                     plugin.icons.Reset();
