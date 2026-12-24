@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 using CnoEvil.Components;
@@ -19,10 +20,16 @@ namespace CnoExtensions
                 if(string.Equals(key,"tacScreen_"+Keys[i],StringComparison.OrdinalIgnoreCase))return i;
             return -1;
         }
+        static readonly Dictionary<Type,Dictionary<string,FieldInfo>> fields=new Dictionary<Type,Dictionary<string,FieldInfo>>();
         public static object Field(object obj,string name)
         {
             if(obj==null)return null;
-            var field=obj.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance);
+            Type type=obj.GetType();
+            Dictionary<string,FieldInfo> map;
+            if(!fields.TryGetValue(type,out map))fields[type]=map=new Dictionary<string,FieldInfo>();
+            FieldInfo field;
+            if(!map.TryGetValue(name,out field))
+                map[name]=field=type.GetField(name,BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance);
             return field==null?null:field.GetValue(obj);
         }
         public static Canvas CanvasOf(TacScreenPortalMFD host){return Field(host,"_canvas") as Canvas;}

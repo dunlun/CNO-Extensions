@@ -352,10 +352,13 @@ namespace CnoExtensions
             if(chute)chute.enabled=definition && definition.IsAirdroppable;
             icon.color=ink;
             bool rotate=!cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
-            icon.rectTransform.localEulerAngles=Vector3.forward*(rotate?90:0);
-            icon.rectTransform.anchoredPosition=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):model==6?new Vector2(0,-51):new Vector2(11,-54);
+            var rotation=rotate?Quaternion.Euler(0,0,90):Quaternion.identity;
+            if(icon.rectTransform.localRotation!=rotation)icon.rectTransform.localRotation=rotation;
+            var position=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):model==6?new Vector2(0,-51):new Vector2(11,-54);
+            if(icon.rectTransform.anchoredPosition!=position)icon.rectTransform.anchoredPosition=position;
             var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):model==6?new Vector2(81,26):new Vector2(81,28);
-            icon.rectTransform.sizeDelta=cargo?new Vector2(43,43):rotate?new Vector2(size.y,size.x):size;
+            size=cargo?new Vector2(43,43):rotate?new Vector2(size.y,size.x):size;
+            if(icon.rectTransform.sizeDelta!=size)icon.rectTransform.sizeDelta=size;
             ui.End();
             if (ui.isActiveAndEnabled) HideNative();
             else RestoreNative();

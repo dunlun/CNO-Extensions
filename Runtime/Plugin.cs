@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.3.5.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.5")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.0")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -22,6 +22,10 @@ namespace CnoExtensions
         ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting, fontSetting;
         readonly CockpitType lettering=new CockpitType();
         readonly HmdIcons icons=new HmdIcons();
+        readonly HmdContacts contacts=new HmdContacts();
+        ConfigEntry<bool> contactsSetting;
+        bool contactFailure;
+        float nextFontScan;
         ConfigEntry<bool> iconSetting;
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
@@ -54,10 +58,11 @@ namespace CnoExtensions
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
+            contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.3.5 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.4.0 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -76,6 +81,7 @@ namespace CnoExtensions
         Aircraft hmdAircraft;
         MeshRenderer hmdImage;
         TextMeshPro hmdName,hmdAmmo;
+        string appliedIcon;
 
         static void MatchHmdColor(Aircraft ___aircraft,MeshRenderer ___counterImage,
                                   TextMeshPro ___counterName,TextMeshPro ___counterAmmo){
@@ -87,15 +93,15 @@ namespace CnoExtensions
             plugin.hmdImage=___counterImage;
             plugin.hmdName=___counterName;
             plugin.hmdAmmo=___counterAmmo;
-            plugin.SyncHmd();
+            plugin.SyncHmd(false);
         }
 
-        void SyncHmd(){
+        void SyncHmd(bool verify){
             if(skipped || paused || !enabledSetting.Value || !aircraft || hmdAircraft!=aircraft ||
                PlayerSettings.hudWeapons!=0 || !hmdName || !hmdAmmo)return;
             string label=hmdName.text;
-            if(iconSetting.Value && !icons.Failed){
-                try{icons.Apply(hmdImage,hmdName,hmdAmmo);}
+            if(iconSetting.Value && !icons.Failed && (verify || label!=appliedIcon)){
+                try{icons.Apply(hmdImage,hmdName,hmdAmmo);appliedIcon=label;}
                 catch(Exception e){
                     icons.Failed=true;
                     icons.Reset();
@@ -126,6 +132,9 @@ namespace CnoExtensions
 
         void ResetViews()
         {
+            contacts.Release();contactFailure=false;nextFontScan=0;
+            flight.Reset();
+            appliedIcon=null;
             icons.Reset();
             lettering.Restore();
             if(rotorStores!=null)rotorStores.Dispose();
@@ -151,6 +160,20 @@ namespace CnoExtensions
 
         void LateUpdate()
         {
+            UpdateDisplays();
+            if(contactFailure)return;
+            try{contacts.Frame(aircraft);}
+            catch(Exception e){ContactError(e);}
+        }
+
+        void ContactError(Exception e){
+            contactFailure=true;
+            contacts.Release();
+            Logger.LogWarning("HMD contacts disabled for this flight: "+e.Message);
+        }
+
+        void UpdateDisplays()
+        {
             try
             {
                 if (toggle.Value.IsDown())
@@ -165,7 +188,7 @@ namespace CnoExtensions
                 float now = Time.unscaledTime;
                 if (now < nextUpdate) return;
                 nextUpdate = now + .1f;
-                if(!iconSetting.Value || PlayerSettings.hudWeapons!=0)icons.Reset();
+                if(!iconSetting.Value || PlayerSettings.hudWeapons!=0){icons.Reset();appliedIcon=null;}
                 Aircraft ac;
                 if (paused || !enabledSetting.Value || !GameManager.GetLocalAircraft(out ac) ||
                     !ac || ac.disabled)
@@ -186,8 +209,8 @@ namespace CnoExtensions
                     Logger.LogInfo("Portal " + key + (skipped ? " has no calibrated profile." : " / "+Fleet.Names[model]));
                     flight.Reset();
                 }
-                SyncHmd();
-                if (skipped || !portal.Font) return;
+                SyncHmd(true);
+                if (skipped || !portal.Font){contacts.Hide();return;}
                 if(model==Fleet.Tarantula && center==null)center=new CenterPage(portal,Logger);
                 // Release moved pages before reattaching so swapping slots does
                 // not capture an already transformed scope as the original.
@@ -204,7 +227,16 @@ namespace CnoExtensions
                         views[i]=null;
                     }
                 }
-                flight.Sample(ac);
+                bool collect=false;
+                if(!contactFailure && contactsSetting.Value){
+                    try{collect=HmdContacts.Visible(ac);}
+                    catch(Exception e){ContactError(e);}
+                }
+                flight.Sample(ac,collect);
+                if(collect){
+                    try{contacts.Sample(ac,flight.Contacts,portal.Font);}
+                    catch(Exception e){ContactError(e);}
+                }else contacts.Hide();
                 for(int i=0;i<pages.Length;i++)
                     if(pages[i]!=null)UpdatePage(ref views[i],pages[i]);
                 if(gaugesSetting.Value && (model==0||model>=6)){
@@ -230,9 +262,13 @@ namespace CnoExtensions
                     crew=null;crewTried=false;
                 }
                 RefreshStores(now);
-                if(fontSetting.Value)lettering.Apply(Fleet.CanvasOf(portal),crew==null?null:crew.DisplayRoot,
-                    portal.Font,Info.Location,Logger);
-                else lettering.Restore();
+                if(fontSetting.Value){
+                    if(now>=nextFontScan){
+                        lettering.Apply(Fleet.CanvasOf(portal),crew==null?null:crew.DisplayRoot,
+                            portal.Font,Info.Location,Logger);
+                        nextFontScan=now+.5f;
+                    }
+                }else if(lettering.Applied){lettering.Restore();nextFontScan=0;}
             }
             catch (Exception ex)
             {
@@ -299,6 +335,7 @@ namespace CnoExtensions
                 if (view == null)
                 {
                     view = new Instruments(portal, page,model);
+                    nextFontScan=0;
                     Logger.LogInfo("Attached " + page.Id + " " + page.Width + "x" + page.Height);
                 }
                 view.Refresh(aircraft, flight, framesSetting.Value);

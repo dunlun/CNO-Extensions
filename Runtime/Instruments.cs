@@ -16,6 +16,10 @@ namespace CnoExtensions
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
         public bool MissileAlert, Flash;
+        public RwrThreatEntry Primary;
+        public string Kind;
+        public int Air,Sam,Other,Missiles,Tracks;
+        public readonly ContactBuffer Contacts=new ContactBuffer();
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
 
@@ -25,6 +29,8 @@ namespace CnoExtensions
             guiding.Clear();previous.Clear();
             launchUntil=0;
             MissileAlert=Flash=false;
+            Primary=null;
+            Contacts.Clear();
             burn = Peak = nextNav = 0;
             Endurance = Ete = "--:--";
             BaseDistance = "--";
@@ -39,22 +45,41 @@ namespace CnoExtensions
 
         // Sample once for all seats, even when the RWR page is closed. Match
         // CNO's five-second hold on a transition into missile guidance.
-        void SampleWarning(Aircraft ac)
+        void SampleWarning(Aircraft ac,bool collect)
         {
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
+            Primary=null;Kind="--";
+            Air=Sam=Other=Missiles=Tracks=0;
+            Contacts.Clear();
             guiding.Clear();
             if(receiver!=null){
+                Contacts.Classify=receiver.Capabilities.CanClassifyThreats;
                 foreach(var t in receiver.ActiveThreats){
                     if(t==null || !t.EmitterUnit)continue;
-                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){incoming=true;continue;}
+                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){incoming=true;Missiles++;continue;}
+                    string label="UNK";
+                    if(Contacts.Classify){
+                        if(t.EmitterUnit is Aircraft)label="AIR";
+                        else if(t.EmitterUnit is Ship)label="NAV";
+                        else label=TargetIdentification.GetLabel(t.EmitterUnit,IdentTier.Mid);
+                    }
+                    if(label=="AIR")Air++;
+                    else if(label=="SAM")Sam++;
+                    else Other++;
+                    if(t.State==RwrThreatState.Track || t.State==RwrThreatState.MissileGuidance)Tracks++;
+                    if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
+                    if(collect && t.State!=RwrThreatState.None)Contacts.Add(t,label);
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
                     guiding.Add(t.EmitterUnit);
                     if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
                 }
                 var warnings=MissileWarningModel.GetWarnings(ac);
                 if(warnings!=null)foreach(var warning in warnings.Values)
-                    if(warning.Warned && warning.HasKinematics && warning.Missile){incoming=true;break;}
+                    if(warning.Warned && warning.HasKinematics && warning.Missile){
+                        incoming=true;
+                        if(!receiver.HearsMissile(warning.Missile))Missiles++;
+                    }
             }else launchUntil=0;
             var swap=previous;previous=guiding;guiding=swap;
             bool active=incoming || Time.time<launchUntil;
@@ -63,9 +88,9 @@ namespace CnoExtensions
             Flash=active && Mathf.Repeat(Time.unscaledTime-flashStart,.5f)<.25f;
         }
 
-        public void Sample(Aircraft ac)
+        public void Sample(Aircraft ac,bool collect)
         {
-            SampleWarning(ac);
+            SampleWarning(ac,collect);
             Load = Vector3.Dot(ac.accel + Vector3.up, ac.transform.up);
             Peak = Mathf.Max(Peak, Load);
             Fuel = Mathf.Clamp01(ac.GetFuelLevel());
@@ -337,8 +362,9 @@ namespace CnoExtensions
             {
                 if(compact)
                 {
-                    foreach(float y in new[]{27f,h*.81f})
+                    for(int row=0;row<2;row++)
                     {
+                        float y=row==0?27f:h*.81f;
                         ui.Fill(4,y-2,w-8,4,Panel.Edge);
                         ui.Line(4,y-2,w-4,y-2,Panel.Curve);
                         for(int i=0;i<3;i++)ui.Line(8+i*6,y+2,11+i*6,y-2,Panel.Green,1.4f);
@@ -347,7 +373,7 @@ namespace CnoExtensions
                 }
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
-            if (rwr) Receiver(ac); else if(!rotor)Tactical(ac,flight);
+            if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert)Banner(flight.Flash);
             ui.End();
         }
@@ -437,7 +463,7 @@ namespace CnoExtensions
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 
-        void Receiver(Aircraft ac)
+        void Receiver(Aircraft ac,FlightSample flight)
         {
             for (int s=-1;s<=1;s+=2)
                 for (int j=-1;j<=1;j+=2)
@@ -446,34 +472,9 @@ namespace CnoExtensions
                     ui.Line(cx+s*radius*Mathf.Cos(a),cy+radius*Mathf.Sin(a),
                             cx+s*(radius-12)*Mathf.Cos(a),cy+(radius-12)*Mathf.Sin(a),G.MidGreen,1.3f);
                 }
-            var rwr=PhysRWRReceiver.Get(ac);
-            RwrThreatEntry main=null;
-            string kind="--";
-            int air=0,sam=0,other=0,missile=0,tracks=0;
-            if (rwr!=null)
-            {
-                foreach (var t in rwr.ActiveThreats)
-                {
-                    if (t==null || !t.EmitterUnit) continue;
-                    if (t.IsActiveSeeker || t.EmitterUnit is Missile) { missile++; continue; }
-                    string label="UNK";
-                    if (rwr.Capabilities.CanClassifyThreats)
-                    {
-                        if (t.EmitterUnit is Aircraft) label="AIR";
-                        else if (t.EmitterUnit is Ship) label="NAV";
-                        else label=TargetIdentification.GetLabel(t.EmitterUnit, IdentTier.Mid);
-                    }
-                    if (label=="AIR") air++;
-                    else if (label=="SAM") sam++;
-                    else other++;
-                    if (t.State==RwrThreatState.Track || t.State==RwrThreatState.MissileGuidance) tracks++;
-                    if (main==null || t.SignalStrength01>main.SignalStrength01) { main=t; kind=label; }
-                }
-                var warnings=MissileWarningModel.GetWarnings(ac);
-                if (warnings!=null)
-                    foreach (var warning in warnings.Values)
-                        if (warning.Warned && warning.HasKinematics && warning.Missile && !rwr.HearsMissile(warning.Missile)) missile++;
-            }
+            var main=flight.Primary;
+            string kind=flight.Kind;
+            int air=flight.Air,sam=flight.Sam,other=flight.Other,missile=flight.Missiles,tracks=flight.Tracks;
             bool guide=main!=null && main.State==RwrThreatState.MissileGuidance;
             bool locked=main!=null && main.State==RwrThreatState.Track;
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;

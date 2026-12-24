@@ -18,6 +18,14 @@ namespace CnoExtensions
         }
 
         readonly List<Quad> quads = new List<Quad>(256);
+        struct ArcRun {
+            public int First,Count;
+            public float X,Y,Radius,Start,End,Width;
+            public Color Ink;
+        }
+        readonly List<ArcRun> arcs=new List<ArcRun>(8);
+        int written,arcIndex;
+        bool dirty,building;
         readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         static readonly Vector2 Mid = new Vector2(.5f, .5f);
         TMP_FontAsset font;
@@ -44,14 +52,33 @@ namespace CnoExtensions
 
         public void Begin()
         {
-            quads.Clear();
-            used = 0;
+            // An interrupted frame may have overwritten part of a cached arc.
+            if(building){arcs.Clear();dirty=true;}
+            building=true;
+            used=written=arcIndex=0;
         }
 
         public void End()
         {
-            for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
-            SetVerticesDirty();
+            for(int i=used;i<labels.Count;i++)
+                if(labels[i].gameObject.activeSelf)labels[i].gameObject.SetActive(false);
+            if(arcIndex<arcs.Count)arcs.RemoveRange(arcIndex,arcs.Count-arcIndex);
+            if(written<quads.Count){quads.RemoveRange(written,quads.Count-written);dirty=true;}
+            if(dirty)SetVerticesDirty();
+            dirty=building=false;
+        }
+
+        void Write(Quad q){
+            if(written==quads.Count){quads.Add(q);dirty=true;}
+            else{
+                if(!dirty){
+                    Quad old=quads[written];
+                    dirty=old.A!=q.A || old.B!=q.B || old.C!=q.C || old.D!=q.D ||
+                          old.Ink.r!=q.Ink.r || old.Ink.g!=q.Ink.g || old.Ink.b!=q.Ink.b || old.Ink.a!=q.Ink.a;
+                }
+                if(dirty)quads[written]=q;
+            }
+            written++;
         }
 
         Vector2 At(float x, float y) { return new Vector2(x - W * .5f, H * .5f - y); }
@@ -89,19 +116,30 @@ namespace CnoExtensions
 
         public void Band(float left, float right, float top, float lowerLeft, float lowerRight, float bottom, Color ink)
         {
-            quads.Add(new Quad { A=At(left,top), B=At(right,top), C=At(lowerRight,bottom), D=At(lowerLeft,bottom), Ink=ink });
+            Write(new Quad { A=At(left,top), B=At(right,top), C=At(lowerRight,bottom), D=At(lowerLeft,bottom), Ink=ink });
         }
 
         public void Line(float x, float y, float u, float v, Color ink, float thickness = 1f)
         {
             Vector2 a = At(x, y), b = At(u, v);
             Vector2 n = new Vector2(a.y - b.y, b.x - a.x).normalized * (.5f * thickness);
-            quads.Add(new Quad { A=a+n, B=b+n, C=b-n, D=a-n, Ink=ink });
+            Write(new Quad { A=a+n, B=b+n, C=b-n, D=a-n, Ink=ink });
         }
 
         public void Arc(float cx, float cy, float r, float start, float end, Color ink, float thickness)
         {
             int steps = Mathf.CeilToInt(Mathf.Abs(end-start) / (r > 60 ? 2f : 12f));
+            if(steps<=0)return;
+            // Reuse an unchanged span only at its original mesh offset.
+            if(arcIndex<arcs.Count){
+                ArcRun old=arcs[arcIndex];
+                if(old.First==written && old.Count==steps && old.X==cx && old.Y==cy &&
+                   old.Radius==r && old.Start==start && old.End==end && old.Ink==ink && old.Width==thickness){
+                    written+=steps;arcIndex++;return;
+                }
+            }else arcs.Add(new ArcRun());
+            arcs[arcIndex++]=new ArcRun{First=written,Count=steps,X=cx,Y=cy,Radius=r,
+                Start=start,End=end,Ink=ink,Width=thickness};
             float x = 0, y = 0;
             for (int i=0; i<=steps; i++)
             {

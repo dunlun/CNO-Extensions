@@ -104,7 +104,8 @@ namespace CnoExtensions
                         if(!propRpm||!aoa||!power)throw new Exception("Prop telemetry unavailable");
                     }
                     status=Label(app,"statusDisplay");
-                    engineName=(string)Get(app,"engineName")??app.name;
+                    engineName=index>=Fleet.Ibis?RotorLabel(app.name):
+                        ((string)Get(app,"engineName")??app.name).ToUpperInvariant().Replace("ENGINE","ENG");
                     gauge=Get(app,"thrustGauge");
                     reading=Label(gauge,"reading");rpm=Label(Get(app,"rpmGauge"),"reading");
                     preferThrust=(bool)Get(app,"preferDisplayThrust");
@@ -166,7 +167,8 @@ namespace CnoExtensions
             }
             void Show(bool visible){
                 if(p && p.gameObject.activeSelf!=visible)p.gameObject.SetActive(visible);
-                if(native)native.alpha=visible?0:originalAlpha;
+                float alpha=visible?0:originalAlpha;
+                if(native && native.alpha!=alpha)native.alpha=alpha;
             }
             public void Dispose(){
                 Show(false);
@@ -246,6 +248,18 @@ namespace CnoExtensions
                 p.End();
                 Show(true);
             }
+            static string RotorLabel(string name){
+                switch(name){
+                    case "TelemetryTurbineL":return "L TURBINE";
+                    case "TelemetryTurbineR":return "R TURBINE";
+                    case "TelemetryShaftL":return "LOWER SHAFT";
+                    case "TelemetryShaftU":return "UPPER SHAFT";
+                    case "TelemetryFanL":return "L FAN";
+                    case "TelemetryFanR":return "R FAN";
+                    case "TelemetryTailDuct":return "TAIL DUCT";
+                    default:return name.Replace("TelemetryTurbine_","").ToUpperInvariant()+" TURBINE";
+                }
+            }
             bool DrawEngine(){
                 var motor=Get(app,"engineInterface") as IEngine;
                 if(!(motor as UnityEngine.Object))return false;
@@ -258,18 +272,7 @@ namespace CnoExtensions
                 int state=Convert.ToInt32(Get(app,"engineState"));
                 Color ink=state==2?G.Missile:state==1?G.Amber:Panel.Green;
                 if(model>=Fleet.Ibis){
-                    string label=app.name.Replace("Telemetry","").Replace("Turbine_","").ToUpperInvariant();
-                    switch(label){
-                        case "TURBINEL":label="L TURBINE";break;
-                        case "TURBINER":label="R TURBINE";break;
-                        case "SHAFTL":label="LOWER SHAFT";break;
-                        case "SHAFTU":label="UPPER SHAFT";break;
-                        case "FANL":label="L FAN";break;
-                        case "FANR":label="R FAN";break;
-                        case "TAILDUCT":label="TAIL DUCT";break;
-                        default:label+=" TURBINE";break;
-                    }
-                    p.Text(9,13,134,14,label,Panel.Green);
+                    p.Text(9,13,134,14,engineName,Panel.Green);
                     p.Text(w-101,13,92,12,status.text,ink,TextAlignmentOptions.Right);
                     Band(26);
                     Dial(60,77,45,"RPM",rpm.text,ratio/1.1f,ink);
@@ -284,7 +287,7 @@ namespace CnoExtensions
                     }
                     return true;
                 }
-                string title=engineName.ToUpperInvariant().Replace("ENGINE","ENG");
+                string title=engineName;
                 float top=w==100?53:model==6?65:model==7?46:34;
                 bool stacked=w==100||model==6;
                 float titleWidth=stacked?w-8:w-107;

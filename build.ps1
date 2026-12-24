@@ -1,5 +1,6 @@
 param(
     [string]$Game = 'E:\SteamLibrary\steamapps\common\Nuclear Option',
+    [string]$Plugins = (Join-Path $Game 'BepInEx\plugins'),
     [switch]$Install
 )
 $ErrorActionPreference = 'Stop'
@@ -14,7 +15,9 @@ $modules = 'mscorlib','System','System.Core','netstandard','UnityEngine','UnityE
 $references = $modules | ForEach-Object { "/reference:$managed\$_.dll" }
 $references += "/reference:$bep\core\BepInEx.dll"
 $references += "/reference:$bep\core\0Harmony.dll"
-$references += "/reference:$bep\plugins\CNO-EVIL\CNOEVIL.dll"
+$dependency=Join-Path $Plugins 'CNO-EVIL\CNOEVIL.dll'
+$dependencyHash=(Get-FileHash -LiteralPath $dependency).Hash
+$references += "/reference:$dependency"
 $sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
 $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
 $dll = Join-Path $out.FullName 'CnoExtensions.dll'
@@ -25,7 +28,8 @@ foreach($name in $fontFiles){Copy-Item -LiteralPath "$PSScriptRoot\fleet\fonts\$
 [Reflection.AssemblyName]::GetAssemblyName($dll).FullName
 if ($Install) {
     if (Get-Process NuclearOption -ErrorAction SilentlyContinue) { throw 'Close Nuclear Option before installing.' }
-    $folder = New-Item -ItemType Directory -Force "$bep\plugins\CNO-Extensions"
+    if((Get-FileHash -LiteralPath $dependency).Hash -ne $dependencyHash){throw 'Plugin profile changed during build.'}
+    $folder = New-Item -ItemType Directory -Force "$Plugins\CNO-Extensions"
     $dest = Join-Path $folder.FullName 'CnoExtensions.dll'
     if (Test-Path -LiteralPath $dest) {
         Copy-Item -LiteralPath $dest -Destination "$PSScriptRoot\bin\previous.dll"

@@ -1,4 +1,5 @@
-param([string]$Game = 'E:\SteamLibrary\steamapps\common\Nuclear Option')
+param([string]$Game = 'E:\SteamLibrary\steamapps\common\Nuclear Option',
+      [string]$Plugins = (Join-Path $Game 'BepInEx\plugins'))
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $dll=Join-Path $PSScriptRoot 'bin\CnoExtensions.dll'
@@ -6,7 +7,7 @@ $version=[Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString(3)
 $guide=Join-Path $PSScriptRoot 'TESTING.txt'
 if(!(Get-Content $guide -First 1).StartsWith("CNO Extensions $version ")){throw 'Update TESTING.txt first.'}
 $path='BepInEx/plugins/CNO-Extensions/CnoExtensions.dll'
-$installed=Join-Path $Game $path
+$installed=Join-Path $Plugins 'CNO-Extensions\CnoExtensions.dll'
 $hash=(Get-FileHash $dll).Hash
 $fontFiles='ChakraPetch-SemiBold.ttf','chakrapetch-OFL.txt'
 foreach($name in $fontFiles){

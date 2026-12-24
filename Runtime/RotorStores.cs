@@ -22,6 +22,9 @@ namespace CnoExtensions
         readonly string[] tags;
         readonly float[] offsets;
         readonly bool[] selected,loaded;
+        readonly Dictionary<Hardpoint,int> groups=new Dictionary<Hardpoint,int>();
+        readonly GameObject[] pods=new GameObject[2];
+        readonly bool[] jammer=new bool[2];
         readonly PortalPage page;
         readonly float width;
         static readonly Vector2 Mid=new Vector2(.5f,.5f);
@@ -119,6 +122,11 @@ namespace CnoExtensions
         }
         // Names from the aircraft WeaponManager hardpoint transforms, including
         // the game's spelling of the Chicane's two internal mounts.
+        int Group(Hardpoint hp){
+            int index;
+            if(!groups.TryGetValue(hp,out index))groups[hp]=index=Group(hp.transform.name);
+            return index;
+        }
         int Group(string key){
             if(model==Fleet.Ibis){
                 switch(key){
@@ -156,10 +164,16 @@ namespace CnoExtensions
                     if(set==null||set.hardpoints==null)continue;
                     foreach(var hp in set.hardpoints){
                         if(hp==null||!hp.transform)continue;
-                        int group=Group(hp.transform.name);
+                        int group=Group(hp);
                         if(group!=0&&group!=tags.Length-1)continue;
                         var mount=hp.GetSpawnedPrefab();
-                        if(!mount||!mount.GetComponentInChildren<RadarJammer>(true))continue;
+                        if(!mount)continue;
+                        int side=group==0?0:1;
+                        if(pods[side]!=mount){
+                            pods[side]=mount;
+                            jammer[side]=mount.GetComponentInChildren<RadarJammer>(true)!=null;
+                        }
+                        if(!jammer[side])continue;
                         loaded[group]=true;
                         tags[group]=group==0?"L ECM":"R ECM";
                     }
@@ -170,7 +184,7 @@ namespace CnoExtensions
                 if(!item||!item.IsAttached())continue;
                 var hp=Mount.GetValue(item) as Hardpoint;
                 if(hp==null||!hp.transform)continue;
-                int i=Group(hp.transform.name);
+                int i=Group(hp);
                 if(i<0)continue;
                 loaded[i]|=item.GetAmmoTotal()>0;
                 selected[i]|=s==current && (!s.Cargo||cargo==item);
@@ -206,15 +220,16 @@ namespace CnoExtensions
             readout.Text(width-114,y+20,100,14,"QTY",Panel.Dim,right);
             readout.Text(14,y+48,width-122,Mathf.Min(25,(width-122)*1.38f/Mathf.Max(1,name.Length)),name,Panel.Green);
             readout.Text(width-105,y+48,91,Mathf.Min(27,128f/Mathf.Max(1,ammo.Length)),ammo,Panel.Green,right);
-            sprites.Refresh(icon,current);
             if(current!=null && current.Cargo){
                 var item=current.GetNextCargo();
                 icon.sprite=item && item.shownDefinition?item.shownDefinition.friendlyIcon:null;
                 icon.enabled=icon.sprite!=null;
-            }
+            }else sprites.Refresh(icon,current);
             bool rotate=current!=null && !current.Cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
-            icon.rectTransform.localEulerAngles=Vector3.forward*(rotate?90:0);
-            icon.rectTransform.sizeDelta=rotate?new Vector2(38,156):new Vector2(156,38);
+            var rotation=rotate?Quaternion.Euler(0,0,90):Quaternion.identity;
+            if(icon.rectTransform.localRotation!=rotation)icon.rectTransform.localRotation=rotation;
+            var size=rotate?new Vector2(38,156):new Vector2(156,38);
+            if(icon.rectTransform.sizeDelta!=size)icon.rectTransform.sizeDelta=size;
             readout.Line(8,y+109,width-8,y+109,Panel.Edge);
             Instruments.ReadCM(ac,cm);
             readout.Text(13,y+133,130,17,"FLARE "+(cm[0]<0?"--":cm[0].ToString()),Panel.Green);

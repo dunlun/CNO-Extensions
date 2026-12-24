@@ -1,9 +1,23 @@
 # CNO Extensions
 
-**0.3.5 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.4.0 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+The [HMD contact preview](fleet/hmd-contacts.html) illustrates the physical cockpit overlay. `HmdContacts = false` disables it independently. Up means aircraft forward, including when looking sideways. The overlay displays up to eight separated bearings from the local receiver. It prioritizes guidance and hard locks; closely spaced returns can share a direction, in which case only the higher priority contact is shown. Check the RWR for the full picture.
+
+When CNO permits classification and the local faction has a located, high-identification track, aircraft use designation numbers such as `12` for FS-12. Otherwise a class label or `U` is shown. Range requires a recent precise track and a known type. The estimate uses the longest nominal anti-air weapon range available to that model in the game data. Actual loadout, weapon availability, altitude and launch conditions may differ. No enemy loadouts or exact enemy transforms are queried.
+
+| Indication | Meaning |
+|---|---|
+| Gray dot | Unknown range or uncertain boundary |
+| Short solid green | Outside estimated reach |
+| Medium dashed amber | Inside estimated reach |
+| Long solid red | Receiver reports a hard lock |
+| Long solid red, symbol flashes at 3 Hz | Receiver reports missile guidance from this emitter. This cannot identify every launch. |
+
+The extension adds no network messages or host-side services. Multiplayer requires a compatible CNO-EVIL session and permission to use these displays. Bearings, identification and warning states depend on the receiver and the data supplied by the session.
 
 The physical HMD keeps one active countermeasure readout. `HmdIcons = false` restores the original artwork. `Runtime/HmdIcons.png` is the transparent 1024×256 canvas exported by `fleet/hmd.html?atlas` in FLARE, CHAFF, ECM, DECOY order.
-Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
+Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library and `-Plugins` for a mod installer profile's plugins directory.
 Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 
 The DLL embeds `Runtime/Rear.png`. Export the 2560×2400 canvas in `fleet/atlas.html` at device scale 1. The ten views fill two columns of five in `Runtime/Fleet.cs` order; AB-4 uses the native bay diagram and a separate weapon strip.
@@ -33,14 +47,3 @@ Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit
 В одиночном вылете на FS-12 выбрать TSD и RWR. Проверить переключение оружия, контрмер, страниц и возврат на исходные страницы. Сравнить экраны с включённым и выключенным слоем. Проверить, что ряд `LSR / RDR / FLA / NAV` остаётся читаемым. В `BepInEx\LogOutput.log` искать `CNO Extensions`, строки `Attached`, `Stores attached`, `physical mounts` и сообщения об ошибках.
 
 `FS12.html` и файлы изображений — отдельный макет с демонстрационными данными. Игра для работы плагина их не читает.
-### HMD emitter display convention (preview only)
-
-For an identified aircraft, display the numeric part of its designation (FS-12 → 12, VT-7 → 7). Preserve a class-only or unknown indication if the receiver cannot identify the model. Never infer an exact aircraft type from a generic fighter classification.
-
-The [interactive HMD contact preview](fleet/hmd-contacts.html) uses these bearing lines:
-
-- Non-lethal, outside engagement range: short solid.
-- Lethal, inside engagement range: medium dashed.
-- Critical, confirmed single-target track (STT) or missile launch: long solid. Flash only the launching emitter symbol rapidly; keep its line steady. STT alone has a steady symbol.
-
-The preview uses simulated states and a 3 Hz flash. For live integration, require evidence of engagement range, lock and launch attribution. Signal strength alone cannot establish weapon reach. Do not treat unknown range as safe or generic tracking as confirmed STT.

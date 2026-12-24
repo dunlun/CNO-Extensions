@@ -22,6 +22,7 @@ namespace CnoExtensions
         readonly List<TMP_Text> labels=new List<TMP_Text>();
         readonly List<TMP_Text> dead=new List<TMP_Text>();
         TMP_FontAsset face;
+        public bool Applied { get {return saved.Count!=0;} }
         bool failed;
 
         public void Apply(Canvas pilot,Transform crew,TMP_FontAsset fallback,string dll,ManualLogSource log)
