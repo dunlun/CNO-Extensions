@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.5.0.2 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.3 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
-[Close pair preview](fleet/rwr-close-pair.html): overlapping missile labels can share a single M while separate red ticks retain their approach bearings. Ticks within about 9° merge. Bearing lines break around other symbols. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
+[Close pair preview](fleet/rwr-close-pair.html): overlapping missile labels can share a single M while separate red ticks retain their approach bearings. Ticks within about 9° merge. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
 
 The cockpit RWR uses [01 Open Scope](fleet/rwr-concepts.html) with [04 Bearing Line](fleet/rwr-missiles.html). The previews use simulated signals. The development build reads the existing CNO-EVIL receiver and warning feed. A red circled M connects to a rim tick only when a missile bearing is available. Guidance can trigger the warning banner on its own. Numeric aircraft codes require classification and a located high-tier track. Overlapping contacts yield to missiles, guidance and locks in that order. Counts include hidden symbols.
 

@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.2 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.3 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.2]
-       Development build 0.5.0.2 ready
+       Loading [CNO Extensions 0.5.0.3]
+       Development build 0.5.0.3 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -41,7 +41,8 @@ Controls (defaults)
 Test checklist
   - Two nearby missiles: overlapping M labels can share one symbol.
     Check for separate rim ticks when bearings differ by more than 10
-    degrees. Lines should break around intervening labels and diamonds.
+    degrees. Bearing lines should continue behind other labels and through
+    unfilled diamonds and circles. Check for gaps around the ship symbol N.
   - Cockpit RWR: check aircraft numbers against the HMD, A for aircraft
     with class-only identification and U for unknowns. Check amber locks,
     red guidance diamonds and the circled M with its line to the rim.

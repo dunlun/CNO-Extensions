@@ -86,8 +86,8 @@ function scope(v,state,angle){
   if(rim)s+=arc(159,a-5,a+5,ink,tracked?7:4)
   if(tracked&&id!=='M'&&!rim)s+=path(`M${polar(a,r+19)}L${polar(a,147)}`,ink,2.4)
   let mark=''
-  if(id==='M')mark+=ring(16,red,2.5,'#4e1316')
-  else if(tracked)mark+=path('M0 -19L18 0L0 19L-18 0Z',ink,2.2,dark)
+   if(id==='M')mark+=ring(16,red,2.5,'none')
+   else if(tracked)mark+=path('M0 -19L18 0L0 19L-18 0Z',ink,2.2,'none')
   mark+=label(0,0,id,ink,tracked?20:23)
   s+=`<g transform="translate(${x} ${y})" class="${id==='M'?'warn':''}">${mark}</g>`
  }

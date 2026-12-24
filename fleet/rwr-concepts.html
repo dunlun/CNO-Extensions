@@ -67,11 +67,11 @@ const designs=missiles?[
  ['Inward arrow','A solid arrow points toward the center from the incoming bearing. No connecting line.'],
  ['Bearing line','A thin line connects the circled M to a bright red rim tick.'],
  ['Double chevron','Two inward chevrons repeat the approach direction. The M has no surrounding ring.'],
- ['Solid marker','A dark M on a solid red disc. Two short ticks bracket the bearing on the rim.']
+ ['Heavy ring','A thick red ring surrounds the M. Two short ticks bracket the bearing on the rim.']
 ]:[
  ['Open scope','Plain IDs for search contacts. Diamonds mark locks and guidance. A thin red line connects the circled M to a bright rim tick.'],
  ['Wingtip hooks','Aircraft use the HMD hooks. Triangles mark SAMs, hulls mark ships. A red sector follows the missile bearing.'],
- ['Priority view','Only the primary threat gets a solid tag. In a missile alert, search contacts shrink to dots. A red line leads to the missile.']
+ ['Priority view','Only the primary threat gets a rectangular outline. In a missile alert, search contacts shrink to dots. A red line leads to the missile.']
 ]
 let focusIndex=-1,timer
 function focusCard(i){
@@ -156,11 +156,6 @@ function draw(variant,rows,alert,phase){
  for(const t of shown){
    if(!t.state)continue
    g.save()
-   if(cue===3)for(const p of shown){
-     if(t===p)continue
-     g.beginPath();g.rect(-140,-140,280,280);g.moveTo(p.x+(p.state===3?15:19),p.y)
-     g.arc(p.x,p.y,p.state===3?15:19,0,Math.PI*2);g.clip('evenodd')
-   }
    g.rotate(t.a*rad)
    if(t.state===3){
      if(i===0&&cue===0)path('M-9 -115L0 -129L9 -115',red,null,3)
@@ -177,19 +172,19 @@ function draw(variant,rows,alert,phase){
    const {id,x,y,state}=t,c=id==='U'&&!state?dim:ink[state]
    g.save();g.translate(x,y)
    if(state===2&&!phase)g.globalAlpha=.42
-   const solid=i===2&&t===primary
+   const boxed=i===2&&t===primary
    if(state===3){
-     if(cue!==4){arc(0,0,13,red,2);g.fillStyle=cue===5?red:dark;g.fill()}
+     if(cue!==4)arc(0,0,13,red,cue===5?4:2)
    }
    else if(i===2&&alert&&!state){arc(0,0,2.4,c,3);g.restore();continue}
    else if(i===1){
-     if(id==='S')path('M0 -17L16 12H-16Z',c,dark,1.8)
+     if(id==='S')path('M0 -17L16 12H-16Z',c,null,1.8)
      else if(id==='N')path('M-15 3L-9 12H9L15 3',c,null,2)
      else if(id!=='U')path('M-16 -2V-10H-9M9 -10H16V-2',c,null,2)
      if(state)line(-10,16,10,16,c,2)
-   }else if(solid)box(-15,-12,30,24,c)
-   else if(state)path('M0 -17L18 0L0 17L-18 0Z',c,dark,2)
-   text(0,i===1&&id==='S'?3:0,id,state===3&&cue===4?20:state||i===1?14:17,solid||(state===3&&cue===5)?dark:c)
+   }else if(boxed)box(-15,-12,30,24,c,false)
+   else if(state)path('M0 -17L18 0L0 17L-18 0Z',c,null,2)
+   text(0,i===1&&id==='S'?3:0,id,state===3&&cue===4?20:state||i===1?14:17,c)
    g.restore()
  }
  canvas.dataset.shown=shown.length

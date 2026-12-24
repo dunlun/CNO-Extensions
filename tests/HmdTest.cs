@@ -87,7 +87,7 @@ namespace CnoExtensions{
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
  if(cockpit){tx=(a+c)*.5f;ty=(b+d)*.5f;}
  if(cockpit&&w==4)ticks++;
- if(cockpit&&w==1.7f){rays++;if(rays==1)rayEnd=b==d?c:d;else rayStart=b==d?a:b;}
+ if(cockpit&&w==1.7f){rays++;rayStart=a;rayEnd=c;}
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
@@ -138,10 +138,11 @@ namespace CnoExtensions{
    Check(p.text==1&&p.ticks==2,"near-identical bearing merges");
   }
   scope.Clear();scope.Missile(90,0);scope.Missile(90,1);draw();
-  Check(p.text==2&&p.ticks==1&&p.rays==3,"stacked missile line segments");
+  Check(p.text==2&&p.ticks==1&&p.rays==2,"stacked missile lines");
   scope.Clear();scope.Missile(90,0);
-  b.Add(new RwrThreatEntry{State=RwrThreatState.Search,RelativeBearing=90},"SAM");
-  draw();Check(p.rays==2&&p.rayEnd<290&&p.rayStart>326,"line clears search label");
+  b.Classify=true;
+  b.Add(new RwrThreatEntry{State=RwrThreatState.Search,RelativeBearing=90},"NAV");
+  draw();Check(p.text==2&&p.rays==1&&p.rayStart<248&&p.rayEnd>330,"continuous line behind N");
   b.Clear();
   scope.Clear();scope.Missile(float.NaN,0);draw();Check(p.text==0,"invalid bearing");
   for(int j=0;j<100;j++)scope.Missile(90,1);

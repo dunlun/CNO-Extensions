@@ -18,10 +18,6 @@ namespace CnoExtensions
         readonly float[] distances=new float[16];
         readonly Vector2[] rim=new Vector2[16];
         int missiles,count,rimCount;
-        // A radial line can be split at most once per other visible symbol.
-        struct Segment {public Vector2 a,b;public int level;}
-        readonly Segment[] lines=new Segment[16*16];
-        int lineCount;
         static readonly string[] codes=Codes();
         static string[] Codes(){
             var result=new string[Fleet.Names.Length];
@@ -31,7 +27,7 @@ namespace CnoExtensions
             }
             return result;
         }
-        public void Clear(){missiles=count=rimCount=lineCount=0;}
+        public void Clear(){missiles=count=rimCount=0;}
         public void Missile(float bearing,float distance){
             if(float.IsNaN(distance)||float.IsInfinity(distance)||float.IsNaN(bearing)||float.IsInfinity(bearing))return;
             int i=missiles;
@@ -75,7 +71,7 @@ namespace CnoExtensions
             return true;
         }
         public string Resolve(Aircraft ac,ContactBuffer source){
-            count=rimCount=lineCount=0;
+            count=rimCount=0;
             for(int i=0;i<missiles;i++){
                 Place(bearings[i],distances[i],4);
                 // A tick needs only its own width at the rim, even when two
@@ -98,32 +94,7 @@ namespace CnoExtensions
                 if(visible)marks[count-1].id=id;
                 if(i==0 && entry.Label=="AIR" && id!="A" && id!="U")primary=id;
             }
-            for(int i=count-1;i>=0;i--)if(marks[i].level>1)BuildLine(i);
             return primary;
-        }
-        void BuildLine(int index){
-            Mark m=marks[index];
-            Vector2 dir=m.direction;
-            float start=m.position.magnitude+(m.level==4?13:17)/132f;
-            const float end=131/132f;
-            // Project each symbol's clearance circle onto this ray. Emit only
-            // the gaps, so a line never strikes through an intervening label.
-            for(int part=0;part<count && start<end;part++){
-                float stop=end,resume=end;
-                for(int j=0;j<count;j++){
-                    if(index==j)continue;
-                    Vector2 p=marks[j].position;
-                    float along=p.x*dir.x+p.y*dir.y;
-                    float across=p.x*dir.y-p.y*dir.x;
-                    float clearance=(marks[j].level==4?15:19)/132f;
-                    if(along+clearance<=start || Math.Abs(across)>=clearance)continue;
-                    float half=(float)Math.Sqrt(clearance*clearance-across*across);
-                    if(along+half<=start || along-half>=stop)continue;
-                    stop=along-half;resume=along+half;
-                }
-                if(stop>start)lines[lineCount++]=new Segment{a=dir*start,b=dir*stop,level=m.level};
-                start=resume;
-            }
         }
         static readonly Color Red=new Color32(255,99,89,255),Amber=new Color32(255,192,83,255);
         public void Draw(Panel ui,float x,float y,float r,bool flash){
@@ -137,9 +108,13 @@ namespace CnoExtensions
             }
             ui.Line(x-6*k,y,x+6*k,y,Panel.Green);
             ui.Line(x,y-6*k,x,y+6*k,Panel.Green);
-            for(int i=0;i<lineCount;i++){
-                Segment s=lines[i];
-                ui.Line(x+r*s.a.x,y+r*s.a.y,x+r*s.b.x,y+r*s.b.y,s.level>=3?Red:Amber,1.7f*k);
+            // Continuous rays beneath the glyphs. No knockout around other contacts.
+            for(int i=count-1;i>=0;i--){
+                Mark m=marks[i];
+                if(m.level<2)continue;
+                Vector2 dir=m.direction;
+                Vector2 start=m.position*r+dir*((m.level==4?13:17)*k);
+                ui.Line(x+start.x,y+start.y,x+dir.x*131*k,y+dir.y*131*k,m.level>=3?Red:Amber,1.7f*k);
             }
             for(int i=count-1;i>=0;i--){
                 Mark m=marks[i];
