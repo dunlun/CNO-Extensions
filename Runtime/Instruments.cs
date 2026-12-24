@@ -28,6 +28,7 @@ namespace CnoExtensions
         public bool Enhanced;
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
+        readonly HashSet<Missile> warningContacts=new HashSet<Missile>();
 
         public void Reset()
         {
@@ -53,6 +54,21 @@ namespace CnoExtensions
             Primary=null;Kind="--";
             Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
             Picture.Clear();Contacts.Clear();guiding.Clear();
+            warningContacts.Clear();
+        }
+
+        // A valid warning can have no horizontal direction (directly above
+        // or below, or the aircraft is vertical). Keep its alert without
+        // inventing a nose-on bearing.
+        static bool WarningBearing(Aircraft ac,Vector3 position,out float bearing,out float distance){
+            bearing=distance=0;
+            Vector3 v=position-ac.transform.position,nose=ac.transform.forward;
+            if(!(v.x*v.x+v.z*v.z>.0001f) || !(nose.x*nose.x+nose.z*nose.z>.000001f))return false;
+            float range=v.magnitude;
+            if(float.IsNaN(range)||float.IsInfinity(range))return false;
+            bearing=(Mathf.Atan2(v.x,v.z)-Mathf.Atan2(nose.x,nose.z))*Mathf.Rad2Deg;
+            distance=Mathf.Clamp01(range/20000f);
+            return true;
         }
 
         // Sample once for all seats, even when the RWR page is closed. Match
@@ -67,9 +83,25 @@ namespace CnoExtensions
             HasReceiver=receiver && receiver.isActiveAndEnabled && receiver.AttachedAircraft==ac;
             if(HasReceiver){
                 Contacts.Classify=receiver.Capabilities.CanClassifyThreats;
+                // HearsMissile can expire before ActiveThreats drops the old
+                // seeker. Prefer the permitted warning position in that gap.
+                var warnings=MissileWarningModel.GetWarnings(ac);
+                if(warnings!=null)foreach(var warning in warnings.Values){
+                    if(warning==null || !warning.Warned || !warning.HasKinematics || !warning.Missile)continue;
+                    incoming=true;
+                    if(receiver.HearsMissile(warning.Missile) || !warningContacts.Add(warning.Missile))continue;
+                    Missiles++;
+                    float bearing,distance;
+                    if((enhanced || drone!=null) && WarningBearing(ac,warning.Position,out bearing,out distance)){
+                        if(drone!=null)drone.Warning(bearing,distance);
+                        else Picture.Missile(bearing,distance);
+                    }
+                }
                 foreach(var t in receiver.ActiveThreats){
                     if(t==null || !t.EmitterUnit)continue;
                     if(t.IsActiveSeeker || t.EmitterUnit is Missile){
+                        var missile=t.EmitterUnit as Missile;
+                        if(missile && warningContacts.Contains(missile))continue;
                         incoming=true;Missiles++;
                         if(drone!=null)drone.Ping(t,"M");
                         if(enhanced)Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
@@ -96,20 +128,6 @@ namespace CnoExtensions
                     guiding.Add(t.EmitterUnit);
                     if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
                 }
-                var warnings=MissileWarningModel.GetWarnings(ac);
-                if(warnings!=null)foreach(var warning in warnings.Values)
-                    if(warning.Warned && warning.HasKinematics && warning.Missile){
-                        incoming=true;
-                        if(!receiver.HearsMissile(warning.Missile)){
-                            Missiles++;
-                            if(drone!=null)drone.Warning(ac,warning.Position);
-                            if(enhanced){
-                                Vector3 v=warning.Position-ac.transform.position,nose=ac.transform.forward;
-                                float bearing=(Mathf.Atan2(v.x,v.z)-Mathf.Atan2(nose.x,nose.z))*Mathf.Rad2Deg;
-                                Picture.Missile(bearing,Mathf.Clamp01(v.magnitude/20000f));
-                            }
-                        }
-                    }
             }else launchUntil=0;
             if(enhanced && HasReceiver){
                 string code=Picture.Resolve(ac,Contacts);

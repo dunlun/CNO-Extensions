@@ -90,10 +90,8 @@ namespace CnoExtensions
                       label=="AAA"?"G":label=="UNK"||label=="U"?"U":"R";
             Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id);
         }
-        public void Warning(Aircraft ac,Vector3 position){
-            Vector3 offset=position-ac.transform.position,nose=ac.transform.forward;
-            float a=(Mathf.Atan2(offset.x,offset.z)-Mathf.Atan2(nose.x,nose.z))*Mathf.Rad2Deg;
-            Add(a,36+94*Mathf.Clamp01(offset.magnitude/20000f),4,"M");
+        public void Warning(float bearing,float distance){
+            Add(bearing,36+94*distance,4,"M");
         }
         void Add(float bearing,float radius,int priority,string id){
             if(float.IsNaN(bearing)||float.IsInfinity(bearing)||float.IsNaN(radius))return;

@@ -11,7 +11,7 @@ namespace UnityEngine {
  public float magnitude{get{return (float)Math.Sqrt(sqrMagnitude);}}
  public static Vector2 operator+(Vector2 a,Vector2 b){return new Vector2(a.x+b.x,a.y+b.y);}
  }
- public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return Math.Abs(x);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,0,0);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
+ public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return (float)Math.Sqrt(x*x+y*y+z*z);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
  public struct Color{public float a;public static implicit operator Color(Color32 x){return new Color{a=1};}}
  public class Renderer:Object{
   public bool enabled=true,activeInHierarchy=true;
@@ -79,12 +79,14 @@ namespace CnoEvil.Components{
   public Aircraft AttachedAircraft;
   public PhysRWRReceiver Capabilities{get{return this;}}
   public List<RwrThreatEntry> ActiveThreats=new List<RwrThreatEntry>();
-  public bool HearsMissile(Missile m){return false;}
+  public Missile heard;
+  public bool HearsMissile(Missile m){return heard==m;}
  }
  public class MissileWarningModel{
   public bool Warned,HasKinematics;
   public Missile Missile;public Vector3 Position;
-  public static Dictionary<Missile,MissileWarningModel> GetWarnings(Aircraft ac){return null;}
+  public static Dictionary<Missile,MissileWarningModel> warnings;
+  public static Dictionary<Missile,MissileWarningModel> GetWarnings(Aircraft ac){return warnings;}
  }
 }
 namespace CnoEvil.Core{
@@ -95,7 +97,7 @@ namespace CnoEvil.Core{
  class RWRTriangulationProcessor{public static bool TryPeekTrack(FactionHQ h,Unit u,out TriangulationTrack t){t=u.track;return t!=null;}}
 }
 namespace CnoExtensions{
- class DroneRwr{public void Begin(){}public void Ping(RwrThreatEntry t,string label){}public void Warning(Aircraft ac,Vector3 position){}}
+ class DroneRwr{public void Begin(){}public void Ping(RwrThreatEntry t,string label){}public void Warning(float bearing,float distance){}}
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
@@ -196,7 +198,44 @@ namespace CnoExtensions{
   f.Reset();Check(!f.HasReceiver&&f.Kind=="--","reset");
   Console.WriteLine("Receiver loss, recovery, ownership and warning reset passed");
  }
+ static void MissileFeedTest(){
+  var own=new Aircraft();
+  own.transform.position=new Vector3(120,500,-20);
+  own.transform.forward=new Vector3(1,0,0);
+  var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+  var m=new Missile();
+  var w=new MissileWarningModel{Missile=m,Warned=true,HasKinematics=true,Position=new Vector3(120,500,9980)};
+  var warnings=MissileWarningModel.warnings=new Dictionary<Missile,MissileWarningModel>{{m,w}};
+  var f=new FlightSample{Enhanced=true};
+  var p=new Panel{cockpit=true};
+  Action sample=()=>{f.SampleWarning(own,false);p.Begin();f.Picture.Draw(p,200,200,132,f.Flash);};
+  sample();Check(f.MissileAlert&&f.Missiles==1&&p.text==1&&Math.Abs(p.x-128.72f)<.01,"relative warning bearing");
+  receiver.ActiveThreats.Add(new RwrThreatEntry{EmitterUnit=m,RelativeBearing=90,IsActiveSeeker=true});
+  receiver.heard=m;sample();Check(f.Missiles==1&&p.ticks==1&&p.x>200,"fresh seeker wins");
+  receiver.heard=null;sample();Check(f.Missiles==1&&p.ticks==1&&p.x<200,"expired seeker handoff");
+  receiver.ActiveThreats.Clear();
+  var other=new Missile();
+  warnings.Add(other,new MissileWarningModel{Missile=other,Warned=true,HasKinematics=true,Position=w.Position});
+  sample();Check(f.Missiles==2&&p.ticks==1,"same direction distinct missiles");
+  warnings.Remove(other);
+  w.Position=new Vector3(120,1250,-20);sample();
+  Check(f.MissileAlert&&f.Missiles==1&&p.ticks==0&&p.text==0,"vertical warning");
+  w.Position=new Vector3(float.NaN,0,0);sample();Check(p.text==0,"invalid warning geometry");
+  w.HasKinematics=false;sample();Check(!f.MissileAlert&&f.Missiles==0&&p.text==0,"lost kinematics");
+  w.HasKinematics=true;w.Warned=false;sample();Check(!f.MissileAlert&&f.Missiles==0,"unwarned");
+  MissileWarningModel.warnings=null;
+  var guide=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.MissileGuidance};
+  receiver.ActiveThreats.Add(guide);
+  Time.time=10;sample();Check(f.MissileAlert&&p.ticks==0&&f.Missiles==0,"guidance alone");
+  Time.time=14.99f;sample();Check(f.MissileAlert,"guidance hold");
+  Time.time=15;sample();Check(!f.MissileAlert,"continuous guidance does not retrigger");
+  guide.State=RwrThreatState.Track;sample();
+  guide.State=RwrThreatState.MissileGuidance;sample();Check(f.MissileAlert,"new guidance transition");
+  Time.time=0;
+  Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
+ }
  public static void Main(){
+  MissileFeedTest();
   ReceiverTest();
   ScopeTest();
  StrokeTest();

@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.4 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.5 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+The cockpit and Q-4D count a missile once during the transition from a direct seeker signal to an existing CNO-EVIL warning. Separate missiles on one bearing still count individually. A warning with valid kinematics but no horizontal direction retains the alert without drawing a false bearing.
 
 A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss. The preview's Receiver menu simulates both states.
 
