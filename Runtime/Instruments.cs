@@ -15,8 +15,7 @@ namespace CnoExtensions
         public string Endurance = "--:--";
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
-        public bool MissileAlert, Flash, Incoming;
-        public readonly WarningBearings Bearings=new WarningBearings();
+        public bool MissileAlert, Flash;
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
 
@@ -25,8 +24,7 @@ namespace CnoExtensions
             sampleTime = -1;
             guiding.Clear();previous.Clear();
             launchUntil=0;
-            MissileAlert=Flash=Incoming=false;
-            Bearings.Clear();
+            MissileAlert=Flash=false;
             burn = Peak = nextNav = 0;
             Endurance = Ete = "--:--";
             BaseDistance = "--";
@@ -45,41 +43,19 @@ namespace CnoExtensions
         {
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
-            Bearings.Clear();
             guiding.Clear();
             if(receiver!=null){
-                var warnings=MissileWarningModel.GetWarnings(ac);
-                if(warnings!=null && warnings.Count>0){
-                    Vector3 f=ac.transform.forward;
-                    if(f.x*f.x+f.z*f.z<1e-6f)f=-ac.transform.up;
-                    float heading=Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg;
-                    foreach(var warning in warnings.Values){
-                        if(!warning.Warned || !warning.HasKinematics || !warning.Missile)continue;
-                        incoming=true;
-                        Vector3 v=warning.Position-ac.transform.position;
-                        if(v.x*v.x+v.z*v.z>1e-6f)
-                            Bearings.Add(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg-heading,v.sqrMagnitude,false);
-                    }
-                }
                 foreach(var t in receiver.ActiveThreats){
                     if(t==null || !t.EmitterUnit)continue;
-                    var missile=t.EmitterUnit as Missile;
-                    if(t.IsActiveSeeker || missile){
-                        incoming=true;
-                        if(missile && warnings!=null && warnings.ContainsKey(missile)){
-                            var known=warnings[missile];
-                            if(known.Warned && known.HasKinematics && known.Missile)continue;
-                        }
-                        Bearings.Add(t.RelativeBearing,-t.SignalStrength01,true);
-                        continue;
-                    }
+                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){incoming=true;continue;}
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
                     guiding.Add(t.EmitterUnit);
                     if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
                 }
+                var warnings=MissileWarningModel.GetWarnings(ac);
+                if(warnings!=null)foreach(var warning in warnings.Values)
+                    if(warning.Warned && warning.HasKinematics && warning.Missile){incoming=true;break;}
             }else launchUntil=0;
-            Incoming=incoming;
-            Bearings.Select();
             var swap=previous;previous=guiding;guiding=swap;
             bool active=incoming || Time.time<launchUntil;
             if(active && !MissileAlert)flashStart=Time.unscaledTime;
