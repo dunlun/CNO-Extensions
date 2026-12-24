@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countermeasures · HMD study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e11;color:#d9ebe4;font:15px system-ui}
+main{max-width:1600px;margin:auto;padding:2vw}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:21px;font-weight:550;margin:0 auto 0 0}nav{margin:20px 0}
+button,select{background:#101d20;color:inherit;border:1px solid #33504d;font:inherit;padding:8px 13px;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{color:#10251c;background:#9ceabe}button:hover,select:hover{border-color:#9ceabe}
+#views{display:flex;gap:12px}article{flex:1;min-width:0;background:#101b1e;border:1px solid #293d3d}
+svg{width:100%;display:block}h2{font-size:17px;font-weight:500;display:flex;gap:14px;align-items:center;margin:15px}
+span{color:#86dcb0;font:15px Consolas,monospace}footer{margin-top:16px;color:#99b2ad}#state{margin-left:auto}
+.export header,.export nav,.export footer{display:none}.export main{padding:0}.export #views{gap:0}
+@media(max-width:800px){#views{flex-direction:column}#state{margin:0}}
+</style>
+<main>
+<header><h1>HMD / Countermeasures</h1><button id="compare">Compare</button><button id="original">Original</button></header>
+<nav><select id="layout" aria-label="Full cockpit layout"><option>01 · Single</option><option selected>02 · Strip</option><option>03 · Grid</option></select>
+<button id="full">Full cockpit</button>
+<button data-cm="0">FLARE</button><button data-cm="1">CHAFF</button><button data-cm="2">ECM</button><button data-cm="3">DECOY</button>
+<select id="state" aria-label="Sample state"><option>Ready</option><option>Low</option><option>Empty</option><option>Decoy transmitting</option><option>No ECM</option></select></nav>
+<div id="views"></div>
+<footer>FS-12 screenshot · Illustrative readings · Amber: low or transmitting · Red: depleted · Dash: unavailable</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
+const names=['FLARE','CHAFF','ECM','DECOY'],titles=['Single indicator','Horizontal strip','Compact grid']
+const green='#87fb86',amber='#ffca55',red='#ff5a50'
+const art=[
+ // Three burning flares with diverging trails.
+ 'M-4 -21Q-5 -9 -20 7 M0 -17V13 M4 -21Q5 -9 20 7 M-20 1V13 M-26 7H-14 M-4 14L4 22 M4 14L-4 22 M0 12V24 M-6 18H6 M20 1V13 M14 7H26',
+ // A cartridge ejecting a fan of foil strips.
+ 'M-8 -21H8V-14H-8Z M-5 -8L-11 -3 M0 -8V-1 M5 -8L11 -3 M-16 0L-21 4 M-7 2L-10 9 M6 1L10 8 M16 0L21 5 M0 7V14 M-18 12L-23 17 M-9 16L-11 21 M8 15L12 21 M17 11L23 16',
+ 'M0 -3V17 M-9 18H9 M-2 -5A2 2 0 1 0 2 -5A2 2 0 1 0 -2 -5 M-8 -12Q-15 -5 -8 2 M8 -12Q15 -5 8 2 M-14 -18Q-27 -5 -14 8 M14 -18Q27 -5 14 8',
+ 'M0 -22Q4 -19 4 -9L19 2V6L4 2V10L10 15V18L0 15L-10 18V15L-4 10V2L-19 6V2L-4 -9Q-4 -19 0 -22Z M-18 12L-23 18 M18 12L23 18 M0 21V25'
+]
+let layout=Number(q.get('layout')||1),selected=Number(q.get('cm')||0),view=q.get('view')||'compare'
+if(q.has('export'))document.body.className='export'
+$('layout').selectedIndex=layout
+function text(x,y,s,size=23){return `<text x="${x}" y="${y}" fill="currentColor" text-anchor="middle" font-family="Consolas,monospace" font-size="${size}">${s}</text>`}
+function icon(i,x,y,k){return `<path transform="translate(${x} ${y}) scale(${k})" d="${art[i]}" fill="none" stroke="currentColor" stroke-width="${2.8/Math.min(1,k)}" stroke-linejoin="round" stroke-linecap="round"/>`}
+function indicator(mode){
+ const state=$('state').selectedIndex,values=['40','44','86%','6']
+ if(state===1)values[selected]=['4','5','9%','1'][selected]
+ if(state===2)values[selected]=selected===2?'0%':'0'
+ if(state===3)values[3]='12s'
+ if(state===4)values[2]='--'
+ return names.map((label,i)=>{
+  const active=i===selected,tx=state===3&&i===3
+  if(mode===0&&!active)return ''
+  const color=tx||active&&state===1?amber:active&&state===2?red:green
+  const name=tx?'XMIT':label
+  let body=''
+  if(mode===0)body=icon(i,968,925,1.42)+text(968,991,name,25)+text(968,1024,values[i],26)
+  else{
+   const strip=mode===1,x=strip?786+i*112:853+i%2*157,y=strip?953:918+Math.floor(i/2)*94
+   const a=strip?51:76,b=strip?73:42
+   const frame=`M${-a+15} ${-b}h-15v18 M${a-15} ${-b}h15v18 M${-a+15} ${b}h-15v-18 M${a-15} ${b}h15v-18`
+   body=`<g transform="translate(${x} ${y})">`+
+    (active?`<path d="${frame}" stroke="currentColor" stroke-width="3" fill="none"/><path d="M-6 ${-b}h12l-6 7Z" fill="currentColor"/>`:'')+
+    (strip?icon(i,0,-33,.97)+text(0,14,name,22)+text(0,49,values[i],28):
+      icon(i,-39,0,.84)+text(24,-6,name,21)+text(24,24,values[i],25))+'</g>'
+  }
+  return `<g color="${color}" opacity="${values[i]==='--'?.43:active||tx?1:.8}">${body}</g>`
+ }).join('')
+}
+function render(){
+ const all=view==='compare'
+ $('views').innerHTML=(all?[0,1,2]:[layout]).map(i=>`<article>${all?`<h2><span>0${i+1}</span>${titles[i]}</h2>`:''}
+ <svg viewBox="${all?'633 598 620 540':'0 0 2560 1440'}">
+ <image href="photos/HMD.jpg" width="2560" height="1440"/>
+ ${view==='original'?'<image href="photos/HMD-native.png" x="876" y="868" width="166" height="186"/>':`<g style="filter:drop-shadow(0 0 5px #84ff7855)">${indicator(i)}</g>`}
+ </svg></article>`).join('')
+ for(const b of document.querySelectorAll('button'))b.ariaPressed=String(b.dataset.cm!==undefined?+b.dataset.cm===selected:b.id===view)
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ if(b.dataset.cm!==undefined){selected=+b.dataset.cm;if(view==='original')view='full';if($('state').selectedIndex===3)$('state').selectedIndex=0}
+ else view=b.id
+ render()
+}
+$('state').onchange=()=>{if($('state').selectedIndex===3)selected=3;if(view==='original')view='full';render()}
+$('layout').onchange=()=>{layout=$('layout').selectedIndex;view='full';render()}
+render()
+</script></html>
