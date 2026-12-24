@@ -18,6 +18,46 @@ namespace CnoExtensions
             public Material Material;
         }
 
+        // The native button grid and its nested label grid have different cell
+        // sizes. Use the actual button face, in its own axes even on rotated glass.
+        sealed class StatusLabel
+        {
+            public readonly TMP_Text Text;
+            readonly RectTransform frame;
+            readonly float size,spacing;
+            readonly bool auto;
+            readonly TextAlignmentOptions alignment;
+            readonly TextWrappingModes wrap;
+            readonly TextOverflowModes overflow;
+            readonly Vector4 margin;
+            public StatusLabel(TMP_Text t,RectTransform box){
+                Text=t;frame=box;
+                size=t.fontSize;spacing=t.characterSpacing;auto=t.enableAutoSizing;
+                alignment=t.alignment;wrap=t.textWrappingMode;overflow=t.overflowMode;margin=t.margin;
+            }
+            public void Fit(){
+                if(!frame)return;
+                Rect box=frame.rect;
+                if(box.width<4 || box.height<4)return;
+                // Widest three-character state (GUN) is 2.05 em in Chakra.
+                // Reserve space on both sides and keep a uniform size across modes.
+                float fitted=Mathf.Min(size,Mathf.Min(box.width*.42f,box.height*.80f));
+                if(Text.enableAutoSizing)Text.enableAutoSizing=false;
+                if(Text.fontSize!=fitted)Text.fontSize=fitted;
+                if(Text.characterSpacing!=0)Text.characterSpacing=0;
+                if(Text.margin!=Vector4.zero)Text.margin=Vector4.zero;
+                if(Text.alignment!=TextAlignmentOptions.Midline)Text.alignment=TextAlignmentOptions.Midline;
+                if(Text.textWrappingMode!=TextWrappingModes.NoWrap)Text.textWrappingMode=TextWrappingModes.NoWrap;
+                if(Text.overflowMode!=TextOverflowModes.Overflow)Text.overflowMode=TextOverflowModes.Overflow;
+            }
+            public void Restore(){
+                if(!Text)return;
+                Text.fontSize=size;Text.characterSpacing=spacing;Text.enableAutoSizing=auto;
+                Text.alignment=alignment;Text.textWrappingMode=wrap;Text.overflowMode=overflow;Text.margin=margin;
+            }
+        }
+        readonly List<StatusLabel> status=new List<StatusLabel>();
+
         readonly Dictionary<TMP_Text,Original> saved=new Dictionary<TMP_Text,Original>();
         readonly List<TMP_Text> labels=new List<TMP_Text>();
         readonly List<TMP_Text> dead=new List<TMP_Text>();
@@ -49,6 +89,10 @@ namespace CnoExtensions
                 }
                 Scan(pilot.transform);
                 if(crew)Scan(crew);
+                for(int i=status.Count-1;i>=0;i--){
+                    if(!status[i].Text)status.RemoveAt(i);
+                    else status[i].Fit();
+                }
                 foreach(var text in saved.Keys)if(!text)dead.Add(text);
                 foreach(var text in dead)saved.Remove(text);
                 dead.Clear();
@@ -65,6 +109,11 @@ namespace CnoExtensions
             root.GetComponentsInChildren<TMP_Text>(false,labels);
             foreach(var text in labels){
                 if(!text || text.font==face || !text.font)continue;
+                if(!saved.ContainsKey(text)){
+                    var box=text.transform.parent as RectTransform;
+                    if(box && box.parent && box.parent.GetComponent<SystemIcons>())
+                        status.Add(new StatusLabel(text,box));
+                }
                 saved[text]=new Original { Font=text.font,Material=text.fontSharedMaterial };
                 text.font=face;
                 text.fontSharedMaterial=face.material;
@@ -74,6 +123,8 @@ namespace CnoExtensions
 
         public void Restore()
         {
+            foreach(var label in status)label.Restore();
+            status.Clear();
             foreach(var entry in saved){
                 var text=entry.Key;
                 if(!text || text.font!=face || !entry.Value.Font)continue;

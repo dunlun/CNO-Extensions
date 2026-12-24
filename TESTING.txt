@@ -1,4 +1,4 @@
-CNO Extensions 0.4.5 | Nuclear Option | Windows fleet test
+CNO Extensions 0.4.6 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.4.5]
-       Fleet test build 0.4.5 ready
+       Loading [CNO Extensions 0.4.6]
+       Fleet test build 0.4.6 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Compass and other cockpit status strips: check LSR/NIL, OPT/RDR,
+    FLA and NAV/GUN/A2A/A2G/EW/LOG. Look for letters crossing the button
+    edges. Change modes and toggle the extension twice to check restoration.
   - Q-4D Hammerhead only: check lower-right Clear Glass RWR, 420 px at
     1440p. Check hard locks, missile alerts, full map, Left Ctrl + F10,
     respawn and switching to a crewed aircraft. RWR OFF means no receiver.
