@@ -228,6 +228,7 @@ namespace CnoExtensions
             ui.Arc(cx,cy,outer,side<0 ? 104 : -76,side<0 ? 256 : 76,Panel.Curve,1);
         }
 
+        const float BottomRow=.744f;
         void Block(float x, float row, string label, string value, Color color)
         {
             float y = h*row;
@@ -334,15 +335,15 @@ namespace CnoExtensions
             Block(xL,.34f,"IAS KT",F(indicated,"0"),Panel.Green);
             ui.Text(xL,h*.34f+32,column,10,mach,Panel.Dim);
             Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
-            Block(xL,.744f,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
-            Gauge(xL,.744f*h+26,f.Fuel,fuel);
+            Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
+            Gauge(xL,BottomRow*h+26,f.Fuel,fuel);
             ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
             ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
             Block(xR,.34f,sensor,state,Panel.Green);
             if (radar) ui.Text(xR,h*.34f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
             Block(xR,.57f,"VC KT",vc,Panel.Green);
-            Block(xR,.74f,"TGT FT",targetAlt,Panel.Green);
+            Block(xR,BottomRow,"TGT FT",targetAlt,Panel.Green);
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 
@@ -404,8 +405,8 @@ namespace CnoExtensions
             Block(xL,.34f,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
             Gauge(xL,h*.34f+29,power,ink);
             Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
-            ui.Text(xL,h*.744f,column,9.5f,"CONTACTS",Panel.Dim);
-            ui.Line(xL,h*.744f+6,xL+column-3,h*.744f+6,Panel.Edge);
+            ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
+            ui.Line(xL,h*BottomRow+6,xL+column-3,h*BottomRow+6,Panel.Edge);
             Contact(.79f,"AIR",air,Panel.Green);
             Contact(.84f,"SAM",sam,G.Amber);
             Contact(.89f,"OTH",other,Panel.Green);

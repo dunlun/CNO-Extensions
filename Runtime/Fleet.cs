@@ -32,14 +32,16 @@ namespace CnoExtensions
             using(var stream=typeof(Fleet).Assembly.GetManifestResourceStream("Rear.png"))
             using(var reader=new System.IO.BinaryReader(stream))
             {
-                var texture=new Texture2D(2,2,TextureFormat.RGBA32,false);
+                var texture=new Texture2D(2,2,TextureFormat.RGBA32,true);
                 if(!ImageConversion.LoadImage(texture,reader.ReadBytes((int)stream.Length),true) ||
-                    texture.width!=640 || texture.height!=2400)
+                    texture.width!=2560 || texture.height!=2400)
                 {
                     UnityEngine.Object.Destroy(texture);
                     throw new InvalidOperationException("Invalid rear-view sheet");
                 }
                 texture.wrapMode=TextureWrapMode.Clamp;
+                texture.filterMode=FilterMode.Trilinear;
+                texture.mipMapBias=-.4f;
                 return atlas=texture;
             }
         }

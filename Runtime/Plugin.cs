@@ -6,11 +6,11 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.6.0")]
+[assembly: AssemblyVersion("0.2.7.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.6")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.7")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -42,7 +42,7 @@ namespace CnoExtensions
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("Fleet test build 0.2.6 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.2.7 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         void OnDisable() { ResetViews(); Fleet.Release(); }

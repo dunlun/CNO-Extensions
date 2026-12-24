@@ -30,6 +30,7 @@ namespace CnoExtensions
         readonly ManualLogSource log;
         readonly Panel ui;
         readonly Image icon;
+        readonly WeaponIcon weapons=new WeaponIcon();
         readonly Image chute;
         readonly int model;
         readonly bool strip,portrait;
@@ -175,7 +176,7 @@ namespace CnoExtensions
                     image.raycastTarget=false;
                     image.texture=Fleet.Atlas();
                     float fraction=index==8?.058f:index==9?.065f:.098f;
-                    image.uvRect=new Rect(.005f,(9-index)*.1f+.001f,.99f,fraction);
+                    image.uvRect=new Rect((index/5)*.5f+.0025f,(4-index%5)*.2f+.002f,.495f,2*fraction);
                 }
                 ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
                 if (app)
@@ -347,7 +348,7 @@ namespace CnoExtensions
                 icon.enabled=icon.sprite!=null;
                 icon.preserveAspect=true;
                 if(!icon.enabled)ui.Center(142.5f,240,240,18,idle?"NO SELECTION":payload?"LOADED":"NO PAYLOAD",Panel.Dim);
-            }else WeaponIcon.Refresh(icon,current);
+            }else weapons.Refresh(icon,current);
             if(chute)chute.enabled=definition && definition.IsAirdroppable;
             icon.color=ink;
             bool rotate=!cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
@@ -521,6 +522,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            weapons.Dispose();
             RestoreNative();
             if (manager) manager.OnWeaponsLoaded-=Reload;
             if (background) { background.gameObject.SetActive(false); UnityEngine.Object.Destroy(background.gameObject); }

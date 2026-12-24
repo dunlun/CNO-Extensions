@@ -2,17 +2,17 @@
 <style>body{margin:0;background:#03090b}canvas{display:block}</style>
 <body><script src="display.js"></script>
 <script>
-// Export at 640x2400, device scale 1. Row order is shared with Fleet.cs.
+// Two columns of five 1280x480 views. Keep both axes below 4096.
 const atlas=document.createElement('canvas')
-atlas.width=640;atlas.height=2400
+atlas.width=2560;atlas.height=2400
 document.body.append(atlas)
 const ctx=atlas.getContext('2d')
 Object.keys(shapes).slice(0,10).forEach((id,i)=>{
  const p=pen(640,240)
  // The instrument draws its own frame. Clear the preview border before export.
  p.box(0,0,640,240,dark)
- p.g.setTransform(3,0,0,3,320,160)
+ p.g.setTransform(6,0,0,6,640,320)
  rearModel(id,p)
- ctx.drawImage(p.canvas,0,0,640,240,0,i*240,640,240)
+ ctx.drawImage(p.canvas,0,0,1280,480,Math.floor(i/5)*1280,(i%5)*480,1280,480)
 })
 </script>
