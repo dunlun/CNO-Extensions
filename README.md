@@ -35,6 +35,8 @@ Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit
 `FS12.html` и файлы изображений — отдельный макет с демонстрационными данными. Игра для работы плагина их не читает.
 ### HMD emitter display convention (preview only)
 
+For an identified aircraft, display the numeric part of its designation (FS-12 → 12, VT-7 → 7). Preserve a class-only or unknown indication if the receiver cannot identify the model. Never infer an exact aircraft type from a generic fighter classification.
+
 Use the same bearing line semantics in all designs (`fleet/hmd-contacts.html`):
 
 - Non-lethal, outside engagement range: short solid.

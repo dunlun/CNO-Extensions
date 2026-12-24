@@ -17,6 +17,7 @@ h2{font-size:17px;font-weight:500;letter-spacing:.3px;margin:0;padding:12px 16px
 <header><h1>FS-12 / HMD emitter bearings</h1>Simulated RWR contacts · Preview only</header>
 <nav><select id="style" aria-label="Layout"></select>
 <select id="mode" aria-label="Contact scenario"><option>All threat levels</option><option>Hard lock (STT)</option><option>Close bearings</option><option>Non-lethal</option><option>Missile launch</option><option>Lethal range</option></select>
+<label>Right aircraft <select id="aircraft"></select></label>
 <label>Rotate <input type="range" min="-180" max="180" value="0" id="bearing"></label><output id="value"></output>
 <label><input id="unknown" type="checkbox"> Unclassified</label><label><input id="steady" type="checkbox"> Pause flashing</label><button id="reset">Reset</button></nav>
 <div id="views"></div>
@@ -30,15 +31,19 @@ $('style').innerHTML=['Compare 01–04',...names.map((n,i)=>`${String(i+1).padSt
 $('style').selectedIndex=Number(q.get('id')||0)
 $('mode').selectedIndex=Number(q.get('mode')||0)
 const green='#97ffaf',amber='#ffca60',red='#ff6359'
+const fleet=['CI-22','T/A-30','VT-7','A-19','FS-12','FS-20','KR-67','EW-25','SFB-81','C-75','AB-4','UH-90','SAH-46','VL-49']
+$('aircraft').innerHTML=fleet.map(model=>`<option>${model}</option>`).join('')
+$('aircraft').value='FS-12'
 const contacts=[
  // angle, reference code, RWR symbol, class, state
- [-76,'16','F','FTR',1],[-19,'11','S','SAM',0],[43,'2','F','FTR',3],[153,'P','N','NAV',2]
+ [-76,null,'F','FS-20',1],[-19,'11','S','SAM',0],[43,null,'F',null,3],[153,'P','N','NAV',2]
 ]
 function cues(style){
  const mode=$('mode').selectedIndex,unknown=$('unknown').checked
  const data=contacts.map(([a,ref,symbol,cls,state],i)=>({
   a:(mode===2?[34,43,46,153][i]:a)+Number($('bearing').value),
-  label:unknown?'U':style===1?ref:style===3?cls:symbol,
+  kind:unknown?'U':symbol,
+  label:unknown?'U':symbol==='F'?(cls||$('aircraft').value).split('-').pop():style===1?ref:style===3?cls:symbol,
   state:[state,2,state,0,3,1][mode],
   priority:[.71,.35,.92,.28][i]
  })).filter((t,i)=>((mode!==1&&mode!==4)||i===2)&&(style!==4||t.state>=2))
@@ -65,7 +70,7 @@ function cues(style){
   if(style>=5){
    let strokes=stem,badge='',color=ink
    if(style===9){
-    if(t.label==='F')badge=line('M-16 -17L0 -29L16 -17',2.4)
+    if(t.kind==='F')badge=line('M-16 -17L0 -29L16 -17',2.4)
     if(t.state>=2)badge+=line('M-14 16h28',2.8)
    }else if(style===10){
     strokes+=line(`M-6 ${-end}h12`,2.5)
@@ -77,16 +82,16 @@ function cues(style){
     const tag=t.label+' '+['FAR','IN','STT','LAUNCH'][t.state]
     return `<g transform="rotate(${t.a})">${stem}
      <g transform="translate(0 ${-elbow}) rotate(${-t.a})">${line(`M0 0h${side*97}`,2.4)}
-     <text ${flash} x="${side*49}" y="-8" font-size="20" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace">${tag}</text></g></g>`
+     <text ${flash} x="${side*49}" y="-8" font-size="18" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace">${tag}</text></g></g>`
    }else if(style===5){
     badge=line('M-12 16H12',2.4)
    }else if(style===6){
-    badge=`<rect x="-16" y="-17" width="32" height="34" fill="${t.state?ink:'none'}" stroke="${ink}" stroke-width="2"/>`
+    badge=`<rect x="${-w/2}" y="-17" width="${w}" height="34" fill="${t.state?ink:'none'}" stroke="${ink}" stroke-width="2"/>`
     if(t.state)color='#0a2520'
    }else if(style===7){
-    badge=({F:line('M0 -25L24 0L0 25L-24 0Z',2.4),S:line('M-18 -18H18V18H-18Z',2.4),N:line('M-22 -15H22V6L12 17H-12L-22 6Z',2.4)})[t.label]||`<circle r="19" fill="none" stroke="${ink}" stroke-width="2"/>`
+    badge=({F:line('M0 -25L29 0L0 25L-29 0Z',2.4),S:line('M-18 -18H18V18H-18Z',2.4),N:line('M-22 -15H22V6L12 17H-12L-22 6Z',2.4)})[t.kind]||`<circle r="19" fill="none" stroke="${ink}" stroke-width="2"/>`
    }else{
-    if(!idx)badge=line('M-17 -11V-19H-9 M9 -19H17V-11 M-17 11V19H-9 M9 19H17V11',2.6)
+    if(!idx)badge=line('M-22 -11V-19H-14 M14 -19H22V-11 M-22 11V19H-14 M14 19H22V11',2.6)
    }
    return `<g transform="rotate(${t.a})" opacity="${style===8&&idx&&!t.state?.64:1}">${strokes}<g ${flash} transform="translate(0 ${-r}) rotate(${-t.a})">${badge}<text y="${size*.32}" text-anchor="middle" fill="${color}" font-family="Consolas,monospace" font-size="${size}">${t.label}</text></g></g>`
   }
@@ -109,8 +114,8 @@ function render(){
  </svg></article>`).join('')
 }
 $('views').onclick=e=>{const panel=e.target.closest('article');if(panel){const i=Number(panel.dataset.id);$('style').selectedIndex=$('views').classList.contains('full')?(i>=9?14:i>=5?13:0):i;render()}}
-for(const id of ['style','mode','bearing','unknown'])$(id).oninput=render
+for(const id of ['style','mode','bearing','unknown','aircraft'])$(id).oninput=render
 $('steady').onchange=()=>document.body.classList.toggle('steady',$('steady').checked)
-$('reset').onclick=()=>{$('bearing').value=0;$('mode').selectedIndex=0;$('unknown').checked=$('steady').checked=false;$('steady').onchange();render()}
+$('reset').onclick=()=>{$('aircraft').value='FS-12';$('bearing').value=0;$('mode').selectedIndex=0;$('unknown').checked=$('steady').checked=false;$('steady').onchange();render()}
 render()
 </script></html>
