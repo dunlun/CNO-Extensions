@@ -10,7 +10,7 @@ namespace CnoExtensions
     // changes. Restore its exact texture and UVs even when it hasn't refreshed.
     sealed class HmdIcons
     {
-        struct Native { public Texture Map; public Vector4 UV; }
+        struct Native { public Texture Map; public Vector4 UV; public MaterialPropertyBlock Initial; }
         readonly Dictionary<MeshRenderer,Native> saved=new Dictionary<MeshRenderer,Native>();
         struct OriginalText { public HorizontalAlignmentOptions Alignment; public float X; }
         readonly Dictionary<TextMeshPro,OriginalText> labels=new Dictionary<TextMeshPro,OriginalText>();
@@ -80,8 +80,14 @@ namespace CnoExtensions
             Vector4 rect=block.GetVector(uv);
             Vector4 next=new Vector4(.25f,1,tile*.25f,0);
             if(current!=atlas){
-                if(!current)return;
-                saved[image]=new Native{Map=current,UV=rect};
+                var prior=new Native{Map=current,UV=rect};
+                // At spawn the renderer can still use the material's default
+                // texture. Preserve the lack of a per-renderer map override.
+                if(!current){
+                    prior.Initial=new MaterialPropertyBlock();
+                    image.GetPropertyBlock(prior.Initial);
+                }
+                saved[image]=prior;
             }else if(rect==next)return;
             block.SetTexture(map,atlas);
             block.SetVector(uv,next);
@@ -90,9 +96,11 @@ namespace CnoExtensions
 
         void Restore(MeshRenderer image){
             Native prior;
-            if(!image || !saved.TryGetValue(image,out prior) || !prior.Map)return;
+            if(!image || !saved.TryGetValue(image,out prior))return;
             image.GetPropertyBlock(block);
             if(block.GetTexture(map)!=atlas)return;
+            if(prior.Initial!=null){image.SetPropertyBlock(prior.Initial);return;}
+            if(!prior.Map)return;
             block.SetTexture(map,prior.Map);
             block.SetVector(uv,prior.UV);
             image.SetPropertyBlock(block);
