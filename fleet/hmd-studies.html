@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FS-12 · Eight warning studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091115;color:#dcece7;font:15px system-ui}
+main{max-width:1640px;margin:auto;padding:20px}nav,header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:21px;margin:0 auto 0 0}nav{margin:18px 0}button,select{background:#122326;border:1px solid #45635d;color:inherit;padding:9px;font:inherit;border-radius:4px;cursor:pointer}
+input{vertical-align:middle;accent-color:#91ecba}output,a{color:#91ecba}svg{display:block;width:100%}footer{margin-top:14px;color:#acc3bd}
+.export main{padding:0;max-width:none}.export header,.export nav,.export footer{display:none}
+</style>
+<main>
+<header><h1>FS-12 / Missile warnings</h1>Simulated bearings · <a href="hmd-warning.html">Studies 01–09</a></header>
+<nav><button id="prev" aria-label="Previous design">←</button><select id="style" aria-label="Design"></select><button id="next" aria-label="Next design">→</button>
+<select id="mode" aria-label="Scenario"><option>Single missile</option><option selected>Multiple missiles</option><option>Guidance only</option><option>Clear</option></select>
+<label>Primary <input type="range" min="0" max="359" value="315" id="bearing"></label><output id="value"></output>
+<label><input id="pulse" type="checkbox"> Pulse at 2 Hz</label></nav>
+<svg viewBox="0 0 2560 1440" role="img" aria-label="Missile warning concept on an FS-12 screenshot">
+<image href="photos/HMD-warning.jpg" width="2560" height="1440"/>
+<defs>
+<radialGradient id="red"><stop stop-color="#ff5239" stop-opacity=".95"/><stop offset="1" stop-color="#ff2211" stop-opacity="0"/></radialGradient>
+<radialGradient id="gold"><stop stop-color="#ffbe47" stop-opacity=".82"/><stop offset="1" stop-color="#ff9220" stop-opacity="0"/></radialGradient>
+</defs>
+<g id="graphics" style="filter:drop-shadow(0 1px 3px #10090099)" font-family="Consolas,monospace" text-anchor="middle" stroke-linejoin="round"></g>
+</svg>
+<footer><span id="note"></span> Red marks the primary bearing. Amber marks other bearings. Up is the aircraft nose. No range or time to impact is implied.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
+const red='#ff554c',gold='#ffc251',green='#93ffb5',dark='#13202a'
+const names=['Inbound silhouettes','Edge illumination','Aircraft outline','Cross marks','Side scales','Sector panel','Hazard stripes','Beaded trails']
+const notes=['Missile symbols face inward from each reported bearing.','Light appears where each bearing meets the screen edge.','Impact marks sit around a top-down aircraft outline.','A split cross identifies each direction.','Each side reads from forward at the top to aft at the bottom.','Eight cells show the occupied sectors.','Slanted bars mark each threatened direction.','The largest bead is nearest the edge.']
+if(q.has('export'))document.body.className='export'
+$('style').innerHTML=names.map((n,i)=>`<option>${10+i} · ${n}</option>`).join('')
+$('style').selectedIndex=Number(q.get('id')||10)-10
+if(q.has('mode'))$('mode').selectedIndex=Number(q.get('mode'))
+function group(t,s){return `<g transform="${t}">${s}</g>`}
+function path(d,c,w=4,f='none'){return `<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`}
+function text(x,y,s,c,size=30){return `<text x="${x}" y="${y}" fill="${c}" font-weight="bold" font-size="${size}">${s}</text>`}
+function repeat(n,f){return Array.from({length:n},(_,i)=>f(i)).join('')}
+function box(x,y,w,h,c){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`}
+function dot(x,y,r,c){return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`}
+function render(){
+ const design=$('style').selectedIndex,mode=$('mode').selectedIndex,b=+$('bearing').value
+ $('value').textContent=String(b).padStart(3,'0')+'°'
+ $('bearing').disabled=mode>1
+ $('note').textContent=notes[design]
+ const all=mode===0?[b]:mode===1?[b,70,165]:[]
+ let body='',seen=[]
+ if(all.length&&design===2){
+  body=group('translate(1280 225) scale(.73)',path('M0 -112Q10 -105 11 -73L15 -27L91 24V37L15 17L11 66L41 87V96L0 86L-41 96V87L-11 66L-15 17L-91 37V24L-15 -27L-11 -73Q-10 -105 0 -112Z',green,4,'#11243488')+path('M0 -69V70 M-6 -46Q0 -61 6 -46L6 -20H-6Z',green,2))
+ }
+ if(all.length&&design===4){
+  for(const sign of [-1,1])body+=group(`translate(${1280+sign*543} 720)`,text(0,-328,'FWD',green,24)+text(0,346,'AFT',green,24)+
+   repeat(21,i=>box(-2,i*30-302,4,22,'#95ffb884')+box(sign<0?-22:6,i*30-302,16,2,green)))
+ }
+ if(all.length&&design===5){
+  const loc=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]]
+  const labels=['FWD','FR','R','RR','AFT','RL','L','FL']
+  body=group('translate(1280 192)',text(0,9,'MSL',red,30)+repeat(loc.length,i=>{
+   const k=all.findIndex(v=>Math.round(v/45)%8===i),c=k<0?'#142d40aa':k?gold:red
+   return group(`translate(${loc[i][0]*91} ${loc[i][1]*61})`,box(-42,-27,84,54,c)+text(0,9,labels[i],k<0?'#afe3d0':dark,26))
+  }))
+ }
+ if(design!==5)all.forEach((a,i)=>{
+  if(seen.some(v=>Math.abs((a-v+540)%360-180)<[10,12,22,12,10,0,20,10][design]))return
+  seen.push(a)
+  const c=i?gold:red,r=a*Math.PI/180,x=Math.sin(r),y=-Math.cos(r)
+  const around=(radius,s)=>group(`translate(1280 720) rotate(${a}) translate(0 ${-radius})`,s)
+  switch(design){
+   case 0:
+    body+=around(492,group(`scale(${i?.84:1})`,path('M0 54Q-7 45 -7 28V12L-20 -1V-9L-7 -4V-31L-16 -42V-49L0 -44L16 -49V-42L7 -31V-4L20 -9V-1L7 12V28Q7 45 0 54Z',c,3,c)+path('M-6 -57V-78 M0 -57V-97 M6 -57V-78',c,3)+path('M-6 21H6',dark,4)))
+    break
+   case 1:{
+    const d=Math.min(1280/Math.abs(x),720/Math.abs(y)),side=Math.abs(x*d)>1279.9
+    body+=group(`translate(${1280+x*d} ${720+y*d}) rotate(${side?90:0})`,`<ellipse rx="340" ry="115" fill="url(#${i?'gold':'red'})"/>`+box(-148,-9,296,18,c)+box(-48,-14,96,28,'#fff6d8'))
+    break
+   }
+   case 2:
+    body+=group(`translate(1280 225) scale(.73) rotate(${a}) translate(0 -126)`,repeat(8,j=>group(`rotate(${j*45})`,path(`M0 -12V-${j%2?21:31}`,c,6)))+dot(0,0,7,c))
+    break
+   case 3:
+    body+=group(`translate(${1280+490*x} ${720+490*y}) scale(${i?.8:1})`,path('M-33 -33L-10 -10 M33 -33L10 -10 M-33 33L-10 10 M33 33L10 10',c,8)+dot(0,0,5,c)+
+     (i?'':path('M-51 -20V20 M51 -20V20',c,5)))
+    break
+   case 4:{
+    const sign=a>180?-1:1,offset=(Math.min(a,360-a)-90)*10/3
+    body+=group(`translate(${1280+543*sign} ${720+offset})`,box(-40,-6,80,12,c)+box(-27,-15,54,30,c)+text(0,9,'M',dark,26))
+    break
+   }
+   case 6:
+    body+=around(500,group(`scale(${i?.8:1})`,repeat(5,j=>path(`M${j*27-57} -21h16l-24 42h-16Z`,c,1,c))+path('M-78 -30H78M-78 30H78',c,3)))
+    break
+   case 7:
+    body+=around(0,repeat(5,j=>dot(0,-125-j*32,(4+j*2.7)*(i?.8:1),c)))
+    break
+  }
+ })
+ if(design===2&&all.length)body=group('translate(350 55) translate(1280 225) scale(1.3) translate(-1280 -225)',body)
+ const label=mode===2?'GUIDANCE':'MISSILE'
+ const banner=design===5&&all.length?'':group('translate(1280 83)',text(0,12,label,red,40)+path('M-161 0h44 M117 0h44',red,5))
+ $('graphics').innerHTML=mode===3?'':body+banner
+}
+for(const id of ['style','mode','bearing'])$(id).oninput=render
+for(const id of ['prev','next'])$(id).onclick=()=>{$('style').selectedIndex=($('style').selectedIndex+(id==='prev'?7:1))%8;render()}
+$('pulse').onchange=()=>{
+ for(const a of $('graphics').getAnimations())a.cancel()
+ if($('pulse').checked)$('graphics').animate([{opacity:1},{opacity:.57}],{duration:500,iterations:Infinity,easing:'steps(2,jump-none)'})
+}
+render()
+</script></html>
