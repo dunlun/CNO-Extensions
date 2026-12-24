@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<script src="display.js"></script><script src="rotor-panels.js"></script>
+<body><script>
+const p=pen(400,300)
+p.g.clearRect(0,0,400,300)
+for(const [i,id] of ['UH-90','SAH-46','VL-49'].entries()){
+ p.g.save()
+ p.g.translate(200,100*i+50)
+ rearView(p,id)
+ p.g.restore()
+}
+document.body.append(p.canvas)
+if(location.search)document.body.append(p.canvas.toDataURL())
+</script>

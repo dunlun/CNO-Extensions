@@ -103,7 +103,7 @@ namespace CnoExtensions
         }
     }
 
-    sealed class Instruments : IDisposable
+    sealed partial class Instruments : IDisposable
     {
         public readonly PortalPage Page;
         readonly Panel ui;
@@ -124,7 +124,7 @@ namespace CnoExtensions
             Vector2 original=rt.anchoredPosition;
             Vector3 size=rt.localScale;
             restore.Add(delegate { if(rt){rt.anchoredPosition=original;rt.localScale=size;} });
-            rt.anchoredPosition=new Vector2(x-w/2,h/2-y);
+            rt.anchoredPosition=new Vector2(x-w/2,h/2-y)*units;
             rt.localScale=new Vector3(size.x*(widthScale>0?widthScale:scale),size.y*scale,1);
         }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -153,39 +153,55 @@ namespace CnoExtensions
         }
         public bool Valid { get { return ui && Page.Root; } }
 
-        public Instruments(TacScreenPortalMFD host, PortalPage page)
+        public Instruments(TacScreenPortalMFD host, PortalPage page,int index=-1)
         {
             Page = page;
-            w = page.Width;
-            h = page.Height;
+            model=index;
+            rotor=index>=Fleet.Ibis;
+            units=rotor?page.Width/340:1;
+            w = page.Width/units;
+            h = page.Height/units;
             cx = w/2 + G.ScopeCenter.x;
             compact=w/h<1.2f;
             cy = compact?h*.476f:h/2-G.ScopeCenter.y;
-            float native = Mathf.Min(w,h)/2 - G.ScopeInset;
+            float native = Mathf.Min(page.Width,page.Height)/2 - G.ScopeInset;
             // Preserve a readable strip beside the circle on the tall CI-22.
             radius = compact?Mathf.Min(h*.297f,(cx-57)/1.07f):Mathf.Min(native,cx-72);
             outer = radius + Mathf.Min(9, radius * .07f);
+            if(rotor){
+                bool r=page is PortalPageRwr;
+                bool vl=index==Fleet.Tarantula;
+                bool uh=index==Fleet.Ibis;
+                cy=r?(vl?(h+24)/2:uh?183:162):vl?(h-4)/2:146;
+                radius=r?(vl?(h-40)/2:uh?147:126):vl?(h-76)/2:109;
+                outer=radius+5;
+                dividers=r?(vl?new[]{-.465f,0,.465f}:new[]{-.63f,.63f}):new[]{-.33f,.33f};
+                for(int i=0;i<dividers.Length;i++)dividers[i]=(cy+outer*dividers[i])/h;
+                if(uh)shafts=host.Aircraft.GetComponentsInChildren<RotorShaft>(true);
+                if(vl)wing=host.Aircraft.GetComponent<IWingAngleGauge>();
+            }
             column = Mathf.Min(64, cx - outer - 12);
             xL = 9;
             xR = w-column-xL;
             if (page is PortalPageTsd && ContactField != null)
                 contacts = ContactField.GetValue(page) as List<PortalContact>;
-            var size = new Vector2(w,h);
+            var size = new Vector2(page.Width,page.Height);
             ui = Panel.Create(page.Root, host.Font, page.Id.ToString(), Vector2.zero, size, w, h);
-            Fit("Scope",cx,cy,radius/native);
-            Fit("ScopeClip",cx,cy,radius/native);
-            Fit("View",cx,cy,radius/native);
-            Fit("RangeChip",w-29,compact?39:41,1);
-            Fit("CompassRing",w-29,compact?64:66,1);
-            Fit("Compass",w-29,compact?64:66,1);
-            if(compact)Fit("TgtInfo",w-55,h*.905f,1);
+            Fit("Scope",cx,cy,radius*units/native);
+            Fit("ScopeClip",cx,cy,radius*units/native);
+            Fit("View",cx,cy,radius*units/native);
+            Fit("RangeChip",w-29,rotor?cy-outer*.66f:compact?39:41,units);
+            Fit("CompassRing",rotor?w-69:w-29,rotor?cy-outer*.66f:compact?64:66,rotor?.83f*units:1);
+            Fit("Compass",rotor?w-69:w-29,rotor?cy-outer*.66f:compact?64:66,rotor?.83f*units:1);
+            if(rotor)Fit("TgtInfo",w-54,index==Fleet.Tarantula?h-17:298,index==Fleet.Tarantula?.62f*units:units);
+            else if(compact)Fit("TgtInfo",w-55,h*.905f,1);
             else Fit("TgtInfo",w-51,h-25,.94f);
             if(page is PortalPageTsd){
                 targetCard=page.Root.Find("TgtInfo");
                 ClipCoverage(native);
                 // Mirror the native title badge: 46 by 15, inset 5, center y=12.
-                Fit("Btn_-",w-40.5f,12,15f/16f,21f/20f);
-                Fit("Btn_+",w-15.5f,12,15f/16f,21f/20f);
+                Fit("Btn_-",w-40.5f,12/units,15f/16f,21f/20f);
+                Fit("Btn_+",w-15.5f,12/units,15f/16f,21f/20f);
             }
             if (page is PortalPageRwr)
             {
@@ -194,6 +210,12 @@ namespace CnoExtensions
                 {
                     foreach (Transform child in scope)
                     {
+                        if(rotor && child.name=="Threat"){
+                            Transform symbol=child;
+                            Vector3 original=symbol.localScale;
+                            restore.Add(delegate{if(symbol)symbol.localScale=original;});
+                            symbol.localScale=original*1.16f;
+                        }
                         RectTransform tick = child as RectTransform;
                         if (!tick || tick.name != "Tick" || !tick.gameObject.activeSelf ||
                             Mathf.Abs(tick.anchoredPosition.y)>1 || Mathf.Abs(tick.anchoredPosition.x)<native-12) continue;
@@ -234,7 +256,7 @@ namespace CnoExtensions
                     ui.Line(x,y+half,x-side*3,y-half,Panel.Green,1.45f);
                 }
             }
-            float sweep=compact?75:76;
+            float sweep=rotor?(Page is PortalPageRwr && model!=Fleet.Tarantula?79:74):compact?75:76;
             float mid=side<0?180:0;
             ui.Arc(cx,cy,outer,mid-sweep,mid+sweep,Panel.Curve,1);
         }
@@ -297,7 +319,8 @@ namespace CnoExtensions
         {
             bool rwr = Page is PortalPageRwr;
             ui.Begin();
-            if (frames)
+            if(rotor)RotorLayout(ac,flight,frames,rwr);
+            else if (frames)
             {
                 if(compact)
                 {
@@ -311,7 +334,7 @@ namespace CnoExtensions
                 }
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
-            if (rwr) Receiver(ac); else Tactical(ac,flight);
+            if (rwr) Receiver(ac); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert)Banner(flight.Flash);
             ui.End();
         }
@@ -443,6 +466,10 @@ namespace CnoExtensions
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
             ui.Center(w*.28f,12,60,10,"TRK  "+tracks,tracks>0?G.Amber:Panel.Dim);
             ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
+            if(rotor){
+                RotorReceiver(ac,main,kind,ink,air,sam,other,missile);
+                return;
+            }
             if(compact)
             {
                 Vector3 forward=ac.transform.forward;
@@ -485,7 +512,7 @@ namespace CnoExtensions
             ui.Text(xL+column*.65f,y,25,11,n.ToString(),n>0?ink:Panel.Dim);
         }
 
-        void Countermeasures(Aircraft ac)
+        internal static int ReadCM(Aircraft ac,int[] cm)
         {
             var manager=ac.countermeasureManager;
             var stations=manager==null?null:ChaffDispenserSetup.Stations(manager);
@@ -508,6 +535,12 @@ namespace CnoExtensions
                     }
                     else cm[type]=Mathf.Max(0,cm[type])+ChaffDispenserSetup.StationAmmo(station);
                 }
+            return active;
+        }
+
+        void Countermeasures(Aircraft ac)
+        {
+            int active=ReadCM(ac,cm);
             if(compact){
                 ui.Center(w-30,42,50,10,"DEC "+(cm[3]<0?"--":cm[3]==0?"OUT":"RDY"),cm[3]==0?G.Amber:Panel.Green);
                 Side(true,1,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);

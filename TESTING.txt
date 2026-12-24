@@ -1,4 +1,4 @@
-CNO Extensions 0.2.12 | Nuclear Option | Windows fleet test
+CNO Extensions 0.3.0 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,19 +26,32 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.2.12]
-       Fleet test build 0.2.12 ready
+       Loading [CNO Extensions 0.3.0]
+       Fleet test build 0.3.0 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
 Controls (defaults)
   Left Ctrl + F10   Toggle the extension for this session
+  Left Ctrl + \     VL-49: toggle stores on mirrored outer TSDs (OuterStores)
+  /                 Cycle the VL-49 center page
   ; and '           Cycle the pilot's left and right pages, where present
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
-  - Check page swaps and both seats where available. VL-49, UFO,
-    helicopters and modded aircraft are excluded.
+  - Check page swaps and both seats where available. UFO and modded
+    aircraft are excluded.
+  - UH-90: compare both turbines, shafts and fans. Check the two stores
+    panels, door guns, cargo and native status buttons. Compare heat,
+    fuel and collective. Hover: the cyan dot shows ground velocity with
+    nose up, 2.5 kt per ring. Amber means beyond 5 kt. The display changes
+    to cruise above 12 kt ground speed and returns to hover below 9 kt.
+  - SAH-46: verify turbines, tail duct, turret, stub pylons, bay and tip
+    selections. Check the drift dot, target card and RWR readability.
+  - VL-49: center RADAR defaults to RWR locally. Verify page cycling,
+    live wing tilt, four turbine/prop strips and mirrored outer stores.
+    Cycling away from TSD dismisses stores. Verify the missile warning
+    with stores open. Toggle off to check restoration.
   - CI-22 and KR-67: select and clear a target. Both TSD rows and the
     fuel bar should fill the width whenever the target card disappears.
     Check BASE KM, ETE, END, ground speed, vertical speed and throttle.
@@ -86,7 +99,7 @@ Test checklist
     that controls, warnings, native pages and normal graphics return.
   - BASE is the nearest friendly airbase. ETE requires closing speed.
     END needs a fuel-burn sample. "--" means unavailable. Hardpoint
-    positions are schematic. Only the eleven aircraft above are targeted.
+    positions are schematic. Only the fourteen aircraft above are targeted.
 
 Troubleshooting / reporting
   Set CockpitFont = false in the extension config to keep the original

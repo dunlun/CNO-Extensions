@@ -1,10 +1,12 @@
 # CNO Extensions
 
-**0.2.12 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.3.0 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
 Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 
 The DLL embeds `Runtime/Rear.png`. Export the 2560×2400 canvas in `fleet/atlas.html` at device scale 1. The ten views fill two columns of five in `Runtime/Fleet.cs` order; AB-4 uses the native bay diagram and a separate weapon strip.
+
+The UH-90, SAH-46 and VL-49 use `Runtime/Rotor.png`, the transparent 1200×900 canvas from `fleet/rotor-atlas.html`. Preview the layouts in `fleet/rotor.html`. The VL-49 starts with center RWR when the configured center page is RADAR. `Left Ctrl + \` toggles its mirrored outer TSDs between map and stores. `OuterStores` is configurable.
 
 ## Historical FS-12 development notes (0.1.x)
 

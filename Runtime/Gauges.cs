@@ -24,14 +24,15 @@ namespace CnoExtensions
             if(model==0)apps.AddRange(canvas.GetComponentsInChildren<PropGauge>(true));
             if(model==7)apps.AddRange(canvas.GetComponentsInChildren<NozzleGauge>(true));
             if(model>=6)apps.AddRange(canvas.GetComponentsInChildren<EngineTelemetry>(true));
-            if(model>=8)apps.AddRange(canvas.GetComponentsInChildren<StatusGauges>(true));
+            if(model>=8 && model<=Fleet.Ibis)apps.AddRange(canvas.GetComponentsInChildren<StatusGauges>(true));
             foreach(var app in apps){
                 try{
                     var root=app.transform as RectTransform;
                     if(!root || root==canvas.transform)continue;
                     var b=RectTransformUtility.CalculateRelativeRectTransformBounds(canvas.transform,root);
                     var area=((RectTransform)canvas.transform).rect;
-                    if(b.size.x*b.size.y>area.width*area.height*.18f || root.rect.width<1 || root.rect.height<1){
+                    if(!(model>=Fleet.Ibis && app is EngineTelemetry) &&
+                       (b.size.x*b.size.y>area.width*area.height*.18f || root.rect.width<1 || root.rect.height<1)){
                         log.LogWarning("Skipping ambiguous "+app.name+" bounds "+b.size);continue;
                     }
                     var face=new Face(host,app,root,model);
@@ -61,9 +62,11 @@ namespace CnoExtensions
             readonly float w,h;
             readonly object gauge;
             readonly TMP_Text status,reading,rpm,aoa,power,mass,twr;
+            readonly PropGauge propGauge;
+            readonly TMP_Text propRpm;
             readonly string engineName;
             readonly float max;
-            readonly bool kw;
+            readonly bool preferThrust;
             readonly Image circle;
             readonly CanvasGroup native;
             readonly bool addedGroup;
@@ -82,6 +85,7 @@ namespace CnoExtensions
                     w=236;h=150;
                 }else if(app is StatusGauges){
                     w=index==10?176:index==9?131:144;h=288;
+                    if(index==Fleet.Ibis){w=300;h=216;}
                     gauge=Get(app,"irLevelGauge");
                     mass=Label(app,"massValue");twr=Label(app,"twrValue");
                     reading=Label(gauge,"reading");circle=Get(gauge,"circle") as Image;
@@ -91,11 +95,19 @@ namespace CnoExtensions
                     if(index==8){w=100;h=364;}
                     if(index==9){w=266;h=154;}
                     if(index==10){w=100;h=246;}
+                    if(index>=Fleet.Ibis){w=240;h=126;}
+                    if(index==Fleet.Tarantula){
+                        w=360;h=169;
+                        propGauge=root.GetComponentInChildren<PropGauge>(true);
+                        propRpm=Label(propGauge,"rpmText");
+                        aoa=Label(propGauge,"aoaText");power=Label(propGauge,"powerText");
+                        if(!propRpm||!aoa||!power)throw new Exception("Prop telemetry unavailable");
+                    }
                     status=Label(app,"statusDisplay");
                     engineName=(string)Get(app,"engineName")??app.name;
                     gauge=Get(app,"thrustGauge");
                     reading=Label(gauge,"reading");rpm=Label(Get(app,"rpmGauge"),"reading");
-                    kw=(bool)Get(app,"displayPower") && !(bool)Get(app,"preferDisplayThrust");
+                    preferThrust=(bool)Get(app,"preferDisplayThrust");
                     if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
                 }
                 if(gauge!=null)max=(float)Get(gauge,"maxValue");
@@ -107,6 +119,28 @@ namespace CnoExtensions
                     p=Panel.Create(canvas,host.Font,"Gauge_Nozzle",
                         Vector2.Scale(new Vector2(361.6f-512,73.45f-256),unit),
                         Vector2.Scale(new Vector2(146,104),unit),w,h);
+                }else if(index>=Fleet.Ibis && app is EngineTelemetry){
+                    // Fixed UV tiles: UH rows start with zero-size layout children.
+                    // Isolate each replacement from the native vertical layout.
+                    var canvas=(RectTransform)Fleet.CanvasOf(host).transform;
+                    var unit=new Vector2(canvas.rect.width/1024,canvas.rect.height/512);
+                    Vector2 center,tile;
+                    if(index==Fleet.Tarantula){
+                        int slot=Array.IndexOf(new[]{"TelemetryTurbine_FL","TelemetryTurbine_FR","TelemetryTurbine_RL","TelemetryTurbine_RR"},root.name);
+                        if(slot<0)throw new Exception(root.name);
+                        center=new Vector2(129.5f+255.4f*slot,72);tile=new Vector2(250,126);
+                    }else{
+                        bool uh=index==Fleet.Ibis;
+                        int slot=Array.IndexOf(uh?new[]{"TelemetryTurbineL","TelemetryShaftL","TelemetryFanL",
+                            "TelemetryTurbineR","TelemetryShaftU","TelemetryFanR"}:
+                            new[]{"TelemetryTurbineL","TelemetryTurbineR","TelemetryTailDuct"},root.name);
+                        if(slot<0)throw new Exception(root.name);
+                        float pitch=uh?97:94;
+                        center=new Vector2(uh?(slot<3?695.5f:912):894.5f,(uh?360:366.5f)+(1-slot%3)*pitch);
+                        tile=new Vector2(uh?214:218,pitch);
+                    }
+                    p=Panel.Create(canvas,host.Font,"Gauge_"+root.name,
+                        Vector2.Scale(center-new Vector2(512,256),unit),Vector2.Scale(tile,unit),w,h);
                 }else if((index==10 || index==8) && app is EngineTelemetry){
                     // The AB-4 packs ENG1/2 above ENG3/4 in its texture. A child
                     // of engN becomes another entry in the native layout group.
@@ -186,6 +220,18 @@ namespace CnoExtensions
                     float range=Mathf.Abs((float)Get(app,"inputRange"));
                     float cmd=Mathf.Clamp01(1-ac.GetInputs().customAxis1)*range;
                     Nozzle(nozzle.GetNozzleAngle(),cmd,range);
+                }else if(app is StatusGauges && model==Fleet.Ibis){
+                    Dial(150,84,59,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
+                    for(int i=0;i<2;i++){
+                        float x=i==0?46:254,v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
+                        Color ink=i==0&&v<.15f?G.Amber:Panel.Green;
+                        p.Center(x,18,80,16,i==0?"FUEL":"COLL",Panel.Dim);
+                        for(int j=0;j<20;j++)p.Fill(x-19,127-j*4.9f,38,3.8f,j<Mathf.RoundToInt(v*20)?ink:Panel.Edge);
+                        p.Center(x,149,80,19,(v*100).ToString("0")+"%",ink);
+                    }
+                    Band(168);
+                    p.Text(9,191,120,15,"MASS "+mass.text,Panel.Green);
+                    p.Text(130,191,161,14,"TWR "+twr.text,Panel.Green,TextAlignmentOptions.Right);
                 }else if(app is StatusGauges){
                     for(int i=0;i<2;i++){
                         float x=w*(i==0?.255f:.745f),v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
@@ -204,12 +250,40 @@ namespace CnoExtensions
                 var motor=Get(app,"engineInterface") as IEngine;
                 if(!(motor as UnityEngine.Object))return false;
                 float ratio=motor.GetRPMRatio();
+                bool kw=motor is IPowerSource && !(preferThrust && motor is IThrustSource);
                 float level=kw && motor is IPowerSource?((IPowerSource)motor).GetPower()*.001f:
                     motor is IThrustSource?((IThrustSource)motor).GetThrust():0;
                 level=max>0?level/max:0;
                 string unit=kw?"kW":"kN";
                 int state=Convert.ToInt32(Get(app,"engineState"));
                 Color ink=state==2?G.Missile:state==1?G.Amber:Panel.Green;
+                if(model>=Fleet.Ibis){
+                    string label=app.name.Replace("Telemetry","").Replace("Turbine_","").ToUpperInvariant();
+                    switch(label){
+                        case "TURBINEL":label="L TURBINE";break;
+                        case "TURBINER":label="R TURBINE";break;
+                        case "SHAFTL":label="LOWER SHAFT";break;
+                        case "SHAFTU":label="UPPER SHAFT";break;
+                        case "FANL":label="L FAN";break;
+                        case "FANR":label="R FAN";break;
+                        case "TAILDUCT":label="TAIL DUCT";break;
+                        default:label+=" TURBINE";break;
+                    }
+                    p.Text(9,13,134,14,label,Panel.Green);
+                    p.Text(w-101,13,92,12,status.text,ink,TextAlignmentOptions.Right);
+                    Band(26);
+                    Dial(60,77,45,"RPM",rpm.text,ratio/1.1f,ink);
+                    Dial(180,77,45,unit,reading.text,level,ink);
+                    if(model==Fleet.Tarantula){
+                        var prop=Get(propGauge,"source") as ConstantSpeedProp;
+                        if(!prop)return false;
+                        Dial(300,77,45,"PROP",propRpm.text,prop.GetRPMRatio(),propRpm.color);
+                        p.Line(8,123,w-8,123,Panel.Edge);
+                        p.Center(90,145,170,16,"AOA "+aoa.text,Panel.Dim);
+                        p.Center(265,145,175,16,"PWR "+power.text,Panel.Dim);
+                    }
+                    return true;
+                }
                 string title=engineName.ToUpperInvariant().Replace("ENGINE","ENG");
                 float top=w==100?53:model==6?65:model==7?46:34;
                 bool stacked=w==100||model==6;

@@ -6,11 +6,11 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.12.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.12")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.0")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -21,6 +21,10 @@ namespace CnoExtensions
         Aircraft aircraft;
         TacScreenPortalMFD portal;
         Stores stores;
+        RotorStores rotorStores;
+        CenterPage center;
+        ConfigEntry<KeyboardShortcut> storesKey;
+        bool showWeapons;
         Gauges gauges;
         Copilot crew;
         bool crewTried;
@@ -45,7 +49,8 @@ namespace CnoExtensions
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("Fleet test build 0.2.12 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
+            Logger.LogInfo("Fleet test build 0.3.0 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         void OnDisable() { ResetViews(); lettering.Release(); Fleet.Release(); }
@@ -53,6 +58,8 @@ namespace CnoExtensions
         void ResetViews()
         {
             lettering.Restore();
+            if(rotorStores!=null)rotorStores.Dispose();
+            rotorStores=null;showWeapons=false;
             if(crew!=null)crew.Dispose();
             crew=null;crewTried=false;
             if(gauges!=null)gauges.Dispose();
@@ -64,6 +71,8 @@ namespace CnoExtensions
             }
             if (stores != null) stores.Dispose();
             stores = null;
+            if(center!=null)center.Dispose();
+            center=null;
             aircraft = null;
             portal = null;
             retryStores = 0;
@@ -79,6 +88,9 @@ namespace CnoExtensions
                     paused = !paused;
                     Logger.LogInfo(paused ? "Original displays restored." : "Overlays enabled.");
                     nextUpdate = 0;
+                }
+                if(portal && model==Fleet.Tarantula && storesSetting.Value && storesKey.Value.IsDown()){
+                    showWeapons=!showWeapons;nextUpdate=0;
                 }
                 float now = Time.unscaledTime;
                 if (now < nextUpdate) return;
@@ -104,6 +116,7 @@ namespace CnoExtensions
                     flight.Reset();
                 }
                 if (skipped || !portal.Font) return;
+                if(model==Fleet.Tarantula && center==null)center=new CenterPage(portal,Logger);
                 // Release moved pages before reattaching so swapping slots does
                 // not capture an already transformed scope as the original.
                 for(int i=0;i<Slots.Length;i++)
@@ -126,7 +139,7 @@ namespace CnoExtensions
                     if(gauges==null)gauges=new Gauges(portal,model,Logger);
                     gauges.Refresh();
                 }else if(gauges!=null){gauges.Dispose();gauges=null;}
-                if(model>=8 && crewSetting.Value){
+                if(model>=8 && model<=10 && crewSetting.Value){
                     try{
                         if(!crewTried){
                             crewTried=true;
@@ -159,6 +172,28 @@ namespace CnoExtensions
 
         void RefreshStores(float now)
         {
+            if(model>=Fleet.Ibis){
+                bool vl=model==Fleet.Tarantula;
+                if(!storesSetting.Value || (vl && (!showWeapons || !(pages[0] is PortalPageTsd)))){
+                    showWeapons=false;
+                    if(rotorStores!=null)rotorStores.Dispose();
+                    rotorStores=null;
+                    return;
+                }
+                if(now<retryStores || !aircraft.weaponManager)return;
+                try{
+                    if(rotorStores==null){
+                        rotorStores=new RotorStores(portal,model,vl?pages[0]:null);
+                        Logger.LogInfo(Fleet.Names[model]+" stores attached.");
+                    }
+                    rotorStores.Refresh(flight);
+                }catch(Exception ex){
+                    if(rotorStores!=null)rotorStores.Dispose();
+                    rotorStores=null;showWeapons=false;retryStores=now+5;
+                    Report("Rotor stores",ex);
+                }
+                return;
+            }
             if (!storesSetting.Value)
             {
                 if (stores != null) stores.Dispose();
@@ -191,7 +226,7 @@ namespace CnoExtensions
             {
                 if (view == null)
                 {
-                    view = new Instruments(portal, page);
+                    view = new Instruments(portal, page,model);
                     Logger.LogInfo("Attached " + page.Id + " " + page.Width + "x" + page.Height);
                 }
                 view.Refresh(aircraft, flight, framesSetting.Value);
