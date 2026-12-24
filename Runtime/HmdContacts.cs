@@ -50,6 +50,8 @@ namespace CnoExtensions
         Canvas canvas;
         CanvasGroup pulse;
         Panel steady,flash;
+        TMP_FontAsset currentFont;
+        readonly HmdMask mask=new HmdMask();
         bool flashing,bright;
         float start;
 
@@ -140,11 +142,12 @@ namespace CnoExtensions
         static int Priority(Zone z){return z==Zone.Outside?0:z==Zone.Unknown?1:(int)z;}
 
         void Create(TMP_FontAsset font){
+            currentFont=font;
             canvas=new GameObject("CNO HMD contacts",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
             canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=10;
-            steady=Panel.Create(canvas.transform,font,"Bearings",Vector2.zero,Vector2.one*640,640,640);
-            flash=Panel.Create(canvas.transform,font,"Launch",Vector2.zero,Vector2.one*640,640,640);
+            steady=Panel.Create(canvas.transform,font,"Bearings",Vector2.zero,Vector2.one*900,900,900);
+            flash=Panel.Create(canvas.transform,font,"Launch",Vector2.zero,Vector2.one*900,900,900);
             pulse=flash.gameObject.AddComponent<CanvasGroup>();
             pulse.blocksRaycasts=false;
         }
@@ -156,7 +159,8 @@ namespace CnoExtensions
             Hide();
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
             canvas=null;steady=flash=null;pulse=null;
-            profiles.Clear();weapons.Clear();
+            currentFont=null;
+            profiles.Clear();weapons.Clear();mask.Clear();
         }
         public static bool Visible(Aircraft ac){
             var root=PhysicalHUDRoot.i;
@@ -175,8 +179,10 @@ namespace CnoExtensions
         public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font){
             int count=source.Count==0?0:Resolve(ac,source);
             if(count==0){Hide();return;}
+            if(canvas && currentFont!=font)Release();
             if(!canvas)Create(font);
-            float scale=Mathf.Min(Screen.width/880f,Screen.height/1440f);
+            float scale=Mathf.Min(Screen.width/900f,Screen.height/1440f);
+            mask.Sample(scale);
             Vector3 size=new Vector3(scale,scale,1);
             if(steady.transform.localScale!=size)steady.transform.localScale=flash.transform.localScale=size;
             steady.Begin();flash.Begin();
@@ -186,7 +192,7 @@ namespace CnoExtensions
                 var cue=cues[i];
                 float a=cue.Angle*Mathf.Deg2Rad;
                 var d=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
-                float radius=d.y<-.94f?232:254;
+                const float radius=385;
                 Vector2 pos=d*radius;
                 bool crowded=false;
                 for(int j=0;j<drawn;j++)
@@ -197,24 +203,26 @@ namespace CnoExtensions
                 Color ink=z==Zone.Unknown?Unknown:z==Zone.Outside?Green:z==Zone.Inside?Amber:Red;
                 float end=radius-42;
                 if(z==Zone.Inside){
-                    for(int k=0;k<6;k++)Ray(d,end-k*16,10,ink,2.4f);
+                    for(int k=0;k<5;k++)Ray(d,end-k*17,10,ink,2.5f);
                 }else if(z==Zone.Unknown){
                     // A neutral dot instead of a line: no range conclusion.
                     Ray(d,end,5,ink,5);
-                }else Ray(d,end,z==Zone.Outside?44:138,ink,z==Zone.Outside?2.4f:3);
-                float x=320+pos.x,y=320+pos.y;
+                }else Ray(d,end,z==Zone.Outside?40:120,ink,z==Zone.Outside?2.5f:3);
                 Panel p=z==Zone.Launch?flash:steady;
                 launch|=z==Zone.Launch;
-                if(z==Zone.Inside || z==Zone.Lock || z==Zone.Launch){
-                    float half=7+cue.Code.Length*7;
-                    for(int s=-1;s<=1;s+=2){
-                        float edge=x+s*half;
-                        p.Line(edge,y-16,edge,y+16,ink,2.5f);
-                        p.Line(edge,y-16,edge-s*7,y-16,ink,2.5f);
-                        p.Line(edge,y+16,edge-s*7,y+16,ink,2.5f);
-                    }
+                // A12: rotate only the hooks. Keep the ID upright at every bearing.
+                float baseR=radius+(cue.Code.Length>=3?30:22);
+                for(int s=-1;s<=1;s+=2){
+                    float side=s*22*.7f;
+                    float x=d.x*baseR-d.y*side,y=d.y*baseR+d.x*side;
+                    float tx=x+d.x*5.6f,ty=y+d.y*5.6f;
+                    float bx=x-d.x*1.4f,by=y-d.y*1.4f;
+                    mask.Line(p,tx,ty,bx,by,ink,2.5f);
+                    mask.Line(p,bx,by,d.x*(baseR+7.7f),d.y*(baseR+7.7f),ink,2.5f);
+                    if(z==Zone.Lock || z==Zone.Launch)
+                        mask.Line(p,tx,ty,d.x*(baseR+14.7f),d.y*(baseR+14.7f),ink,2.5f);
                 }
-                p.Center(x,y,78,23,cue.Code,ink);
+                p.Center(450+pos.x,450+pos.y,78,26,cue.Code,mask.Label(pos.x,pos.y,cue.Code.Length*8,ink));
             }
             steady.End();flash.End();
             if(launch && !flashing){start=Time.unscaledTime;bright=true;pulse.alpha=1;}
@@ -222,7 +230,7 @@ namespace CnoExtensions
             if(!canvas.enabled)canvas.enabled=true;
         }
         void Ray(Vector2 d,float end,float length,Color ink,float width){
-            steady.Line(320+d.x*end,320+d.y*end,320+d.x*(end-length),320+d.y*(end-length),ink,width);
+            mask.Line(steady,d.x*end,d.y*end,d.x*(end-length),d.y*(end-length),ink,width);
         }
     }
 }

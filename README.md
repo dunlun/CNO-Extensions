@@ -1,8 +1,10 @@
 # CNO Extensions
 
-**0.4.0 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.4.1 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 
-The [HMD contact preview](fleet/hmd-contacts.html) illustrates the physical cockpit overlay. `HmdContacts = false` disables it independently. Up means aircraft forward, including when looking sideways. The overlay displays up to eight separated bearings from the local receiver. It prioritizes guidance and hard locks; closely spaced returns can share a direction, in which case only the higher priority contact is shown. Check the RWR for the full picture.
+The [A12 preview](fleet/hmd-redesign.html) shows the selected 30% smaller hooks at radius 385 on a 1440-high reference display. The game projects active physical HUD renderer bounds into screen space at the display refresh rate. Overlapping line sections and intersecting ID labels retain 40% opacity. Labels fade as a unit. The preview uses fixed FS-12 regions.
+
+`HmdContacts = false` disables the overlay independently. Up means aircraft forward, including when looking sideways. The overlay displays up to eight separated bearings from the local receiver. It prioritizes guidance and hard locks; closely spaced returns can share a direction, in which case only the higher priority contact is shown. Check the RWR for the full picture.
 
 When CNO permits classification and the local faction has a located, high-identification track, aircraft use designation numbers such as `12` for FS-12. Otherwise a class label or `U` is shown. Range requires a recent precise track and a known type. The estimate uses the longest nominal anti-air weapon range available to that model in the game data. Actual loadout, weapon availability, altitude and launch conditions may differ. No enemy loadouts or exact enemy transforms are queried.
 

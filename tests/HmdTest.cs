@@ -1,4 +1,4 @@
-// Compile only with Runtime/HmdContacts.cs. These minimal substitutes exercise
+// Compile with Runtime/HmdContacts.cs and HmdMask.cs. These minimal substitutes exercise
 // the contact selection and drawing commands without loading the game.
 using System;
 using System.Collections.Generic;
@@ -8,8 +8,16 @@ using CnoEvil.Core;
 namespace UnityEngine {
  public class Object {public static implicit operator bool(Object o){return o!=null;}public static void Destroy(object x){}}
  public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}}
- public struct Vector3{float x;public Vector3(float a,float b,float c){x=a;} public float magnitude{get{return Math.Abs(x);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,0,0);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
- public struct Color{public static implicit operator Color(Color32 x){return new Color();}}
+ public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return Math.Abs(x);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,0,0);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
+ public struct Color{public float a;public static implicit operator Color(Color32 x){return new Color{a=1};}}
+ public class Renderer:Object{
+  public bool enabled=true,activeInHierarchy=true;
+  public Renderer gameObject{get{return this;}}
+  public Renderer localBounds{get{return this;}}
+  public Renderer localToWorldMatrix{get{return this;}}
+  public Vector3 MultiplyPoint3x4(Vector3 v){return v;}
+  public Vector3 min,max;
+ }
  public struct Color32{public Color32(int a,int b,int c,int d){}}
  public static class Mathf{public const float Deg2Rad=.01745329252f;public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
  public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
@@ -32,7 +40,11 @@ public class UnitDefinition:UnityEngine.Object{public GameObject unitPrefab=new 
 public enum CameraMode{cockpit}
 public class CameraStateManager:UnityEngine.Object{public static CameraStateManager i=new CameraStateManager();public static CameraMode cameraMode;public Unit followingUnit;}
 public class DynamicMap{public static bool mapMaximized;}
-namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Object{public static PhysicalHUDRoot i=new PhysicalHUDRoot();public bool isActiveAndEnabled=true;public Aircraft CurrentAircraft;public PhysicalHUDRoot HUDOverlayCamera{get{return this;}}}}
+namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Object{public static PhysicalHUDRoot i=new PhysicalHUDRoot();public bool isActiveAndEnabled=true;public Aircraft CurrentAircraft;public PhysicalHUDRoot HUDOverlayCamera{get{return this;}}
+ public List<Renderer> parts=new List<Renderer>();
+ public void GetComponentsInChildren<T>(bool include,List<T> results){results.Clear();results.AddRange((List<T>)(object)parts);}
+ public Vector3 WorldToViewportPoint(Vector3 v){return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
+}}
 namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool IsLocated(TriangulationTrack t){return t.located;}}}
 namespace CnoEvil.Components{public class RwrThreatEntry{public float SignalStrength01,RelativeBearing;public RwrThreatState State;public Unit EmitterUnit;}}
 namespace CnoEvil.Core{
@@ -46,9 +58,14 @@ namespace CnoExtensions{
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
  class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
- public void Begin(){lines=text=0;label=null;}public void End(){}
- public void Line(float a,float b,float c,float d,Color ink,float w=1){if(lines++==0)first=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));}
- public void Center(float x,float y,float w,float h,string s,Color c){if(x<38||x>602||y<20||y>620)throw new Exception("bounds");label=s;text++;}}
+ public float alpha,dimLength;
+ public void Begin(){lines=text=0;label=null;dimLength=0;}public void End(){}
+ public void Line(float a,float b,float c,float d,Color ink,float w=1){
+ float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
+ if(lines++==0)first=length;
+ if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
+ if(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900)throw new Exception("clipped hook");}
+ public void Center(float x,float y,float w,float h,string s,Color c){if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
  class Test{
  static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
  public static void Main(){
@@ -56,14 +73,23 @@ namespace CnoExtensions{
  var track=new TriangulationTrack();var def=new UnitDefinition();var t=new RwrThreatEntry{State=RwrThreatState.Search,EmitterUnit=new Aircraft{definition=def,track=track}};
  b.Add(t,"AIR");Action draw=()=>h.Sample(own,b,null);
  track.LastKnownGlobalPosition=new Vector3(7000,0,0);draw();
- Check(Panel.steady.label=="12"&&Panel.steady.first==44,"far");
+ Check(Panel.steady.label=="12"&&Panel.steady.first==40&&Panel.steady.lines==5,"far");
  track.LastKnownGlobalPosition=new Vector3(5000,0,0);draw();Check(Panel.steady.first==5,"threshold");
- track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==12&&Panel.steady.first==10,"inside");
+ track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==9&&Panel.steady.first==10,"inside");
  track.HasRecentPreciseContact=false;draw();Check(Panel.steady.first==5,"stale");
  track.tier=IdentTier.Mid;draw();Check(Panel.steady.label=="AIR","ident");
  b.Classify=false;draw();Check(Panel.steady.label=="U","unclassified");
- t.State=RwrThreatState.Track;draw();Check(Panel.steady.first==138&&Panel.flash.text==0,"lock");
+ t.State=RwrThreatState.Track;draw();Check(Panel.steady.first==120&&Panel.flash.text==0,"lock");
  t.State=RwrThreatState.MissileGuidance;draw();Check(Panel.steady.lines==1&&Panel.flash.label=="U","launch");
+ var parts=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i.parts;
+ parts.Add(new Renderer{min=new Vector3(-10,-310,1),max=new Vector3(10,-290,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-300,1),max=new Vector3(10,-280,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-390,1),max=new Vector3(10,-380,1)});
+ Time.unscaledTime=1;draw();
+ Check(Math.Abs(Panel.steady.dimLength-42)<.001 && Panel.flash.alpha==.4f && Panel.flash.lines==6,"overlap");
+ foreach(var part in parts)part.enabled=false;
+ draw();Check(Panel.steady.dimLength==0&&Panel.flash.alpha==1,"restore");
+ parts.Clear();Time.unscaledTime=2;
  t.EmitterUnit.friend=true;var canvas=(Canvas)typeof(HmdContacts).GetField("canvas",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(h);draw();Check(!canvas.enabled,"friend");
  t.EmitterUnit.friend=false;track.tier=IdentTier.High;b.Classify=true;
  for(int i=-360;i<=360;i++){t.RelativeBearing=i;draw();Check(Panel.flash.text==1,"rotation");}

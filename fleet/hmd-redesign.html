@@ -21,13 +21,13 @@ output{display:inline-block;min-width:40px;color:#93faca}
 @media(max-width:700px){main{grid-template-columns:1fr}body{padding:12px}}
 </style>
 <header><h1>FS-12 / Chevron studies</h1>Simulated bearings · Nose up
-<select id="set" aria-label="Design group"><option value="6">A7–A12 · New</option><option value="0">A1–A6 · Original</option><option value="all">All 12</option></select>
+<select id="set" aria-label="Design group"><option value="hooks">A12 · Size comparison</option><option value="6">A7–A12</option><option value="0">A1–A6</option><option value="all">All 12</option></select>
 <button id="back">Compare</button></header>
 <nav><select id="scene" aria-label="Scenario"><option>Mixed threats</option><option>Busy airspace</option><option>Single emitter</option><option>Overlap test</option></select>
 <select id="state" aria-label="FS-12 threat state"><option>12 · Outside</option><option>12 · Inside</option><option>12 · Lock</option><option selected>12 · Guidance</option><option>12 · Unknown range</option></select>
 <label>Bearing <input id="turn" type="range" min="-180" max="180" value="0"> <output id="angle"></output></label>
-<label>Radius <input id="radius" type="range" min="245" max="385" step="5" value="300"> <output id="distance"></output></label>
-<label>Overlap fade <input id="fade" type="range" min="0" max="85" step="5" value="40"> <output id="amount"></output></label>
+<label>Radius <input id="radius" type="range" min="245" max="385" step="5" value="385"> <output id="distance"></output></label>
+<label>Overlap fade <input id="fade" type="range" min="0" max="85" step="5" value="60"> <output id="amount"></output></label>
 <label><input id="pause" type="checkbox"> Pause flashing</label>
 <label><input id="wide" type="checkbox"> Full cockpit</label>
 <button id="reset">Reset</button></nav>
@@ -49,7 +49,7 @@ function mask(v){
  <g class="fade" opacity="${$('fade').value/100}" fill="black" filter="url(#soft${v})">${boxes}</g></mask></defs>`
 }
 let focusIndex=-1
-function cue(v,[angle,id,s]){
+function cue(v,[angle,id,s],scale){
  const a=angle+Number($('turn').value),r=Number($('radius').value),ink=['#97ffaf','#ffca60','#ff695e','#ff695e','#dae8ed'][s]
  const critical=s===2||s===3, length=[40,78,120,120,0][s]
  const path=d=>`<path d="${d}"/>`
@@ -74,7 +74,7 @@ function cue(v,[angle,id,s]){
    ['M-22 -8V2L0 -11L22 2V-8','M-22 -8L0 -21L22 -8']
  ][v]
  const accent=v===10?'<circle cy="-13" r="3.5" stroke="none" fill="currentColor"/>':''
- const symbol=label+`<g transform="translate(0 ${v===5?b:-b})">${path(shapes[0])}${accent}${critical?path(shapes[1]):''}</g>`
+ const symbol=label+`<g transform="translate(0 ${v===5?b:-b}) scale(${scale})" stroke-width="${2.5/scale}">${path(shapes[0])}${accent}${critical?path(shapes[1]):''}</g>`
  return `<g class="mark" transform="rotate(${a}) translate(0 -${r})" color="${ink}" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">${ray}<g class="${s===3?'launch':''}">${symbol}</g></g>`
 }
 function render(){
@@ -88,17 +88,19 @@ function render(){
  if(mode===3)contacts.splice(0,contacts.length,[0,'12',$('state').selectedIndex],[-90,'20',1],[90,'7',2],[-128,'SAM',0],[130,'NAV',2],[42,'25',1])
  grid.classList.toggle('single',focusIndex>=0)
  const group=$('set').value
- const visible=v=>focusIndex>=0?focusIndex===v:group==='all'||(v>=Number(group)&&v<Number(group)+6)
- grid.innerHTML=names.map((name,v)=>!visible(v)?'':`
- <button onclick="show(${v})"><strong><em>A${v+1}</em>${name}</strong>
+ const comparing=group==='hooks'
+ grid.style.gridTemplateColumns=comparing&&focusIndex<0?'repeat(auto-fit,minmax(min(100%,400px),1fr))':''
+ const visible=v=>focusIndex>=0?focusIndex===v:comparing?v>=11:v<12&&(group==='all'||(v>=Number(group)&&v<Number(group)+6))
+ grid.innerHTML=names.concat('Original size').map((name,v)=>!visible(v)?'':`
+ <button onclick="show(${v})"><strong><em>A${Math.min(v+1,12)}</em>${v===11?'Wingtip hooks · 30% smaller':name}</strong>
  <svg viewBox="${$('wide').checked?'0 0 2560 1440':'800 260 960 920'}">
  <image href="photos/HMD-warning.jpg" width="2560" height="1440"/>
- ${mask(v)}<g transform="translate(1280 720)" mask="url(#clear${v})">${contacts.map(c=>cue(v,c)).join('')}</g></svg></button>`).join('')
+ ${mask(v)}<g transform="translate(1280 720)" mask="url(#clear${v})">${contacts.map(c=>cue(Math.min(v,11),c,v===11 ? .70 : 1)).join('')}</g></svg></button>`).join('')
 }
 function show(v){focusIndex=focusIndex===v?-1:v;render()}
 function reset(){
  $('scene').selectedIndex=0;$('state').selectedIndex=3;$('turn').value=0;$('wide').checked=false
- $('radius').value=300;$('fade').value=40
+ $('radius').value=385;$('fade').value=60
  $('pause').checked=matchMedia('(prefers-reduced-motion: reduce)').matches
  $('pause').oninput();show(-1)
 }
