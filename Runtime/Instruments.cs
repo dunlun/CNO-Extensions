@@ -256,11 +256,10 @@ namespace CnoExtensions
             ui.Text(x,y+16,column,13,value,color,align);
         }
 
-        void Gauge(float x, float y, float amount, Color color, bool extend=false)
+        void Gauge(float x, float y, float amount, Color color, float width=0)
         {
-            // The top edge of the fuel bar is closest to the scope. Include
-            // nine gaps so the final segment ends at the same inset as the rules.
-            float step=extend?(cx-InnerEdge(y)-x)/9.68f:(column-4)/10;
+            // Ten segments and nine gaps span the available width.
+            float step=width>0?width/9.68f:(column-4)/10;
             for (int i=0;i<10;i++)
                 ui.Fill(x+i*step,y,step*.68f,5,i<Mathf.RoundToInt(amount*10)?color:Panel.Edge);
         }
@@ -341,12 +340,17 @@ namespace CnoExtensions
                 ui.Center(w*.14f,42,82,12,"HDG "+hdg,Panel.Green);
                 ui.Center(w*.4f,42,82,12,"KT "+F(indicated,"0"),Panel.Green);
                 ui.Center(w*.67f,42,86,12,"FT "+F(alt*3.28084f,"0"),Panel.Green);
-                ui.Center(w*.113f,h*.862f,70,12,mach,Panel.Dim);
-                ui.Center(w*.34f,h*.862f,82,12,"FUEL "+F(100*f.Fuel,"0")+"%",fuel);
-                ui.Center(w*.57f,h*.862f,78,11,sensor+" "+state,Panel.Green);
+                // Align the target row with RWR contacts. Leave the rightmost
+                // 108 units clear for CNO's native target card, even when hidden.
+                float span=w-114;
+                ui.Center(6+span*.25f,h*.862f,span*.48f,11,"TGT FT "+targetAlt,Panel.Green);
+                ui.Center(6+span*.75f,h*.862f,span*.48f,11,"VC KT "+vc,Panel.Green);
                 ui.Line(6,h*.90f,w-108,h*.90f,Panel.Edge);
-                ui.Center(w*.16f,h*.946f,95,11,"TGT FT "+targetAlt,Panel.Green);
-                ui.Center(w*.50f,h*.946f,94,11,"VC KT "+vc,Panel.Green);
+                float y=h*.935f;
+                ui.Center(6+span/6,y,span/3,12,mach,Panel.Dim);
+                ui.Center(6+span/2,y,span/3,12,"FUEL "+F(100*f.Fuel,"0")+"%",fuel);
+                ui.Center(6+span*5/6,y,span/3,11,sensor+" "+state,Panel.Green);
+                Gauge(6,h-10,f.Fuel,fuel,span);
                 return;
             }
             Block(xL,TopRow,"HDG",hdg,Panel.Green);
@@ -354,7 +358,8 @@ namespace CnoExtensions
             ui.Text(xL,h*MiddleRow+32,column,10,mach,Panel.Dim);
             Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
             Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
-            Gauge(xL,BottomRow*h+26,f.Fuel,fuel,true);
+            float barY=BottomRow*h+26;
+            Gauge(xL,barY,f.Fuel,fuel,cx-InnerEdge(barY)-xL);
             ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
             ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);

@@ -6,11 +6,11 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.10.0")]
+[assembly: AssemblyVersion("0.2.11.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.10")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.11")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -20,7 +20,6 @@ namespace CnoExtensions
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
         TacScreenPortalMFD portal;
-        Instruments tsd, rwr;
         Stores stores;
         Gauges gauges;
         Copilot crew;
@@ -33,6 +32,8 @@ namespace CnoExtensions
             CnoEvilConfig.HMDPortalSlot.Left, CnoEvilConfig.HMDPortalSlot.Right,
             CnoEvilConfig.HMDPortalSlot.Center, CnoEvilConfig.HMDPortalSlot.Lower
         };
+        readonly Instruments[] views=new Instruments[Slots.Length];
+        readonly PortalPage[] pages=new PortalPage[Slots.Length];
 
         void Awake()
         {
@@ -44,7 +45,7 @@ namespace CnoExtensions
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("Fleet test build 0.2.10 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.2.11 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         void OnDisable() { ResetViews(); lettering.Release(); Fleet.Release(); }
@@ -56,10 +57,12 @@ namespace CnoExtensions
             crew=null;crewTried=false;
             if(gauges!=null)gauges.Dispose();
             gauges=null;
-            if (tsd != null) tsd.Dispose();
-            if (rwr != null) rwr.Dispose();
+            for(int i=0;i<views.Length;i++){
+                if(views[i]!=null)views[i].Dispose();
+                views[i]=null;
+                pages[i]=null;
+            }
             if (stores != null) stores.Dispose();
-            tsd = rwr = null;
             stores = null;
             aircraft = null;
             portal = null;
@@ -101,18 +104,24 @@ namespace CnoExtensions
                     flight.Reset();
                 }
                 if (skipped || !portal.Font) return;
-                PortalPage t = null, r = null;
-                foreach (var slot in Slots)
+                // Release moved pages before reattaching so swapping slots does
+                // not capture an already transformed scope as the original.
+                for(int i=0;i<Slots.Length;i++)
                 {
                     PortalPage page;
-                    if (!portal.TryGetSlotPage(slot, out page) || page == null || !page.Root ||
-                        !page.Root.gameObject.activeInHierarchy) continue;
-                    if (page is PortalPageTsd) t = page;
-                    if (page is PortalPageRwr) r = page;
+                    if(!portal.TryGetSlotPage(Slots[i],out page) ||
+                       !(page is PortalPageTsd || page is PortalPageRwr) || !page.Root ||
+                       !page.Root.gameObject.activeInHierarchy || Array.IndexOf(pages,page,0,i)>=0)
+                        page=null;
+                    pages[i]=page;
+                    if(views[i]!=null && (views[i].Page!=page || !views[i].Valid)){
+                        views[i].Dispose();
+                        views[i]=null;
+                    }
                 }
                 flight.Sample(ac);
-                UpdatePage(ref tsd, t);
-                UpdatePage(ref rwr, r);
+                for(int i=0;i<pages.Length;i++)
+                    if(pages[i]!=null)UpdatePage(ref views[i],pages[i]);
                 if(gaugesSetting.Value && (model==0||model>=6)){
                     if(gauges==null)gauges=new Gauges(portal,model,Logger);
                     gauges.Refresh();
@@ -180,12 +189,6 @@ namespace CnoExtensions
         {
             try
             {
-                if (view != null && (!view.Valid || view.Page != page))
-                {
-                    view.Dispose();
-                    view = null;
-                }
-                if (page == null) return;
                 if (view == null)
                 {
                     view = new Instruments(portal, page);

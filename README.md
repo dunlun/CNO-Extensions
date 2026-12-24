@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.2.10 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.2.11 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
 Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 

@@ -1,4 +1,4 @@
-CNO Extensions 0.2.10 | Nuclear Option | Windows fleet test
+CNO Extensions 0.2.11 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.2.10]
-       Fleet test build 0.2.10 ready
+       Loading [CNO Extensions 0.2.11]
+       Fleet test build 0.2.11 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -37,6 +37,10 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Check page swaps and both seats where available. VL-49, UFO,
+    helicopters and modded aircraft are excluded.
+  - CI-22 and KR-67: check the horizontal fuel bar below the readings
+    with a target selected. The bar should end before the target card.
   - Check range buttons against the RWR title, AIR against the TGT FT
     value, and the full fuel bar against the curved scope boundary.
   - Check heading digits, degrees, negative values, warning banners and
