@@ -77,13 +77,17 @@ namespace CnoExtensions{
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
  public bool cockpit;
+ public int ticks,rays;
+ public float rayStart,rayEnd;
  public float x,y,tx,ty;
  public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
  public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
  public float alpha,dimLength;
- public void Begin(float pixel=0){lines=text=0;label=null;dimLength=0;}public void End(){}
+ public void Begin(float pixel=0){ticks=rays=lines=text=0;label=null;dimLength=0;}public void End(){}
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
  if(cockpit){tx=(a+c)*.5f;ty=(b+d)*.5f;}
+ if(cockpit&&w==4)ticks++;
+ if(cockpit&&w==1.7f){rays++;if(rays==1)rayEnd=b==d?c:d;else rayStart=b==d?a:b;}
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
@@ -120,13 +124,25 @@ namespace CnoExtensions{
   track.located=true;track.tier=IdentTier.Mid;draw();Check(p.label=="A","class only");
   b.Classify=false;draw();Check(p.label=="U","unclassified");
   scope.Missile(0,1);draw();Check(p.label=="M"&&p.text==1,"missile priority");
+  b.Classify=true;track.tier=IdentTier.High;
+  Check(scope.Resolve(own,b)=="12","covered primary retains ID");
   b.Clear();
   for(int a=0;a<360;a++){
    scope.Clear();scope.Missile(a,0);draw();
    float u=Mathf.Sin(a*Mathf.Deg2Rad),v=-Mathf.Cos(a*Mathf.Deg2Rad);
    Check(p.text==1&&Math.Abs(p.x-200-34.32f*u)<.001&&Math.Abs(p.y-200-34.32f*v)<.001,"M bearing");
    Check(Math.Abs(p.tx-200-130*u)<.001&&Math.Abs(p.ty-200-130*v)<.001,"rim bearing");
+   scope.Missile((a+15)%360,0);draw();
+   Check(p.text==1&&p.ticks==2&&p.rays==1,"overlap retains distinct bearings");
+   scope.Missile((a+359)%360,0);draw();
+   Check(p.text==1&&p.ticks==2,"near-identical bearing merges");
   }
+  scope.Clear();scope.Missile(90,0);scope.Missile(90,1);draw();
+  Check(p.text==2&&p.ticks==1&&p.rays==3,"stacked missile line segments");
+  scope.Clear();scope.Missile(90,0);
+  b.Add(new RwrThreatEntry{State=RwrThreatState.Search,RelativeBearing=90},"SAM");
+  draw();Check(p.rays==2&&p.rayEnd<290&&p.rayStart>326,"line clears search label");
+  b.Clear();
   scope.Clear();scope.Missile(float.NaN,0);draw();Check(p.text==0,"invalid bearing");
   for(int j=0;j<100;j++)scope.Missile(90,1);
   scope.Missile(270,0);draw();Check(p.text==2&&p.x<200,"crowded");

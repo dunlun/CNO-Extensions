@@ -58,6 +58,8 @@ if(missiles){
  el('scene').options[0].disabled=el('scene').options[1].disabled=true
  el('scene').options[2].text='Single missile'
  el('scene').options[3].text='Crowded · two missiles'
+ el('scene').add(new Option('Close pair · 15° apart'))
+ if(new URLSearchParams(location.search).has('pair'))el('scene').selectedIndex=4
 }
 const designs=missiles?[
  ['Open chevron','Original 01. A circled M and a small outward chevron mark the bearing.'],
@@ -97,6 +99,7 @@ function contacts(scene,bearing,tier){
  }
  if(scene>=2)rows.unshift(['M',missiles?+el('missile').value:bearing+9,39,3])
  if(missiles&&scene===3)rows.unshift(['M',+el('missile').value+137,56,3])
+ if(missiles&&scene===4)rows.splice(1,0,['M',+el('missile').value+15,39,3])
  return rows.map(([id,a,r,state])=>{
    if(state!==3)id=tier===2?'U':tier===1&&/^\d/.test(id)?'A':id
    return {id,a,r,state,x:r*Math.sin(a*rad),y:-r*Math.cos(a*rad)}
@@ -141,13 +144,29 @@ function draw(variant,rows,alert,phase){
  for(const t of rows){
    if(el('filter').checked&&shown.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<36))continue
    shown.push(t)
+   if(el('filter').checked&&shown.length===16)break
+ }
+ const ticks=[]
+ if(cue===3)for(const t of rows){
+   if(t.state!==3||ticks.some(a=>2*Math.abs(Math.sin((a-t.a)*rad/2))<.16))continue
+   ticks.push(t.a)
+   arc(0,0,130,red,4,t.a-94,t.a-86)
+ }
+ canvas.dataset.ticks=ticks.length
+ for(const t of shown){
    if(!t.state)continue
-   g.save();g.rotate(t.a*rad)
+   g.save()
+   if(cue===3)for(const p of shown){
+     if(t===p)continue
+     g.beginPath();g.rect(-140,-140,280,280);g.moveTo(p.x+(p.state===3?15:19),p.y)
+     g.arc(p.x,p.y,p.state===3?15:19,0,Math.PI*2);g.clip('evenodd')
+   }
+   g.rotate(t.a*rad)
    if(t.state===3){
      if(i===0&&cue===0)path('M-9 -115L0 -129L9 -115',red,null,3)
      if(i===1||cue===1)arc(0,0,126,red,6,256,284)
      if(cue===2)path('M-10 -128L0 -108L10 -128L0 -124Z',red,red)
-     if(cue===3){line(0,-t.r-13,0,-130,red,1.8);arc(0,0,130,red,5,266,274)}
+     if(cue===3)line(0,-t.r-13,0,-130,red,1.8)
      if(cue===4)path('M-10 -129L0 -120L10 -129M-10 -118L0 -109L10 -118',red,null,3)
      if(cue===5)for(const k of [-1,1])line(k*12,-130,k*11,-116,red,4)
      if(i===2){line(0,-52,0,-129,red,2);path('M-7 -118L0 -130L7 -118Z',red,red)}
