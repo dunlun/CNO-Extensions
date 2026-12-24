@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FS-12 · HMD emitter bearings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081215;color:#e3efea;font:15px system-ui}
+main{max-width:1640px;margin:auto;padding:20px}header,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:21px;margin:0 auto 0 0}nav{margin:18px 0}button,select{background:#122326;border:1px solid #45635d;color:inherit;padding:9px;font:inherit;border-radius:4px;cursor:pointer}
+input{vertical-align:middle;accent-color:#91ecba}output,span{color:#91ecba}svg{display:block;width:100%}footer{margin-top:14px;color:#acc3bd}
+#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#views.full{display:block}
+h2{font-size:17px;font-weight:500;letter-spacing:.3px;margin:0;padding:12px 16px;background:#102123}span{margin-right:15px}
+.export main{padding:0;max-width:none}.export header,.export nav,.export footer{display:none}
+@media(max-width:820px){#views{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>FS-12 / HMD emitter bearings</h1>Simulated RWR contacts · Preview only</header>
+<nav><select id="style" aria-label="Layout"><option>Compare all</option><option>01 · Reference</option><option>02 · Native symbols</option><option>03 · Class and state</option><option>04 · Tracking only</option><option>Original screenshot</option></select>
+<select id="mode" aria-label="Contact scenario"><option>Four emitters</option><option>Single track</option><option>Close bearings</option><option>Search only</option><option>Guidance</option></select>
+<label>Rotate <input type="range" min="-180" max="180" value="0" id="bearing"></label><output id="value"></output>
+<label><input id="unknown" type="checkbox"> Unclassified</label><button id="reset">Reset</button></nav>
+<div id="views"></div>
+<footer>Aircraft-relative bearings, nose up. Lines point toward emitters, not their screen positions. 01 uses illustrative reference codes. 02–04 use receiver classes. In 03–04, amber means tracking and red means missile guidance. Click any panel to enlarge.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
+if(q.has('export'))document.body.className='export'
+$('style').selectedIndex=Number(q.get('id')||0)
+const names=['Reference codes','Native RWR symbols','Class and state','Tracking only']
+const green='#97ffaf',amber='#ffca60',red='#ff6359'
+const contacts=[
+ // angle, reference code, RWR symbol, class, state
+ [-76,'16','F','FTR',1],[-19,'11','S','SAM',0],[43,'2','F','FTR',1],[153,'P','N','NAV',0]
+]
+function cues(style){
+ const mode=$('mode').selectedIndex,unknown=$('unknown').checked
+ const data=contacts.map(([a,ref,symbol,cls,state],i)=>({
+  a:(mode===2?[34,43,46,153][i]:a)+Number($('bearing').value),
+  label:unknown?'U':style===1?ref:style===3?cls:symbol,
+  state:mode===3?0:mode===4&&i===2?2:state
+ })).filter((t,i)=>(mode!==1||i===2)&&(style!==4||t.state))
+ data.sort((a,b)=>b.state-a.state)
+ const used=[]
+ return data.map(t=>{
+  const rad=t.a*Math.PI/180,x=Math.sin(rad),y=-Math.cos(rad),short=style===4
+  const ink=style<=2||!t.state?green:t.state===2?red:amber
+  const size=style===3?23:27,w=t.label.length*size*.61+12
+  // Stagger adjacent labels along their measured rays without moving bearings.
+  let r=short?213:254
+  if(y<-.94)r=Math.min(r,232)
+  const crowded=()=>used.some(p=>Math.abs(p.x-r*x)<(w+p.w)/2+7&&Math.abs(p.y-r*y)<36)
+  while(r>130&&crowded())r-=44
+  if(crowded())return ''
+  used.push({x:r*x,y:r*y,w})
+  const gap=Math.min((w/2+6)/Math.abs(x),22/Math.abs(y))
+  const end=r-gap,start=Math.max(68,end-(short?49:style===1?[77,132,111,68][['16','11','2','P'].indexOf(t.label)]||80:t.state?106:57))
+  const line=(d,width,dash='')=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${width}" stroke-dasharray="${dash||'none'}"/>`
+  const marked=t.state&&style>=3
+  const stem=line(`M0 ${-start}V${-end}`,style===1?2.1:marked?3.2:2.4,style===3&&!t.state?'8 6':'')
+  const cap=style===2&&t.state?line(`M-7 ${-start}h14`,2.5):''
+  const frame=marked?line(`M${-w/2+6} -16h-7v32h7 M${w/2-6} -16h7v32h-7`,2.5):''
+  return `<g transform="rotate(${t.a})">${stem}${cap}<g transform="translate(0 ${-r}) rotate(${-t.a})">${frame}
+  <text y="${size*.32}" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace" font-size="${size}">${t.label}</text></g></g>`
+ }).join('')
+}
+function render(){
+ const id=$('style').selectedIndex
+ $('value').textContent=$('bearing').value+'°'
+ $('views').className=id?'full':''
+ $('views').innerHTML=(id?[id]:[1,2,3,4]).map(i=>`<article data-id="${i}">${id?'':`<h2><span>0${i}</span>${names[i-1]}</h2>`}
+ <svg viewBox="${id?'0 0 2560 1440':'800 302 960 812'}" aria-label="${names[i-1]||'Original'}">
+ <image href="photos/HMD-warning.jpg" width="2560" height="1440"/>
+ <g transform="translate(1280 720)" style="filter:drop-shadow(0 0 4px #91ff9d66)">${i===5?'':cues(i)}</g>
+ </svg></article>`).join('')
+}
+$('views').onclick=e=>{const panel=e.target.closest('article');if(panel){$('style').selectedIndex=$('style').selectedIndex?0:Number(panel.dataset.id);render()}}
+for(const id of ['style','mode','bearing','unknown'])$(id).oninput=render
+$('reset').onclick=()=>{$('bearing').value=0;$('mode').selectedIndex=0;$('unknown').checked=false;render()}
+render()
+</script></html>
