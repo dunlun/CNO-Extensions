@@ -74,16 +74,21 @@ namespace CnoEvil.Core{
 }
 namespace CnoExtensions{
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
- class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
+  class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
+ public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
+ public bool cockpit;
+ public float x,y,tx,ty;
+ public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
  public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
  public float alpha,dimLength;
  public void Begin(float pixel=0){lines=text=0;label=null;dimLength=0;}public void End(){}
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
+ if(cockpit){tx=(a+c)*.5f;ty=(b+d)*.5f;}
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
  if(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900)throw new Exception("clipped hook");}
- public void Center(float x,float y,float w,float h,string s,Color c){if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
+ public void Center(float x,float y,float w,float h,string s,Color c){if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
  class Test{
  static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
  static void StrokeTest(){
@@ -103,7 +108,33 @@ namespace CnoExtensions{
   }
   Console.WriteLine("5760 stroke geometry and alpha checks passed");
  }
+ static void ScopeTest(){
+  var own=new Aircraft();var p=new Panel{cockpit=true};var scope=new OpenScope();
+  var b=new ContactBuffer{Classify=true};
+  var track=new TriangulationTrack();
+  var t=new RwrThreatEntry{State=RwrThreatState.MissileGuidance,EmitterUnit=new Aircraft{definition=new UnitDefinition(),track=track}};
+  b.Add(new RwrThreatEntry{State=RwrThreatState.Search},"SAM");b.Add(t,"AIR");
+  Action draw=()=>{p.Begin();scope.Resolve(own,b);scope.Draw(p,200,200,132,true);};
+  draw();Check(p.label=="12"&&p.text==1,"guidance priority");
+  track.located=false;draw();Check(p.label=="A","unlocated");
+  track.located=true;track.tier=IdentTier.Mid;draw();Check(p.label=="A","class only");
+  b.Classify=false;draw();Check(p.label=="U","unclassified");
+  scope.Missile(0,1);draw();Check(p.label=="M"&&p.text==1,"missile priority");
+  b.Clear();
+  for(int a=0;a<360;a++){
+   scope.Clear();scope.Missile(a,0);draw();
+   float u=Mathf.Sin(a*Mathf.Deg2Rad),v=-Mathf.Cos(a*Mathf.Deg2Rad);
+   Check(p.text==1&&Math.Abs(p.x-200-34.32f*u)<.001&&Math.Abs(p.y-200-34.32f*v)<.001,"M bearing");
+   Check(Math.Abs(p.tx-200-130*u)<.001&&Math.Abs(p.ty-200-130*v)<.001,"rim bearing");
+  }
+  scope.Clear();scope.Missile(float.NaN,0);draw();Check(p.text==0,"invalid bearing");
+  for(int j=0;j<100;j++)scope.Missile(90,1);
+  scope.Missile(270,0);draw();Check(p.text==2&&p.x<200,"crowded");
+  scope.Clear();draw();Check(p.text==0,"stale returns");
+  Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
+ }
  public static void Main(){
+  ScopeTest();
  StrokeTest();
  var own=new Aircraft();var h=new HmdContacts();var b=new ContactBuffer{Classify=true};
  var track=new TriangulationTrack();var def=new UnitDefinition();var t=new RwrThreatEntry{State=RwrThreatState.Search,EmitterUnit=new Aircraft{definition=def,track=track}};

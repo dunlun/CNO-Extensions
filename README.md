@@ -1,6 +1,10 @@
 # CNO Extensions
 
-**0.4.6 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.5.0.1 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+The cockpit RWR uses [01 Open Scope](fleet/rwr-concepts.html) with [04 Bearing Line](fleet/rwr-missiles.html). The previews use simulated signals. The development build reads the existing CNO-EVIL receiver and warning feed. A red circled M connects to a rim tick only when a missile bearing is available. Guidance can trigger the warning banner on its own. Numeric aircraft codes require classification and a located high-tier track. Overlapping contacts yield to missiles, guidance and locks in that order. Counts include hidden symbols.
+
+Set `EnhancedRWR = false` to restore the previous cockpit scope. The standalone Q-4D overlay is independent. See [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 
 With `CockpitFont` enabled, the four native system indicators use centered, single-line Chakra labels sized to their individual button faces. The game retains control of their states and warning colors.
 

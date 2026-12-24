@@ -23,6 +23,8 @@ namespace CnoExtensions
         public bool HasReceiver;
         public string SearchText { get {return HasReceiver?"SRCH "+Searches:"SRCH --";} }
         public readonly ContactBuffer Contacts=new ContactBuffer();
+        public readonly OpenScope Picture=new OpenScope();
+        public bool Enhanced;
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
 
@@ -51,6 +53,8 @@ namespace CnoExtensions
         public void SampleWarning(Aircraft ac,bool collect,DroneRwr drone=null)
         {
             if(drone!=null)drone.Begin();
+            bool enhanced=Enhanced && drone==null;
+            Picture.Clear();
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
             Primary=null;Kind="--";
@@ -65,6 +69,7 @@ namespace CnoExtensions
                     if(t.IsActiveSeeker || t.EmitterUnit is Missile){
                         incoming=true;Missiles++;
                         if(drone!=null)drone.Ping(t,"M");
+                        if(enhanced)Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
                         continue;
                     }
                     string label="UNK";
@@ -82,7 +87,7 @@ namespace CnoExtensions
                         case RwrThreatState.MissileGuidance: Guidance++;break;
                     }
                     if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
-                    if(collect && t.State!=RwrThreatState.None)Contacts.Add(t,label);
+                    if((collect||enhanced) && t.State!=RwrThreatState.None)Contacts.Add(t,label);
                     if(drone!=null && t.State!=RwrThreatState.None)drone.Ping(t,label);
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
                     guiding.Add(t.EmitterUnit);
@@ -95,9 +100,21 @@ namespace CnoExtensions
                         if(!receiver.HearsMissile(warning.Missile)){
                             Missiles++;
                             if(drone!=null)drone.Warning(ac,warning.Position);
+                            if(enhanced){
+                                Vector3 v=warning.Position-ac.transform.position,nose=ac.transform.forward;
+                                float bearing=(Mathf.Atan2(v.x,v.z)-Mathf.Atan2(nose.x,nose.z))*Mathf.Rad2Deg;
+                                Picture.Missile(bearing,Mathf.Clamp01(v.magnitude/20000f));
+                            }
                         }
                     }
             }else launchUntil=0;
+            if(enhanced){
+                string code=Picture.Resolve(ac,Contacts);
+                if(Contacts.Count>0){
+                    Primary=Contacts.Items[0].Threat;
+                    Kind=code??Contacts.Items[0].Label;
+                }
+            }
             var swap=previous;previous=guiding;guiding=swap;
             bool active=incoming || Time.time<launchUntil;
             if(active && !MissileAlert)flashStart=Time.unscaledTime;
@@ -247,9 +264,11 @@ namespace CnoExtensions
             }
             if (page is PortalPageRwr)
             {
-                var scope = page.Root.Find("Scope");
+                var scope = page.Root.Find("Scope") as RectTransform;
                 if (scope)
                 {
+                    nativeScope=scope;
+                    fittedScope=scope.localScale;
                     foreach (Transform child in scope)
                     {
                         if(rotor && child.name=="Threat"){
@@ -480,8 +499,17 @@ namespace CnoExtensions
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 
+        Transform nativeScope;
+        Vector3 fittedScope;
         void Receiver(Aircraft ac,FlightSample flight)
         {
+            if(nativeScope){
+                // Fit() restores the original scale on disposal. Keep Tick and
+                // its dynamically pooled child icons alive while covered.
+                Vector3 scale=flight.Enhanced?Vector3.zero:fittedScope;
+                if(nativeScope.localScale!=scale)nativeScope.localScale=scale;
+                if(flight.Enhanced)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
+            }
             for (int s=-1;s<=1;s+=2)
                 for (int j=-1;j<=1;j+=2)
                 {

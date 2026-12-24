@@ -1,4 +1,4 @@
-CNO Extensions 0.4.6 | Nuclear Option | Windows fleet test
+CNO Extensions 0.5.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.4.6]
-       Fleet test build 0.4.6 ready
+       Loading [CNO Extensions 0.5.0.1]
+       Development build 0.5.0.1 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,13 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Cockpit RWR: check aircraft numbers against the HMD, A for aircraft
+    with class-only identification and U for unknowns. Check amber locks,
+    red guidance diamonds and the circled M with its line to the rim.
+    A guidance-only warning may have a banner without an M.
+  - Compare pilot, copilot and EOTS warning pages. Check overlapping
+    contacts, page changes, toggling and EnhancedRWR = false. Look for
+    duplicate symbols or a missing ring after returning to the native page.
   - Compass and other cockpit status strips: check LSR/NIL, OPT/RDR,
     FLA and NAV/GUN/A2A/A2G/EW/LOG. Look for letters crossing the button
     edges. Change modes and toggle the extension twice to check restoration.

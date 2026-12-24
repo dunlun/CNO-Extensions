@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enhanced RWR · CNO Extensions</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+body{background:#0b1014;color:#edf4f5;font:15px system-ui;margin:0}
+main{max-width:1700px;margin:auto;padding:3vw}
+header,nav,footer,.title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.title{justify-content:space-between}
+h1,h2,button,select,b,output,small{font-family:Chakra,sans-serif;font-weight:400}
+h1{font-size:clamp(26px,3vw,44px);margin:7px 0}
+small,b,output{color:#7ef4ae;letter-spacing:1px}
+nav{margin:18px 0 24px;padding:14px 0;border-block:1px solid #2a3940}
+label{display:flex;align-items:center;gap:8px;color:#bdd0d5;font-size:14px}
+button,select{cursor:pointer;background:#162127;color:#edf4f5;padding:8px 13px;border:1px solid #33454e;border-radius:5px;font-size:15px}
+button:hover,select:hover{border-color:#7ef4ae}
+input{accent-color:#7ef4ae;max-width:27vw}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+article{background:#111b20;border:1px solid #283940;border-radius:10px;overflow:hidden}
+.title{padding:0 15px}h2{font-size:20px}b{margin-right:10px}
+canvas{display:block;width:100%;height:auto}
+p,footer{color:#a7bbc2;line-height:1.55}
+p{margin:14px 16px 18px;font-size:14px}
+footer{margin-top:22px;font-size:14px;gap:8px 22px}
+section.zoom{display:block;max-width:860px;margin:auto}
+@media(max-width:980px){section{grid-template-columns:1fr;max-width:650px;margin:auto}}
+</style>
+<main>
+<header><div><small>CNO EXTENSIONS &nbsp; / &nbsp; COCKPIT STUDIES</small><h1>Enhanced RWR</h1></div>
+<a href="?missiles" style="color:#7ef4ae">Selected: 01 Open scope + 04 Bearing line →</a>
+<small>SIMULATED CONTACTS &nbsp; · &nbsp; PREVIEW ONLY</small></header>
+<nav>
+<label>Scenario<select id="scene"><option>Search</option><option>Hard lock</option><option selected>Missile</option><option>Crowded</option></select></label>
+<label>Identification<select id="tier"><option>Mixed</option><option>Class only</option><option>Unknown</option></select></label>
+<label>Primary bearing<input type="range" min="0" max="359" value="38" id="bearing"><output></output></label>
+<label hidden id="incoming" style="display:none">Missile bearing<input type="range" min="0" max="359" value="86" id="missile"><output></output></label>
+<label><input id="filter" type="checkbox" checked>Declutter</label>
+<label><input id="flash" type="checkbox">Flash warnings</label>
+<button id="reset">Reset</button>
+</nav>
+<section></section>
+<footer><span style="color:#74f69b">● Search</span><span style="color:#ffc053">● Hard lock</span><span style="color:#ff6965">● Guidance / missile</span>
+<span>12 = FS-12 &nbsp; 20 = FS-20 &nbsp; A = Aircraft &nbsp; S = SAM &nbsp; N = Ship &nbsp; U = Unknown &nbsp; M = Missile</span>
+<span>Stronger signals appear closer to center. Bearings are relative to the nose. Counts include hidden contacts.</span></footer>
+</main>
+<script src="display.js"></script>
+<script>
+face='Chakra'
+const el=id=>document.getElementById(id),grid=document.querySelector('section')
+const missiles=new URLSearchParams(location.search).has('missiles')
+if(missiles){
+ document.title=document.querySelector('h1').textContent='Open scope · Missile cues'
+ const link=document.querySelector('header a')
+ link.href='rwr-concepts.html';link.textContent='← Compare RWR layouts'
+ el('incoming').hidden=false;el('incoming').style.display='flex'
+ el('scene').options[0].disabled=el('scene').options[1].disabled=true
+ el('scene').options[2].text='Single missile'
+ el('scene').options[3].text='Crowded · two missiles'
+}
+const designs=missiles?[
+ ['Open chevron','Original 01. A circled M and a small outward chevron mark the bearing.'],
+ ['Sector arc','A broad red arc marks the approach direction. The circled M stays clear of the rim.'],
+ ['Inward arrow','A solid arrow points toward the center from the incoming bearing. No connecting line.'],
+ ['Bearing line','A thin line connects the circled M to a bright red rim tick.'],
+ ['Double chevron','Two inward chevrons repeat the approach direction. The M has no surrounding ring.'],
+ ['Solid marker','A dark M on a solid red disc. Two short ticks bracket the bearing on the rim.']
+]:[
+ ['Open scope','Plain IDs for search contacts. Diamonds mark locks and guidance. A thin red line connects the circled M to a bright rim tick.'],
+ ['Wingtip hooks','Aircraft use the HMD hooks. Triangles mark SAMs, hulls mark ships. A red sector follows the missile bearing.'],
+ ['Priority view','Only the primary threat gets a solid tag. In a missile alert, search contacts shrink to dots. A red line leads to the missile.']
+]
+let focusIndex=-1,timer
+function focusCard(i){
+ focusIndex=i
+ grid.classList.toggle('zoom',i>=0)
+ Array.from(grid.children).forEach((a,j)=>{
+   a.hidden=i>=0&&i!==j
+   a.querySelector('button').textContent=i===j?'Compare all':'Enlarge'
+ })
+}
+designs.forEach(([title,desc],i)=>{
+ const a=document.createElement('article')
+ a.innerHTML=`<div class="title"><h2><b>0${i+1}</b>${title}</h2><button>Enlarge</button></div><div></div><p>${desc}</p>`
+ a.querySelector('button').onclick=()=>focusCard(i===focusIndex?-1:i)
+ grid.append(a)
+})
+const red='#ff6965',rad=Math.PI/180
+function contacts(scene,bearing,tier){
+ // Priority order: warned missile, guiding emitter, locks, then searches.
+ const rows=[['12',bearing,76,Math.min(scene,2)],['S',310,93,scene?1:0],
+   ['N',215,96,0],['20',111,89,0],['U',258,74,0],['A',159,63,0]]
+ if(scene===3){
+   rows.splice(2,0,['20',138,98,1],['A',316,52,1])
+   for(let i=0;i<16;i++)rows.push([['12','U','S','A'][i%4],i<5?bearing+i*3:23*i,65+i%3*13,0])
+ }
+ if(scene>=2)rows.unshift(['M',missiles?+el('missile').value:bearing+9,39,3])
+ if(missiles&&scene===3)rows.unshift(['M',+el('missile').value+137,56,3])
+ return rows.map(([id,a,r,state])=>{
+   if(state!==3)id=tier===2?'U':tier===1&&/^\d/.test(id)?'A':id
+   return {id,a,r,state,x:r*Math.sin(a*rad),y:-r*Math.cos(a*rad)}
+ })
+}
+function draw(variant,rows,alert,phase){
+ const i=missiles?0:variant,cue=missiles?variant:i===0?3:0
+ const {canvas,g,line,arc,box,text,path,band}=pen(420,320)
+ const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=ink[primary.state]
+ const counts=[0,1,2].map(n=>rows.filter(t=>t.state===n).length)
+ box(6,5,50,17,bright,false);text(31,13,'RWR')
+ text(108,13,'SRCH '+counts[0])
+ text(307,13,'LOCK '+counts[1],12,counts[1]?amber:green)
+ text(379,13,'GUIDE '+counts[2],12,counts[2]?red:green)
+ if(alert){box(163,3,94,21,phase?red:'#8e2222');text(210,13,'MISSILE',15,phase?dark:'white')}
+ band(4,416,28)
+ const cx=210,cy=174,r=132,outer=139
+ selectedSide(g,cx,cy,outer,177,238,414)
+ for(const sign of [-1,1]){
+   for(const y of [45,110,175,240,305])
+     band(cx+sign*204,cx+sign*Math.sqrt(outer**2-(y-cy)**2),y,-sign)
+ }
+ arc(cx,cy,outer,bright);arc(cx,cy,r,green,1.6);arc(cx,cy,66,'#194133')
+ const left=[['PRIMARY',primary.id],['STATE',['SEARCH','LOCK','GUIDE'][primary.state]],['REL BRG',el('bearing').value.padStart(3,'0')+'°'],['MODE','MAN']]
+ const right=[['FLARE','48'],['ECM','82%'],['CHAFF','24'],['DECOY','2']]
+ for(let j=0;j<4;j++){
+   const y=70+j*65,c=j===2?dark:green
+   text(10,y,left[j][0],11,dim,'left');text(10,y+23,left[j][1],16,j<2?color:green,'left')
+   text(409,y,right[j][0],11,j===2?dark:dim,'right');text(409,y+23,right[j][1],17,c,'right')
+   const dx=Math.sqrt(outer**2-(y+9-cy)**2)
+   line(7,y+9,cx-dx,y+9);line(cx+dx,y+9,414,y+9,j===2?dark:edge)
+ }
+ g.translate(cx,cy)
+ for(let j=0;j<12;j++){
+   g.save();g.rotate(j*Math.PI/6)
+   if(j===3||j===9){for(const k of [-1,1])line(k*7,-r,k*6,12-r,green,1.8)}
+   else line(0,-r,0,(j%3?5:10)-r,dim)
+   g.restore()
+ }
+ line(-7,0,7,0,green);line(0,-7,0,7,green)
+ const shown=[]
+ for(const t of rows){
+   if(el('filter').checked&&shown.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<36))continue
+   shown.push(t)
+   if(!t.state)continue
+   g.save();g.rotate(t.a*rad)
+   if(t.state===3){
+     if(i===0&&cue===0)path('M-9 -115L0 -129L9 -115',red,null,3)
+     if(i===1||cue===1)arc(0,0,126,red,6,256,284)
+     if(cue===2)path('M-10 -128L0 -108L10 -128L0 -124Z',red,red)
+     if(cue===3){line(0,-t.r-13,0,-130,red,1.8);arc(0,0,130,red,5,266,274)}
+     if(cue===4)path('M-10 -129L0 -120L10 -129M-10 -118L0 -109L10 -118',red,null,3)
+     if(cue===5)for(const k of [-1,1])line(k*12,-130,k*11,-116,red,4)
+     if(i===2){line(0,-52,0,-129,red,2);path('M-7 -118L0 -130L7 -118Z',red,red)}
+   }else line(0,-t.r-16,0,-130,ink[t.state],2)
+   g.restore()
+ }
+ for(const t of shown.slice().reverse()){
+   const {id,x,y,state}=t,c=id==='U'&&!state?dim:ink[state]
+   g.save();g.translate(x,y)
+   if(state===2&&!phase)g.globalAlpha=.42
+   const solid=i===2&&t===primary
+   if(state===3){
+     if(cue!==4){arc(0,0,13,red,2);g.fillStyle=cue===5?red:dark;g.fill()}
+   }
+   else if(i===2&&alert&&!state){arc(0,0,2.4,c,3);g.restore();continue}
+   else if(i===1){
+     if(id==='S')path('M0 -17L16 12H-16Z',c,dark,1.8)
+     else if(id==='N')path('M-15 3L-9 12H9L15 3',c,null,2)
+     else if(id!=='U')path('M-16 -2V-10H-9M9 -10H16V-2',c,null,2)
+     if(state)line(-10,16,10,16,c,2)
+   }else if(solid)box(-15,-12,30,24,c)
+   else if(state)path('M0 -17L18 0L0 17L-18 0Z',c,dark,2)
+   text(0,i===1&&id==='S'?3:0,id,state===3&&cue===4?20:state||i===1?14:17,solid||(state===3&&cue===5)?dark:c)
+   g.restore()
+ }
+ canvas.dataset.shown=shown.length
+ canvas.setAttribute('aria-label',`${designs[variant][0]}: ${shown.length} of ${rows.length} simulated contacts visible`)
+ return canvas
+}
+function render(){
+ clearInterval(timer)
+ const scene=el('scene').selectedIndex,bearing=+el('bearing').value
+ document.querySelector('output').textContent=String(bearing).padStart(3,'0')+'°'
+ el('incoming').querySelector('output').textContent=el('missile').value.padStart(3,'0')+'°'
+ const rows=contacts(scene,bearing,el('tier').selectedIndex)
+ const blink=scene>=2&&el('flash').checked
+ const pairs=designs.map((_,i)=>[draw(i,rows,scene>=2,true),blink&&draw(i,rows,true,false)])
+ let frame=0
+ function show(){pairs.forEach((pair,i)=>grid.children[i].children[1].replaceChildren(pair[frame]))}
+ show()
+ if(blink)timer=setInterval(()=>{frame^=1;show()},250)
+}
+document.querySelector('nav').oninput=render
+el('reset').onclick=()=>{
+ el('scene').selectedIndex=2;el('tier').selectedIndex=0;el('bearing').value=38;el('missile').value=86
+ el('filter').checked=true;el('flash').checked=false;focusCard(-1);render()
+}
+if(missiles)focusCard(3)
+document.fonts.load('16px Chakra').then(render)
+</script>
+</html>

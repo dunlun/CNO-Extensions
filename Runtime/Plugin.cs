@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.4.6.0")]
+[assembly: AssemblyVersion("0.5.0.1")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.6")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.1")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -28,6 +28,7 @@ namespace CnoExtensions
         ConfigEntry<bool> droneSetting;
         Aircraft droneOwner;
         ConfigEntry<bool> cameraRwrSetting;
+        ConfigEntry<bool> enhancedSetting;
         bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
         bool contactFailure;
@@ -66,11 +67,12 @@ namespace CnoExtensions
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
             contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
+            enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
             droneSetting=Config.Bind("Display","Q4DRWR",true,"Lower-right Clear Glass receiver for the vanilla Q-4D only.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.4.6 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Development build 0.5.0.1 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -254,6 +256,9 @@ namespace CnoExtensions
                     try{collect=HmdContacts.Visible(ac);}
                     catch(Exception e){ContactError(e);}
                 }
+                bool needsScope=(eots!=null && cameraRwrSetting.Value) || (model>=8 && model<=10 && crewSetting.Value);
+                for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
+                flight.Enhanced=enhancedSetting.Value && needsScope;
                 flight.Sample(ac,collect);
                 if(!cameraRwrFailed){
                     try{
