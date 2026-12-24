@@ -74,10 +74,11 @@ namespace CnoExtensions
                     if(a<first){first=a;last=z;}
                     else if(a==first)last=Mathf.Max(last,z);
                 }
-                if(first>start)panel.Line(450+x+dx*start,450+y+dy*start,450+x+dx*first,450+y+dy*first,ink,width);
-                if(last>first)panel.Line(450+x+dx*first,450+y+dy*first,450+x+dx*last,450+y+dy*last,dim,width);
+                if(first>start)panel.Line(450+x+dx*start,450+y+dy*start,450+x+dx*first,450+y+dy*first,ink,width,Caps(start,first));
+                if(last>first)panel.Line(450+x+dx*first,450+y+dy*first,450+x+dx*last,450+y+dy*last,dim,width,Caps(first,last));
                 start=last;
             }
         }
+        static byte Caps(float a,float b){return (byte)((a==0?1:0)|(b==1?2:0));}
     }
 }

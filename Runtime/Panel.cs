@@ -15,6 +15,7 @@ namespace CnoExtensions
         {
             public Vector2 A, B, C, D;
             public Color32 Ink;
+            public byte Caps;
         }
 
         readonly List<Quad> quads = new List<Quad>(256);
@@ -26,6 +27,7 @@ namespace CnoExtensions
         readonly List<ArcRun> arcs=new List<ArcRun>(8);
         int written,arcIndex;
         bool dirty,building;
+        float strokePixel;
         readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         static readonly Vector2 Mid = new Vector2(.5f, .5f);
         TMP_FontAsset font;
@@ -50,8 +52,9 @@ namespace CnoExtensions
             return panel;
         }
 
-        public void Begin()
+        public void Begin(float pixel=0)
         {
+            if(strokePixel!=pixel){strokePixel=pixel;dirty=true;}
             // An interrupted frame may have overwritten part of a cached arc.
             if(building){arcs.Clear();dirty=true;}
             building=true;
@@ -73,7 +76,7 @@ namespace CnoExtensions
             else{
                 if(!dirty){
                     Quad old=quads[written];
-                    dirty=old.A!=q.A || old.B!=q.B || old.C!=q.C || old.D!=q.D ||
+                    dirty=old.Caps!=q.Caps || old.A!=q.A || old.B!=q.B || old.C!=q.C || old.D!=q.D ||
                           old.Ink.r!=q.Ink.r || old.Ink.g!=q.Ink.g || old.Ink.b!=q.Ink.b || old.Ink.a!=q.Ink.a;
                 }
                 if(dirty)quads[written]=q;
@@ -119,11 +122,11 @@ namespace CnoExtensions
             Write(new Quad { A=At(left,top), B=At(right,top), C=At(lowerRight,bottom), D=At(lowerLeft,bottom), Ink=ink });
         }
 
-        public void Line(float x, float y, float u, float v, Color ink, float thickness = 1f)
+        public void Line(float x, float y, float u, float v, Color ink, float thickness = 1f, byte caps=3)
         {
             Vector2 a = At(x, y), b = At(u, v);
             Vector2 n = new Vector2(a.y - b.y, b.x - a.x).normalized * (.5f * thickness);
-            Write(new Quad { A=a+n, B=b+n, C=b-n, D=a-n, Ink=ink });
+            Write(new Quad { A=a+n, B=b+n, C=b-n, D=a-n, Ink=ink, Caps=caps });
         }
 
         public void Arc(float cx, float cy, float r, float start, float end, Color ink, float thickness)
@@ -155,6 +158,10 @@ namespace CnoExtensions
             vh.Clear();
             foreach (Quad q in quads)
             {
+                if(strokePixel>0){
+                    HmdStroke.Emit(vh,q.A,q.B,q.D,q.Ink,strokePixel,q.Caps);
+                    continue;
+                }
                 int n = vh.currentVertCount;
                 vh.AddVert(q.A, q.Ink, Vector2.zero);
                 vh.AddVert(q.B, q.Ink, Vector2.zero);

@@ -7,7 +7,10 @@ using CnoEvil.Components;
 using CnoEvil.Core;
 namespace UnityEngine {
  public class Object {public static implicit operator bool(Object o){return o!=null;}public static void Destroy(object x){}}
- public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}}
+ public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}
+ public float magnitude{get{return (float)Math.Sqrt(sqrMagnitude);}}
+ public static Vector2 operator+(Vector2 a,Vector2 b){return new Vector2(a.x+b.x,a.y+b.y);}
+ }
  public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return Math.Abs(x);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,0,0);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
  public struct Color{public float a;public static implicit operator Color(Color32 x){return new Color{a=1};}}
  public class Renderer:Object{
@@ -18,7 +21,7 @@ namespace UnityEngine {
   public Vector3 MultiplyPoint3x4(Vector3 v){return v;}
   public Vector3 min,max;
  }
- public struct Color32{public Color32(int a,int b,int c,int d){}}
+ public struct Color32{public byte a;public Color32(int r,int g,int b,int alpha){a=(byte)alpha;}}
  public static class Mathf{public const float Deg2Rad=.01745329252f;public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
  public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
  public class Transform{public Vector3 position,localScale;}public class RectTransform{}
@@ -28,6 +31,21 @@ namespace UnityEngine {
  public class Screen{public static int height=1440,width=2560;}public class Time{public static float unscaledTime;}
 }
 namespace TMPro{public class TMP_FontAsset{}}
+namespace UnityEngine.UI{
+ public class VertexHelper{
+  public int currentVertCount,triangles;
+  public Vector2[] vertices=new Vector2[8];
+  public void AddVert(Vector2 v,Color32 c,Vector2 uv){
+   if(c.a!=(currentVertCount<4?102:0))throw new Exception("edge opacity");
+   vertices[currentVertCount++]=v;
+  }
+  public void AddTriangle(int a,int b,int c){
+   Vector2 u=vertices[b]-vertices[a],v=vertices[c]-vertices[a];
+   if(!(u.x*v.y-u.y*v.x<0))throw new Exception("stroke winding");
+   triangles++;
+  }
+ }
+}
 public class FactionHQ:UnityEngine.Object{}
 public class Unit:UnityEngine.Object{public UnitDefinition definition;public TriangulationTrack track;public bool friend;}
 public class Aircraft:Unit{public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();}
@@ -59,8 +77,8 @@ namespace CnoExtensions{
  class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
  public float alpha,dimLength;
- public void Begin(){lines=text=0;label=null;dimLength=0;}public void End(){}
- public void Line(float a,float b,float c,float d,Color ink,float w=1){
+ public void Begin(float pixel=0){lines=text=0;label=null;dimLength=0;}public void End(){}
+ public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
@@ -68,7 +86,25 @@ namespace CnoExtensions{
  public void Center(float x,float y,float w,float h,string s,Color c){if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
  class Test{
  static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
+ static void StrokeTest(){
+  var mesh=new UnityEngine.UI.VertexHelper();
+  foreach(float scale in new float[]{.5f,.75f,1,1.5f})
+  for(int angle=0;angle<360;angle++)
+  for(byte caps=0;caps<4;caps++){
+   float rad=angle*Mathf.Deg2Rad;
+   Vector2 axis=new Vector2(Mathf.Cos(rad),Mathf.Sin(rad));
+   Vector2 n=new Vector2(-axis.y,axis.x)*Math.Max(1,.625f/scale);
+   mesh.currentVertCount=mesh.triangles=0;
+   HmdStroke.Emit(mesh,n,n+axis*120,n*(-1),new Color32(255,255,255,102),1/scale,caps);
+   Check(mesh.currentVertCount==8 && mesh.triangles==6+2*(caps&1)+(caps&2),"stroke mesh");
+   var v=mesh.vertices;
+   float ramp=((v[4]-v[7]).magnitude-(v[0]-v[3]).magnitude)*scale*.5f;
+   Check(Math.Abs(ramp-1)<.001,"edge width");
+  }
+  Console.WriteLine("5760 stroke geometry and alpha checks passed");
+ }
  public static void Main(){
+ StrokeTest();
  var own=new Aircraft();var h=new HmdContacts();var b=new ContactBuffer{Classify=true};
  var track=new TriangulationTrack();var def=new UnitDefinition();var t=new RwrThreatEntry{State=RwrThreatState.Search,EmitterUnit=new Aircraft{definition=def,track=track}};
  b.Add(t,"AIR");Action draw=()=>h.Sample(own,b,null);

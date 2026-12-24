@@ -57,7 +57,7 @@ function cue(v,[angle,id,s],scale){
  const label=upright(`<text y="9">${id}</text>`)
  const start=v===5?63:42
  const ray=s===4?`<circle cy="${start}" r="3" fill="currentColor"/>`:
- `<path d="M0 ${start}v${length}" stroke-width="${critical?3:2.5}" stroke-dasharray="${s===1?'10 7':'none'}"/>`
+  `<path d="M0 ${start}v${length}" stroke-width="${critical?2.5:2}" stroke-dasharray="${s===1?'10 7':'none'}"/>`
  const b=id.length===3?30:22
  const shapes=[
    ['M-13 0L0 -12L13 0','M-13 -10L0 -22L13 -10'],
@@ -74,7 +74,7 @@ function cue(v,[angle,id,s],scale){
    ['M-22 -8V2L0 -11L22 2V-8','M-22 -8L0 -21L22 -8']
  ][v]
  const accent=v===10?'<circle cy="-13" r="3.5" stroke="none" fill="currentColor"/>':''
- const symbol=label+`<g transform="translate(0 ${v===5?b:-b}) scale(${scale})" stroke-width="${2.5/scale}">${path(shapes[0])}${accent}${critical?path(shapes[1]):''}</g>`
+ const symbol=label+`<g transform="translate(0 ${v===5?b:-b}) scale(${scale})" stroke-width="${2/scale}">${path(shapes[0])}${accent}${critical?path(shapes[1]):''}</g>`
  return `<g class="mark" transform="rotate(${a}) translate(0 -${r})" color="${ink}" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">${ray}<g class="${s===3?'launch':''}">${symbol}</g></g>`
 }
 function render(){

@@ -185,7 +185,9 @@ namespace CnoExtensions
             mask.Sample(scale);
             Vector3 size=new Vector3(scale,scale,1);
             if(steady.transform.localScale!=size)steady.transform.localScale=flash.transform.localScale=size;
-            steady.Begin();flash.Begin();
+            float pixel=1f/Mathf.Max(.01f,scale);
+            steady.Begin(pixel);flash.Begin(pixel);
+            float thin=Mathf.Max(2f,1.25f*pixel),heavy=Mathf.Max(2.5f,1.5f*pixel);
             int drawn=0;
             bool launch=false;
             for(int i=0;i<count && drawn<positions.Length;i++){
@@ -203,11 +205,11 @@ namespace CnoExtensions
                 Color ink=z==Zone.Unknown?Unknown:z==Zone.Outside?Green:z==Zone.Inside?Amber:Red;
                 float end=radius-42;
                 if(z==Zone.Inside){
-                    for(int k=0;k<5;k++)Ray(d,end-k*17,10,ink,2.5f);
+                    for(int k=0;k<5;k++)Ray(d,end-k*17,10,ink,thin);
                 }else if(z==Zone.Unknown){
                     // A neutral dot instead of a line: no range conclusion.
                     Ray(d,end,5,ink,5);
-                }else Ray(d,end,z==Zone.Outside?40:120,ink,z==Zone.Outside?2.5f:3);
+                }else Ray(d,end,z==Zone.Outside?40:120,ink,z==Zone.Outside?thin:heavy);
                 Panel p=z==Zone.Launch?flash:steady;
                 launch|=z==Zone.Launch;
                 // A12: rotate only the hooks. Keep the ID upright at every bearing.
@@ -217,10 +219,10 @@ namespace CnoExtensions
                     float x=d.x*baseR-d.y*side,y=d.y*baseR+d.x*side;
                     float tx=x+d.x*5.6f,ty=y+d.y*5.6f;
                     float bx=x-d.x*1.4f,by=y-d.y*1.4f;
-                    mask.Line(p,tx,ty,bx,by,ink,2.5f);
-                    mask.Line(p,bx,by,d.x*(baseR+7.7f),d.y*(baseR+7.7f),ink,2.5f);
+                    mask.Line(p,tx,ty,bx,by,ink,thin);
+                    mask.Line(p,bx,by,d.x*(baseR+7.7f),d.y*(baseR+7.7f),ink,thin);
                     if(z==Zone.Lock || z==Zone.Launch)
-                        mask.Line(p,tx,ty,d.x*(baseR+14.7f),d.y*(baseR+14.7f),ink,2.5f);
+                        mask.Line(p,tx,ty,d.x*(baseR+14.7f),d.y*(baseR+14.7f),ink,thin);
                 }
                 p.Center(450+pos.x,450+pos.y,78,26,cue.Code,mask.Label(pos.x,pos.y,cue.Code.Length*8,ink));
             }
