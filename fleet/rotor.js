@@ -21,7 +21,9 @@ function load(id){
 }
 function panel(id,rwr,cruise,alert){
  const {height:h,cm}=profiles[id],tall=id==='UH-90',wide=id==='VL-49'
- const w=340,x=170,y=wide?111:149,r=wide?71:97,o=r+7
+ const w=340,x=170
+ const y=rwr?(wide?127:tall?183:162):(wide?111:149)
+ const r=rwr?(wide?93:tall?147:126):(wide?71:97),o=r+(rwr?5:7)
  const {canvas,g,line,arc,text,band,box,path}=pen(w,h)
  const red='#ff5246',cyan='#79efff'
  const speed=cruise?'092':'003',agl=cruise?'620':'042',vs=cruise?'+340':'−065'
@@ -37,7 +39,7 @@ function panel(id,rwr,cruise,alert){
  else text(x,13,cruise?'CRUISE':'HOVER',11,dim)
  band(4,336,27)
  if(rwr){
-  arc(x,y,r,green,1.3);arc(x,y,r*.52,edge)
+  arc(x,y,r,green,1.5);arc(x,y,r*.52,edge)
   for(let i=0;i<12;i++){
    g.save();g.translate(x,y);g.rotate(i*Math.PI/6)
    if(i%6===3)for(const j of [-7,7])line(j,-r,j*.86,12-r,green,1.6)
@@ -45,11 +47,11 @@ function panel(id,rwr,cruise,alert){
    g.restore()
   }
   line(x-5,y,x+5,y,green);line(x,y-5,x,y+5,green)
-  text(x-.57*r,y-.25*r,'A',15);text(x+.54*r,y+.48*r,'U',14,dim)
+  text(x-.57*r,y-.25*r,'A',19);text(x+.54*r,y+.48*r,'U',18,dim)
   const u=x+r*.32,v=y-r*.6,c=alert?red:amber
   line(u,v,u+.13*r,v-.25*r,c)
-  path(`M${u} ${v-11}l10 11 -10 11 -10 -11Z`,c,dark)
-  text(u,v,'S',13,c)
+  path(`M${u} ${v-14}l13 14 -13 14 -13 -14Z`,c,dark,1.7)
+  text(u,v,'S',16,c)
  }else{
   g.save();g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.clip()
   g.drawImage(photos['UH-90'],321,128,201,194,x-r,y-r,2*r,2*r);g.restore()
@@ -63,29 +65,38 @@ function panel(id,rwr,cruise,alert){
   const a=u+size*.4,b=v-size*.5
   line(u,v,a,b,cyan,2);arc(a,b,3,cyan,2)
  }
- const fields=rwr?[[['PRIMARY','SAM'],['STATE',alert?'GUIDE':'LOCK'],['SIGNAL','72%']],
-  [['REL BRG','028°'],['MODE','MAN'],['CM SEL','FLARE']]]:
+ const fields=rwr?(wide?
+  [[['PRIMARY','SAM'],['REL BRG','028°'],['SIGNAL','72%'],['MODE','MAN']],
+   cmNames.map((name,i)=>[name,cm[i]+(i===1?'%':'')])]:
+  [[['PRIMARY','SAM'],['SIGNAL','72%']],[['REL BRG','028°'],['MODE','MAN']]]):
   [[tall?['IAS KT',cruise?'094':'006']:['AGL FT',agl],tall?['ROTOR','98%']:['VS FPM',vs],['COLL','62%']],
    [['RANGE','10 KM'],['FUEL',wide?'45%':'50%'],tall?['ALT FT',cruise?'724':'146']:cruise?['IAS KT','094']:['DRIFT','']]]
  for(const side of [-1,1]){
   const right=side>0,l=right?332:8,align=right?'right':'left'
   const edgeAt=(v,p=0)=>x+side*Math.sqrt((o+p)**2-(v-y)**2)
-  const step=o*.54
-  for(const i of [-1.5,-.5,.5,1.5]){
-   const v=y+step*i
+  const rails=rwr?(wide?[-.93,-.465,0,.465,.93]:[-.96,-.65,.65,.96]):[-.81,-.27,.27,.81]
+  for(const i of rails){
+   const v=y+o*i
    band(right?336:4,edgeAt(v),v,-side)
   }
-  arc(x,y,o,bright,1.1,right?-74:106,right?74:254)
+  const mid=right?0:180,sweep=rwr?79:74
+  arc(x,y,o,bright,1.1,mid-sweep,mid+sweep)
   fields[+right].forEach(([title,value],i)=>{
-   const v=y+(i-1)*step
-   const ink=rwr&&!right?(alert?red:amber):green
+   const v=y+o*(rwr?(wide?(i-1.5)*.465:(i?1:-1)*.81):(i-1)*.54)
+   const ink=rwr&&!right&&(!wide||!i)?(alert?red:amber):green
+   if(rwr&&wide&&right&&!i){
+    box(276,v-18,59,37,green)
+    text(329,v-10,title,10,dark,align);text(329,v+8,value,16,dark,align)
+    return
+   }
    if(!value){drift(312,v,wide?16:21);return}
    text(l,v-10,title,10,dim,align)
    line(l,v-3,edgeAt(v-3,5),v-3)
    text(l,v+9,value,wide?15:17,ink,align)
   })
  }
- const bottom=wide?194:264
+ if(wide&&rwr)return canvas
+ const bottom=rwr?(tall?339:295):wide?194:264
  band(4,336,bottom)
  function row(v,items,active=false){
   const width=328/items.length
@@ -95,22 +106,22 @@ function panel(id,rwr,cruise,alert){
   })
  }
  const counters=cmNames.map((n,i)=>n+' '+cm[i]+(i===1?'%':''))
- if(wide){row(210,rwr?counters:['MASS 33.2 T','TILT 90°','CARGO --'],rwr);return canvas}
+ if(wide){row(210,['MASS 33.2 T','TILT 90°','CARGO --']);return canvas}
  const [weapon,qty]=loadouts[id][+$('weapon').value]
- row(283,rwr?['AIR 1','SAM 1','OTH 1','MSL '+Number(alert)]:tall?['MASS 9.2 T','FWD AGM-48','AFT EMPTY']:[weapon,qty,'BAY CLOSED'])
- line(6,299,334,299)
- row(317,rwr?(tall?['HDG 012°','AGL '+agl,'VS '+vs]:counters):['BASE 12 KM',cruise?'ETE 04:14':'ETE --:--','END 24:36'],rwr&&!tall)
+ row(rwr?(tall?353:306):283,rwr?['AIR 1','SAM 1','OTH 1','MSL '+Number(alert)]:tall?['MASS 9.2 T','FWD AGM-48','AFT EMPTY']:[weapon,qty,'BAY CLOSED'])
+ const divider=rwr?(tall?366:315):299
+ line(6,divider,334,divider)
+ row(rwr?(tall?379:327):317,rwr?(tall?['HDG 012°','AGL '+agl,'VS '+vs]:counters):['BASE 12 KM',cruise?'ETE 04:14':'ETE --:--','END 24:36'],rwr&&!tall)
  if(!rwr)for(let i=0;i<20;i++)box(6+i*16.5,331,14,4,i<10?green:edge)
  if(!tall)return canvas
- band(4,336,343)
+ band(4,336,rwr?392:343)
  if(rwr){
-  text(x,364,'COUNTERMEASURES',12,dim)
   cmNames.forEach((n,i)=>{
    const u=46+i*83
-   if(!i)box(u-37,381,74,89,bright,false)
-   text(u,399,n,12,i?dim:green);text(u,427,cm[i]+(i===1?'%':''),22)
-   if(i===1)for(let j=0;j<8;j++)box(u-30+j*8,451,6,6,j<5?green:edge)
-   else text(u,454,!i?'SELECTED':i===3?'N/A':'RDY',10,i?dim:green)
+   if(!i)box(u-37,400,74,82,bright,false)
+   text(u,415,n,12,i?dim:green);text(u,442,cm[i]+(i===1?'%':''),22)
+   if(i===1)for(let j=0;j<8;j++)box(u-30+j*8,464,6,6,j<5?green:edge)
+   else text(u,467,!i?'SELECTED':i===3?'N/A':'RDY',10,i?dim:green)
   })
  }else{
   text(x,359,cruise?'GROUND TRACK':'DRIFT  /  5 KT',11,dim)
