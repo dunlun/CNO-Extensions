@@ -96,10 +96,8 @@ function panel(id,rwr,cruise,alert){
    text(l,v+9,value,wide?15:17,ink,align)
   })
  }
- if(wide&&rwr){
-  box(4,h-5,w-8,3,bright)
-  return canvas
- }
+ // The VL-49 RWR ends at the same thin frame as the TSD.
+ if(wide&&rwr)return canvas
  const bottom=rwr?(tall?339:295):wide?194:264
  band(4,336,bottom)
  function row(v,items,active=false){
