@@ -17,11 +17,13 @@ svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
 </select>
 <label>Bearing <input id="bearing" type="range" min="0" max="359" value="315"></label>
 <output id="angle"></output>
-<select id="shape" aria-label="Direction indicator"><option>Chevrons</option><option>Arcs</option></select>
+<select id="shape" aria-label="Direction indicator"><option>Chevrons</option><option>Arcs</option><option selected>Warning ring</option><option>Bearing tape</option></select>
 <label><input id="flash" type="checkbox"> Pulse at 2 Hz</label>
 </nav>
 <svg viewBox="0 0 2560 1440" role="img" aria-label="Simulated aircraft-relative missile warnings over a flight screenshot">
 <image width="2560" height="1440" href="photos/HMD-warning.jpg"/>
+<g id="ring" transform="translate(1280 720)" fill="none" stroke="#91ffab" opacity=".65"></g>
+<g id="tape" transform="translate(1280 254)" fill="#91ffab" font-family="Consolas,monospace" font-size="24" text-anchor="middle"></g>
 <g id="alert" fill="#ff5148" stroke="#ff5148" style="filter:drop-shadow(0 1px 3px #340000)">
 <g id="marks"></g>
 <g transform="translate(1280 115)">
@@ -29,14 +31,39 @@ svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
 <text id="message" y="12" font-family="Consolas,monospace" font-size="38" font-weight="bold" text-anchor="middle" stroke="none"></text>
 </g></g>
 </svg>
-<footer>Aircraft-relative: up is the nose, right is starboard. Double marks show the primary threat. Guidance alone has no missile bearing. Pulse is off by default.</footer>
+<footer>Aircraft-relative: up is the nose, right is starboard. A solid red pointer or double mark identifies the primary threat. Hollow amber pointers indicate other bearings. Guidance alone has no missile bearing.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
 if(q.has('export'))document.body.className='export'
 if(q.has('shape'))$('shape').selectedIndex=Number(q.get('shape'))
+if(q.has('mode'))$('scenario').selectedIndex=Number(q.get('mode'))
+$('ring').innerHTML=Array.from({length:12},(_,i)=>`<g transform="rotate(${30*i})">
+ <path d="M-42 -191.42 A196 196 0 0 1 42 -191.42" stroke-width="1.7" opacity=".65"/>
+ <path d="M0 -196v${i%3?8:16}" stroke-width="${i%3?2:3}"/></g>`).join('')
+$('tape').innerHTML='<path d="M-468 0H468" stroke="#91ffab" stroke-width="2"/>'+
+ Array.from({length:25},(_,i)=>`<path d="M${(i-12)*39} 0v${i%6?i%2?7:13:19}" stroke="#91ffab" stroke-width="3"/>`).join('')+
+ ['AFT','LEFT','FWD','RIGHT','AFT'].map((s,i)=>`<text x="${(i-2)*234}" y="45">${s}</text>`).join('')
+function tapePointer(a,primary){
+ const ink=primary?'#ff5148':'#ffbe48',x=(a>180?a-360:a)*2.6
+ return `<g transform="translate(${1280+x} 254)" stroke="${ink}" stroke-width="4" stroke-linejoin="round">
+  <path d="M-15 0H15" stroke-width="7"/>
+  <path d="${primary?'M0 -10L-17 -38H17Z':'M0 -10L-12 -30H12Z'}" fill="${primary?ink:'none'}"/></g>`
+}
+function pointer(a,primary){
+ const ink=primary?'#ff5148':'#ffbe48'
+ const arc=primary?'M-42 -191.42 A196 196 0 0 1 42 -191.42':'M-24 -194.53 A196 196 0 0 1 24 -194.53'
+ return `<g transform="translate(1280 720) rotate(${a})" stroke="${ink}" stroke-linejoin="round" fill="none">
+  <path d="${arc}" stroke-width="${primary?8:5}"/>
+  <path d="${primary?'M0 -238L-18 -209H18Z':'M0 -228L-12 -208H12Z'}" fill="${primary?ink:'none'}" stroke-width="4"/>
+ </g>`
+}
 function draw(){
  const mode=$('scenario').selectedIndex,angle=Number($('bearing').value)
+ const ring=$('shape').selectedIndex===2
+ const tape=$('shape').selectedIndex===3
+ $('tape').style.display=tape&&mode<2?'':'none'
+ $('ring').style.display=ring&&mode<2?'':'none'
  $('angle').textContent=String(angle).padStart(3,'0')+'°'
  $('bearing').disabled=mode>=2
  $('alert').style.display=mode===3?'none':''
@@ -44,8 +71,10 @@ function draw(){
  const bearings=mode===0?[angle]:mode===1?[angle,70,165]:[]
  const accepted=[]
  $('marks').innerHTML=bearings.map((a,i)=>{
-  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<12))return ''
+  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<(ring?22:tape?15:12)))return ''
   accepted.push(a)
+  if(tape)return tapePointer(a,i===0)
+  if(ring)return pointer(a,i===0)
   const path=$('shape').selectedIndex?'M-53 4Q0 -4 53 4':'M-30 20L0 0L30 20'
   return `<g transform="translate(1280 720) rotate(${a}) translate(0 -524)" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/>${i?'':`<path transform="translate(0 18)" d="${path}"/>`}</g>`
  }).join('')
