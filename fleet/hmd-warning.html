@@ -17,13 +17,17 @@ svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
 </select>
 <label>Bearing <input id="bearing" type="range" min="0" max="359" value="315"></label>
 <output id="angle"></output>
-<select id="shape" aria-label="Direction indicator"><option>Chevrons</option><option>Arcs</option><option selected>Warning ring</option><option>Bearing tape</option></select>
+<select id="shape" aria-label="Direction indicator"><option>01 · Chevrons</option><option>02 · Arcs</option><option>03 · Warning ring</option><option>04 · Bearing tape</option><option>05 · Clock badges</option><option>06 · Threat list</option><option selected>07 · Radial pointers</option><option>08 · Mini scope</option></select>
 <label><input id="flash" type="checkbox"> Pulse at 2 Hz</label>
 </nav>
 <svg viewBox="0 0 2560 1440" role="img" aria-label="Simulated aircraft-relative missile warnings over a flight screenshot">
 <image width="2560" height="1440" href="photos/HMD-warning.jpg"/>
 <g id="ring" transform="translate(1280 720)" fill="none" stroke="#91ffab" opacity=".65"></g>
 <g id="tape" transform="translate(1280 254)" fill="#91ffab" font-family="Consolas,monospace" font-size="24" text-anchor="middle"></g>
+<g id="scope" transform="translate(1620 318)" stroke="#91ffab" fill="none" stroke-width="2.5">
+ <circle r="126" fill="#06171b" fill-opacity=".29"/><circle r="64" stroke-opacity=".46" stroke-dasharray="5 7"/>
+ <path d="M0 -126v20 M0 126v-20 M-126 0h20 M126 0h-20 M-14 6L0 -9L14 6 M0 -9V14" stroke-width="4"/>
+</g>
 <g id="alert" fill="#ff5148" stroke="#ff5148" style="filter:drop-shadow(0 1px 3px #340000)">
 <g id="marks"></g>
 <g transform="translate(1280 115)">
@@ -31,13 +35,41 @@ svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
 <text id="message" y="12" font-family="Consolas,monospace" font-size="38" font-weight="bold" text-anchor="middle" stroke="none"></text>
 </g></g>
 </svg>
-<footer>Aircraft-relative: up is the nose, right is starboard. A solid red pointer or double mark identifies the primary threat. Hollow amber pointers indicate other bearings. Guidance alone has no missile bearing.</footer>
+<footer>Aircraft-relative: up is the nose, right is starboard. Red or double marks identify the primary threat. Clock positions are approximate. Distance from center does not indicate range. Guidance alone has no missile bearing.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
 if(q.has('export'))document.body.className='export'
 if(q.has('shape'))$('shape').selectedIndex=Number(q.get('shape'))
 if(q.has('mode'))$('scenario').selectedIndex=Number(q.get('mode'))
+$('scope').insertAdjacentHTML('beforeend',Array.from({length:12},(_,i)=>`<path transform="rotate(${30*i})" d="M0 -126v10"/>`).join(''))
+function extra(style,a,i){
+ const rad=a*Math.PI/180,ink=i?'#ffbf54':'#ff5148'
+ const clock=String(Math.round(a/30)%12||12).padStart(2,'0')
+ const at=r=>`translate(${1280+r*Math.sin(rad)} ${720-r*Math.cos(rad)})`
+ const text=(x,y,s,size)=>`<text x="${x}" y="${y}" fill="${ink}" stroke="none" text-anchor="middle" font-family="Consolas,monospace" font-weight="bold" font-size="${size}">${s}</text>`
+ let body
+ if(style===4){
+  body=`<g transform="${at(500)}"><path d="M-20 -24h40l14 14v20l-14 14h-40l-14 -14v-20Z" fill="#071624" fill-opacity=".62"/>
+   <path transform="rotate(${a})" d="M-10 -33L0 -47L10 -33Z" fill="${ink}"/>${text(0,11,clock,33)}</g>`
+ }else if(style===5){
+  const sector=['AHEAD','FRONT R','RIGHT','REAR R','AFT','REAR L','LEFT','FRONT L'][Math.round(a/45)%8]
+  body=`<g transform="translate(1280 ${193+52*i})">
+   <path d="M-159 -17v34" stroke-width="${i?3:7}"/>
+   <path transform="translate(-124 0) rotate(${a})" d="M0 -15L-9 12L0 6L9 12Z" fill="${i?'none':ink}"/>
+   ${text(-18,10,sector,28)}${text(112,10,clock+':00',27)}</g>`
+ }else if(style===6){
+  body=`<g transform="translate(1280 720) rotate(${a})">
+   <path d="M0 -115L-14 -214L0 -259L14 -214Z" fill="${i?'none':ink}" fill-opacity=".85"/>
+   <path d="M-22 -250L0 -279L22 -250" stroke-width="5"/> </g>`
+ }else{
+  body=`<g transform="translate(1620 318) rotate(${a})">
+   <path d="M0 -39V-79" stroke-dasharray="5 6" stroke-width="3"/>
+   <path d="M0 -115L-13 -87H13Z" fill="${i?'none':ink}"/>
+   ${i?'':'<path d="M-30 -131Q0 -139 30 -131" stroke-width="6"/>'}</g>`
+ }
+ return `<g stroke="${ink}" stroke-width="3" stroke-linejoin="round" fill="none">${body}</g>`
+}
 $('ring').innerHTML=Array.from({length:12},(_,i)=>`<g transform="rotate(${30*i})">
  <path d="M-42 -191.42 A196 196 0 0 1 42 -191.42" stroke-width="1.7" opacity=".65"/>
  <path d="M0 -196v${i%3?8:16}" stroke-width="${i%3?2:3}"/></g>`).join('')
@@ -62,6 +94,8 @@ function draw(){
  const mode=$('scenario').selectedIndex,angle=Number($('bearing').value)
  const ring=$('shape').selectedIndex===2
  const tape=$('shape').selectedIndex===3
+ const style=$('shape').selectedIndex
+ $('scope').style.display=style===7&&mode<2?'':'none'
  $('tape').style.display=tape&&mode<2?'':'none'
  $('ring').style.display=ring&&mode<2?'':'none'
  $('angle').textContent=String(angle).padStart(3,'0')+'°'
@@ -71,8 +105,9 @@ function draw(){
  const bearings=mode===0?[angle]:mode===1?[angle,70,165]:[]
  const accepted=[]
  $('marks').innerHTML=bearings.map((a,i)=>{
-  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<(ring?22:tape?15:12)))return ''
+  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<(ring||style===7?22:tape?15:12)))return ''
   accepted.push(a)
+  if(style>=4)return extra(style,a,accepted.length-1)
   if(tape)return tapePointer(a,i===0)
   if(ring)return pointer(a,i===0)
   const path=$('shape').selectedIndex?'M-53 4Q0 -4 53 4':'M-30 20L0 0L30 20'
