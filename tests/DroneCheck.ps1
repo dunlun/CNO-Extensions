@@ -29,7 +29,7 @@ class Drone {
 '@
 $src+=Slice 'readonly ScopeReturns' 'readonly Vector2[]'
 $src+=Slice 'public static bool Matches' 'public void Hide'
-$src+=Slice 'public void Begin' 'public void Draw'
+$src+=Slice 'public void Begin' 'internal void DrawContacts'
 $src+=@'
  public static void Check(){
   var a=new Aircraft();a.definition=a;CameraStateManager.i.followingUnit=a;

@@ -12,26 +12,32 @@ namespace CnoExtensions
     sealed class ContactBuffer
     {
         public struct Entry { public RwrThreatEntry Threat; public string Label; }
-        public readonly Entry[] Items=new Entry[24];
+        public const int HmdLimit=24;
+        public Entry[] Items=new Entry[HmdLimit];
         public int Count;
         public bool Classify;
         public void Clear(){
             Array.Clear(Items,0,Count);
             Count=0;Classify=false;
         }
-        public void Add(RwrThreatEntry t,string label){
+        public void Add(RwrThreatEntry t,string label,bool cockpit=false){
             if(float.IsNaN(t.RelativeBearing)||float.IsInfinity(t.RelativeBearing))return;
-            int i=Count;
-            while(i>0){
-                var prior=Items[i-1].Threat;
+            if(float.IsNaN(t.SignalStrength01)||float.IsInfinity(t.SignalStrength01))return;
+            // A crowded sector may consume all HMD candidates before the
+            // cockpit has even one return from a different bearing.
+            int low=0,high=Count;
+            while(low<high){
+                int mid=(low+high)/2;
+                var prior=Items[mid].Threat;
                 if((int)prior.State>(int)t.State ||
-                   (prior.State==t.State && prior.SignalStrength01>=t.SignalStrength01))break;
-                if(i<Items.Length)Items[i]=Items[i-1];
-                i--;
+                   (prior.State==t.State && prior.SignalStrength01>=t.SignalStrength01))low=mid+1;
+                else high=mid;
             }
-            if(i==Items.Length)return;
-            Items[i]=new Entry{Threat=t,Label=label};
-            if(Count<Items.Length)Count++;
+            if(!cockpit && low>=HmdLimit)return;
+            if(cockpit && Count==Items.Length)Array.Resize(ref Items,Count*2);
+            if(cockpit || Count<HmdLimit)Count++;
+            if(low+1<Count)Array.Copy(Items,low,Items,low+1,Count-low-1);
+            Items[low]=new Entry{Threat=t,Label=label};
         }
     }
 
@@ -43,7 +49,7 @@ namespace CnoExtensions
         readonly Dictionary<UnitDefinition,Profile> profiles=new Dictionary<UnitDefinition,Profile>();
         readonly List<Weapon> weapons=new List<Weapon>();
         bool scannedPrefab;
-        readonly Cue[] cues=new Cue[24];
+        readonly Cue[] cues=new Cue[ContactBuffer.HmdLimit];
         readonly Vector2[] positions=new Vector2[8];
         static readonly Color Green=new Color32(151,255,175,255),Amber=new Color32(255,202,96,255),
             Red=new Color32(255,99,89,255),Unknown=new Color32(195,215,217,255);
@@ -110,7 +116,7 @@ namespace CnoExtensions
             scannedPrefab=false;
             int count=0;
             Vector3 own=ac.transform.position;
-            for(int i=0;i<source.Count;i++){
+            for(int i=0;i<source.Count && i<cues.Length;i++){
                 var entry=source.Items[i];
                 var t=entry.Threat;
                 Unit unit=t.EmitterUnit;

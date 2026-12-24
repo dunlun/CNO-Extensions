@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.8 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.9 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+The enhanced cockpit scope considers all valid receiver contacts in priority order until 16 symbols fit. Overlapping emitters leave space for weaker contacts on other bearings. The HMD still evaluates the first 24 candidates and displays up to eight.
 
 [Salvo preview](fleet/rwr-salvo.html): the enhanced cockpit and Q-4D scopes apply the 16-symbol limit after missile grouping. Hidden missiles leave room for contacts from other directions. The preview uses 100 simulated missiles from one direction and one from the opposite direction.
 

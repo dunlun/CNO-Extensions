@@ -122,7 +122,7 @@ namespace CnoExtensions
                         case RwrThreatState.MissileGuidance: Guidance++;break;
                     }
                     if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
-                    if((collect||enhanced) && t.State!=RwrThreatState.None)Contacts.Add(t,label);
+                    if((collect||enhanced) && t.State!=RwrThreatState.None)Contacts.Add(t,label,enhanced);
                     if(drone!=null && t.State!=RwrThreatState.None)drone.Ping(t,label);
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
                     guiding.Add(t.EmitterUnit);

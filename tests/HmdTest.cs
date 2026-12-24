@@ -25,6 +25,7 @@ namespace UnityEngine {
  public static class Mathf{public const float Deg2Rad=.01745329252f,Rad2Deg=1/Deg2Rad;
  public static float Clamp01(float a){return Math.Max(0,Math.Min(1,a));}
  public static float Sqrt(float a){return (float)Math.Sqrt(a);}
+ public static float Abs(float a){return Math.Abs(a);}
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
  public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
@@ -97,7 +98,6 @@ namespace CnoEvil.Core{
  class RWRTriangulationProcessor{public static bool TryPeekTrack(FactionHQ h,Unit u,out TriangulationTrack t){t=u.track;return t!=null;}}
 }
 namespace CnoExtensions{
- class DroneRwr{public void Begin(){}public void Ping(RwrThreatEntry t,string label){}public void Warning(float bearing,float distance){}}
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
@@ -214,6 +214,38 @@ namespace CnoExtensions{
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
  }
+ static void EmitterTest(){
+  var own=new Aircraft();var f=new FlightSample{Enhanced=true};
+  var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+  var p=new Panel{cockpit=true};var drone=new DroneRwr();
+  for(int j=0;j<100;j++)receiver.ActiveThreats.Add(new RwrThreatEntry{
+   EmitterUnit=new Ship(),RelativeBearing=90,SignalStrength01=.9f,State=RwrThreatState.Search});
+  receiver.ActiveThreats.Add(new RwrThreatEntry{
+   EmitterUnit=new Ship(),RelativeBearing=270,SignalStrength01=.1f,State=RwrThreatState.Search});
+  Action sample=()=>{
+   f.SampleWarning(own,true);p.Begin();f.Picture.Draw(p,200,200,132,false);
+   Check(f.Searches==101 && f.Contacts.Count==101 && p.text==2,"cockpit opposite emitter");
+  };
+  sample();
+  var hmd=new HmdContacts();hmd.Sample(own,f.Contacts,null);
+  Check(Panel.steady.text==1,"HMD stays within 24 candidates");
+  hmd.Release();
+  f.Enhanced=false;f.SampleWarning(own,true);
+  Check(f.Contacts.Count==24,"HMD-only limit after switching pages");
+  f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,false);
+  Check(p.text==2 && p.x<165,"Q-4D opposite emitter");
+  f.Enhanced=true;
+  for(int j=0;j<20;j++)sample();
+  long baseline=GC.GetAllocatedBytesForCurrentThread();
+  for(int j=0;j<1000;j++)sample();
+  Check(GC.GetAllocatedBytesForCurrentThread()==baseline,"steady emitter allocations");
+  receiver.ActiveThreats.Clear();
+  for(int j=0;j<101;j++)receiver.ActiveThreats.Add(new RwrThreatEntry{
+   EmitterUnit=new Missile(),RelativeBearing=j==100?270:90,SignalStrength01=j==100?.1f:.9f});
+  f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,true);
+  Check(f.Missiles==101 && p.text==3 && p.x<165,"Q-4D opposite missile");
+  Console.WriteLine("101 emitters: both scopes retain opposite bearing, HMD limit preserved, zero allocations after warm-up (mock renderer)");
+ }
  static void ReceiverTest(){
   var own=new Aircraft();var f=new FlightSample{Enhanced=true};
   var receiver=new PhysRWRReceiver{AttachedAircraft=own};
@@ -274,6 +306,7 @@ namespace CnoExtensions{
   Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
  }
  public static void Main(){
+  EmitterTest();
   MissileFeedTest();
   ReceiverTest();
   ScopeTest();

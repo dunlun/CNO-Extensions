@@ -88,11 +88,7 @@ namespace CnoExtensions
         public void Warning(float bearing,float distance){
             returns.Add(bearing,36+94*distance,4,"M");
         }
-        public void Draw(FlightSample f,CockpitType lettering,bool useFont,string dll,ManualLogSource log){
-            if(!canvas)Create(lettering,useFont,dll,log);
-            Layout();
-            if(scale<=0)return;
-            scope.Begin(1/scale);
+        internal void DrawContacts(Panel scope,bool alert){
             int n=0;
             layout.Clear();
             for(int i=0;i<returns.Count && n<placed.Length;i++){
@@ -100,12 +96,12 @@ namespace CnoExtensions
                 float a=item.bearing*Mathf.Deg2Rad;
                 Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),pos=dir*item.radius;
                 if(item.priority==4){
-                    float max=f.MissileAlert && dir.y<0 && Mathf.Abs(dir.x)<.53f?108:130;
+                    float max=alert && dir.y<0 && Mathf.Abs(dir.x)<.53f?108:130;
                     if(!layout.Place(dir,Mathf.Min(max,item.radius),36,max,35,out pos))continue;
                 }else{
                     bool overlap=false;
                     for(int j=0;j<n;j++)if((placed[j]-pos).sqrMagnitude<34*34){overlap=true;break;}
-                    if(overlap || (f.MissileAlert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
+                    if(overlap || (alert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
                 }
                 placed[n++]=pos;
                 float x=Mid+pos.x,y=Mid+pos.y;
@@ -121,6 +117,13 @@ namespace CnoExtensions
                 }
                 scope.Center(x,y,32,locked?20:23,item.id,ink);
             }
+        }
+        public void Draw(FlightSample f,CockpitType lettering,bool useFont,string dll,ManualLogSource log){
+            if(!canvas)Create(lettering,useFont,dll,log);
+            Layout();
+            if(scale<=0)return;
+            scope.Begin(1/scale);
+            DrawContacts(scope,f.MissileAlert);
             if(!f.HasReceiver || f.MissileAlert){
                 Color ink=f.HasReceiver?Red:Amber;
                 scope.Line(114,27,216,27,new Color32(4,16,15,255),26);
