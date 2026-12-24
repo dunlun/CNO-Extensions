@@ -82,9 +82,13 @@ function page(a,img,ratio,rwr,selected){
   rail(-1,dividers)
   rail(1,dividers)
   const [first,second,third]=dividers.slice(1).map((v,i)=>(v+dividers[i])/2)
-  function block(v,label,value,right=false,ink=green){
+   function underline(v,right=false){
+    const reach=Math.sqrt((outer+5)**2-(v-y)**2)
+    line(right?w-10:10,v,x+(right?reach:-reach),v)
+   }
+   function block(v,label,value,right=false,ink=green){
    const l=right?w-10:10,align=right?'right':'left'
-   text(l,v,label,10,dim,align,col);line(l,v+7,l+(right?-col:col),v+7)
+    text(l,v,label,10,dim,align,col);underline(v+7,right)
    text(l,v+18,value,14,ink,align,col)
   }
   function gauge(v,n,c){for(let i=0;i<10;i++)box(10+i*col/10,v,col*.068,5,i<n?c:edge)}
@@ -102,12 +106,12 @@ function page(a,img,ratio,rwr,selected){
    line(w-col-12,235,w-col-12,309,amber,1.6)
    ;['TGT    01','BRG  040°','RNG 19 KM','ALT  8400'].forEach((t,i)=>text(w-10,244+19*i,t,11,i?green:amber,'right',col-2))
   }else{
-   block(first-17,'PRIMARY','SAM',false,amber);text(10,first+18,'LOCK',12,amber,'left')
+    block(first-9,'PRIMARY','SAM',false,amber);text(10,first+21,'LOCK',12,amber,'left')
    block(second-17,'SIGNAL','72%',false,amber);gauge(second+15,7,amber)
    block(third-9,'REL BRG','028°',false,amber)
-   text(10,238,'CONTACTS',10,dim,'left',col);line(10,245,10+col,245)
+    text(10,238,'CONTACTS',10,dim,'left',col);underline(245)
    ;['AIR   1','SAM   1','UNK   1','MSL   0'].forEach((t,i)=>text(10,256+16*i,t,12,i===1?amber:green,'left',col))
-   block(first-9,'DECOY','RDY',true);block(second-9,'MODE','MAN',true)
+    block(first-9,'DECOY','RDY',true);block(second-17,'MODE','MAN',true)
    block(third-9,'CM SEL',cmNames[selected],true)
    const width=Math.max(65,col+8)
    cmNames.forEach((name,i)=>{

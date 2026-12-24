@@ -1,4 +1,4 @@
-CNO Extensions 0.2.7 | Nuclear Option | Windows fleet test
+CNO Extensions 0.2.8 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -25,8 +25,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.2.7]
-       Fleet test build 0.2.7 ready
+       Loading [CNO Extensions 0.2.8]
+       Fleet test build 0.2.8 ready
 
 Controls (defaults)
   Left Ctrl + F10   Toggle the extension for this session
@@ -34,6 +34,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Wide TSD/RWR: check that thin underlines follow the scope with an
+    even gap and paired headings are level. Check PRIMARY during a lock.
   - FS-12: compare TGT FT and CONTACTS baselines. Cycle gun, missile and
     bomb icons. Check for black rectangles, clipping or blurred outlines.
   - KR-67: check both wingtips and all ten stations inside the rounded

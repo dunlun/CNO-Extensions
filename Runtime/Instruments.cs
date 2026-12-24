@@ -228,15 +228,22 @@ namespace CnoExtensions
             ui.Arc(cx,cy,outer,side<0 ? 104 : -76,side<0 ? 256 : 76,Panel.Curve,1);
         }
 
-        const float BottomRow=.744f;
+        const float TopRow=.16f, MiddleRow=.34f, BottomRow=.744f;
+        void Underline(bool right,float y)
+        {
+            // End on a concentric circle for equal clearance along the curve.
+            float r=outer+5f, dy=y-cy;
+            float reach=Mathf.Sqrt(Mathf.Max(0,r*r-dy*dy));
+            if(right)ui.Line(cx+reach,y,w-xL,y,Panel.Edge,.9f);
+            else ui.Line(xL,y,cx-reach,y,Panel.Edge,.9f);
+        }
         void Block(float x, float row, string label, string value, Color color)
         {
             float y = h*row;
             bool right = x>cx;
             var align = right ? TMPro.TextAlignmentOptions.Right : TMPro.TextAlignmentOptions.Left;
             ui.Text(x,y,column,9.5f,label,Panel.Dim,align);
-            float start = right ? x+3 : x;
-            ui.Line(start,y+6,start+column-3,y+6,Panel.Edge,.9f);
+            Underline(right,y+6);
             ui.Text(x,y+16,column,13,value,color,align);
         }
 
@@ -331,17 +338,17 @@ namespace CnoExtensions
                 ui.Center(w*.50f,h*.946f,94,11,"VC KT "+vc,Panel.Green);
                 return;
             }
-            Block(xL,.16f,"HDG",hdg,Panel.Green);
-            Block(xL,.34f,"IAS KT",F(indicated,"0"),Panel.Green);
-            ui.Text(xL,h*.34f+32,column,10,mach,Panel.Dim);
+            Block(xL,TopRow,"HDG",hdg,Panel.Green);
+            Block(xL,MiddleRow,"IAS KT",F(indicated,"0"),Panel.Green);
+            ui.Text(xL,h*MiddleRow+32,column,10,mach,Panel.Dim);
             Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
             Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
             Gauge(xL,BottomRow*h+26,f.Fuel,fuel);
             ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
             ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
-            Block(xR,.34f,sensor,state,Panel.Green);
-            if (radar) ui.Text(xR,h*.34f+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
+            Block(xR,MiddleRow,sensor,state,Panel.Green);
+            if (radar) ui.Text(xR,h*MiddleRow+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
             Block(xR,.57f,"VC KT",vc,Panel.Green);
             Block(xR,BottomRow,"TGT FT",targetAlt,Panel.Green);
             // The native target card keeps its tier, bearing and range at the bottom right.
@@ -399,14 +406,14 @@ namespace CnoExtensions
                 Countermeasures(ac);
                 return;
             }
-            Block(xL,.135f,"PRIMARY",kind,ink);
-            ui.Text(xL,h*.135f+30,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
+            Block(xL,TopRow,"PRIMARY",kind,ink);
+            ui.Text(xL,h*TopRow+28,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
             float power=main==null?0:Mathf.Clamp01(main.SignalStrength01);
-            Block(xL,.34f,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
-            Gauge(xL,h*.34f+29,power,ink);
+            Block(xL,MiddleRow,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
+            Gauge(xL,h*MiddleRow+29,power,ink);
             Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
             ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
-            ui.Line(xL,h*BottomRow+6,xL+column-3,h*BottomRow+6,Panel.Edge);
+            Underline(false,h*BottomRow+6);
             Contact(.79f,"AIR",air,Panel.Green);
             Contact(.84f,"SAM",sam,G.Amber);
             Contact(.89f,"OTH",other,Panel.Green);
@@ -444,8 +451,8 @@ namespace CnoExtensions
                     else cm[type]=Mathf.Max(0,cm[type])+ChaffDispenserSetup.StationAmmo(station);
                 }
             if(!compact){
-                Block(xR,.16f,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
-                Block(xR,.365f,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
+                Block(xR,TopRow,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
+                Block(xR,MiddleRow,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
                 Block(xR,.57f,"CM SEL",active<0?"--":Names[active],Panel.Green);
             }
             float width=compact?(w-12)/4:Mathf.Max(60,column+6);
