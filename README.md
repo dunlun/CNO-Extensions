@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.3.5 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.3.6 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+`HmdMissileWarnings` enables study 18 in `fleet/hmd-studies.html`. The screen overlay follows physical cockpit HUD visibility. Bearings are aircraft-relative even while looking sideways. Red marks the nearest position reported by CNO, or the strongest received missile signal when no positions are available. Amber marks other bearings. The overlay groups directions less than 12° apart and shows up to 16 symbols. Marker radius is fixed; it does not represent range. `fleet/hmd-atlas.html` exports the white masks in `Runtime/HmdWarning.png`.
 
 The physical HMD keeps one active countermeasure readout. `HmdIcons = false` restores the original artwork. `Runtime/HmdIcons.png` is the transparent 1024×256 canvas exported by `fleet/hmd.html?atlas` in FLARE, CHAFF, ECM, DECOY order.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.

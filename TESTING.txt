@@ -1,4 +1,4 @@
-CNO Extensions 0.3.5 | Nuclear Option | Windows fleet test
+CNO Extensions 0.3.6 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.3.5]
-       Fleet test build 0.3.5 ready
+       Loading [CNO Extensions 0.3.6]
+       Fleet test build 0.3.6 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,12 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Physical HMD: check MISSILE and the glowing symbols against the RWR.
+    Up is aircraft forward even when looking sideways. Red is primary,
+    amber is secondary. Nearby bearings merge. GUIDANCE alone should
+    show no missile icon. Compare the pulse with the cockpit banners.
+  - Check full map, external camera, respawn and Left Ctrl + F10.
+    HmdMissileWarnings = false disables only the new HMD warning.
   - Spawn and respawn without cycling countermeasures. Check for the
     custom icon and centered readout as soon as the displays attach.
   - Physical HMD: cycle FLARE, CHAFF, JAMMER and DECOY. Check the single

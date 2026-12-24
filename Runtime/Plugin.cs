@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.3.5.0")]
+[assembly: AssemblyVersion("0.3.6.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.5")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.6")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -22,6 +22,9 @@ namespace CnoExtensions
         ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting, fontSetting;
         readonly CockpitType lettering=new CockpitType();
         readonly HmdIcons icons=new HmdIcons();
+        readonly HmdWarning warning=new HmdWarning();
+        ConfigEntry<bool> warningSetting;
+        bool warningFailed;
         ConfigEntry<bool> iconSetting;
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
@@ -54,10 +57,11 @@ namespace CnoExtensions
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
+            warningSetting=Config.Bind("Display","HmdMissileWarnings",true,"Show glowing aircraft-relative missile bearings on the physical HMD.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.3.5 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.3.6 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -126,6 +130,8 @@ namespace CnoExtensions
 
         void ResetViews()
         {
+            warning.Release();warningFailed=false;
+            flight.Reset();
             icons.Reset();
             lettering.Restore();
             if(rotorStores!=null)rotorStores.Dispose();
@@ -150,6 +156,21 @@ namespace CnoExtensions
         }
 
         void LateUpdate()
+        {
+            UpdateDisplays();
+            if(warningFailed)return;
+            try{
+                if(!warningSetting.Value || !aircraft || aircraft.disabled || !portal || skipped || paused ||
+                   !enabledSetting.Value || !portal.Font){warning.Hide();return;}
+                warning.Refresh(aircraft,flight);
+            }catch(Exception e){
+                warningFailed=true;
+                warning.Release();
+                Logger.LogWarning("HMD missile overlay disabled: "+e.Message);
+            }
+        }
+
+        void UpdateDisplays()
         {
             try
             {
