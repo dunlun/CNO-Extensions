@@ -37,7 +37,7 @@ Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit
 
 For an identified aircraft, display the numeric part of its designation (FS-12 → 12, VT-7 → 7). Preserve a class-only or unknown indication if the receiver cannot identify the model. Never infer an exact aircraft type from a generic fighter classification.
 
-Use the same bearing line semantics in all designs (`fleet/hmd-contacts.html`):
+The [interactive HMD contact preview](fleet/hmd-contacts.html) uses these bearing lines:
 
 - Non-lethal, outside engagement range: short solid.
 - Lethal, inside engagement range: medium dashed.
