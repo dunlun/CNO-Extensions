@@ -22,8 +22,8 @@ function load(id){
 function panel(id,rwr,cruise,alert){
  const {height:h,cm}=profiles[id],tall=id==='UH-90',wide=id==='VL-49'
  const w=340,x=170
- const y=rwr?(wide?127:tall?183:162):(wide?111:149)
- const r=rwr?(wide?93:tall?147:126):(wide?71:97),o=r+(rwr?5:7)
+ const y=rwr?(wide?127:tall?183:162):(wide?111:146)
+ const r=rwr?(wide?93:tall?147:126):(wide?71:109),o=r+(rwr||!wide?5:7)
  const {canvas,g,line,arc,text,band,box,path}=pen(w,h)
  const red='#ff5246',cyan='#79efff'
  const speed=cruise?'092':'003',agl=cruise?'620':'042',vs=cruise?'+340':'−065'
@@ -74,7 +74,9 @@ function panel(id,rwr,cruise,alert){
  for(const side of [-1,1]){
   const right=side>0,l=right?332:8,align=right?'right':'left'
   const edgeAt=(v,p=0)=>x+side*Math.sqrt((o+p)**2-(v-y)**2)
-  const rails=rwr?(wide?[-.93,-.465,0,.465,.93]:[-.96,-.65,.65,.96]):[-.81,-.27,.27,.81]
+  // The helicopter header and footer already bound the outside rows.
+  const rails=wide?(rwr?[-.93,-.465,0,.465,.93]:[-.81,-.27,.27,.81]):
+   (rwr?[-.63,.63]:[-.33,.33])
   for(const i of rails){
    const v=y+o*i
    band(right?336:4,edgeAt(v),v,-side)
@@ -82,7 +84,7 @@ function panel(id,rwr,cruise,alert){
   const mid=right?0:180,sweep=rwr?79:74
   arc(x,y,o,bright,1.1,mid-sweep,mid+sweep)
   fields[+right].forEach(([title,value],i)=>{
-   const v=y+o*(rwr?(wide?(i-1.5)*.465:(i?1:-1)*.81):(i-1)*.54)
+   const v=y+o*(rwr?(wide?(i-1.5)*.465:(i?1:-1)*.81):(i-1)*(wide?.54:.66))
    const ink=rwr&&!right&&(!wide||!i)?(alert?red:amber):green
    if(rwr&&wide&&right&&!i){
     box(276,v-18,59,37,green)
