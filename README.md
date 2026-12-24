@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.4.1 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.4.2 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+`CameraRWR` is enabled by default. While the cockpit MISSILE warning is active, a temporary RWR covers the EOTS camera page. It uses the same detected seekers, missile warnings and five-second guidance transition hold as the banner. Search or hard lock alone leaves the camera visible. CNO keeps control of the camera and page selection, including its automatic return when the camera turns off. Select another page normally at any time. Set `CameraRWR = false` to disable this behavior independently.
 
 The [A12 preview](fleet/hmd-redesign.html) shows the selected 30% smaller hooks at radius 385 on a 1440-high reference display. The game projects active physical HUD renderer bounds into screen space at the display refresh rate. Overlapping line sections and intersecting ID labels retain 40% opacity. Labels fade as a unit. The preview uses fixed FS-12 regions.
 

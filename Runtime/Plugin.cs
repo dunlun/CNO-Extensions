@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyVersion("0.4.2.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.1")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.2")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -23,6 +23,9 @@ namespace CnoExtensions
         readonly CockpitType lettering=new CockpitType();
         readonly HmdIcons icons=new HmdIcons();
         readonly HmdContacts contacts=new HmdContacts();
+        readonly CameraRwr cameraRwr=new CameraRwr();
+        ConfigEntry<bool> cameraRwrSetting;
+        bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
         bool contactFailure;
         float nextFontScan;
@@ -59,10 +62,11 @@ namespace CnoExtensions
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
             contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
+            cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.4.1 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.4.2 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -132,6 +136,7 @@ namespace CnoExtensions
 
         void ResetViews()
         {
+            cameraRwr.Dispose();cameraRwrFailed=false;
             contacts.Release();contactFailure=false;nextFontScan=0;
             flight.Reset();
             appliedIcon=null;
@@ -212,13 +217,15 @@ namespace CnoExtensions
                 SyncHmd(true);
                 if (skipped || !portal.Font){contacts.Hide();return;}
                 if(model==Fleet.Tarantula && center==null)center=new CenterPage(portal,Logger);
+                PortalPage eots=null;
                 // Release moved pages before reattaching so swapping slots does
                 // not capture an already transformed scope as the original.
                 for(int i=0;i<Slots.Length;i++)
                 {
                     PortalPage page;
-                    if(!portal.TryGetSlotPage(Slots[i],out page) ||
-                       !(page is PortalPageTsd || page is PortalPageRwr) || !page.Root ||
+                    if(!portal.TryGetSlotPage(Slots[i],out page))page=null;
+                    if(page is PortalPageEots)eots=page;
+                    if(!(page is PortalPageTsd || page is PortalPageRwr) || !page.Root ||
                        !page.Root.gameObject.activeInHierarchy || Array.IndexOf(pages,page,0,i)>=0)
                         page=null;
                     pages[i]=page;
@@ -233,6 +240,16 @@ namespace CnoExtensions
                     catch(Exception e){ContactError(e);}
                 }
                 flight.Sample(ac,collect);
+                if(!cameraRwrFailed){
+                    try{
+                        if(cameraRwr.Refresh(portal,cameraRwrSetting.Value?eots:null,model,flight,framesSetting.Value))
+                            nextFontScan=0;
+                    }catch(Exception e){
+                        cameraRwrFailed=true;
+                        cameraRwr.Dispose();
+                        Logger.LogWarning("Camera RWR disabled for this flight: "+e.Message);
+                    }
+                }
                 if(!collect)contacts.Hide();
                 for(int i=0;i<pages.Length;i++)
                     if(pages[i]!=null)UpdatePage(ref views[i],pages[i]);

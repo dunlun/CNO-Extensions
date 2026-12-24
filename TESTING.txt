@@ -1,4 +1,4 @@
-CNO Extensions 0.4.1 | Nuclear Option | Windows fleet test
+CNO Extensions 0.4.2 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.4.1]
-       Fleet test build 0.4.1 ready
+       Loading [CNO Extensions 0.4.2]
+       Fleet test build 0.4.2 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,12 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Open EOTS manually and through automatic camera switching. A search or
+    lock alone should leave the camera visible. During a MISSILE warning
+    check for a live RWR over EOTS and an unchanged neighboring display.
+    Keep the camera active: it should reappear when the warning clears.
+    Repeat while cycling pages, closing the camera, and toggling the mod.
+    CameraRWR = false disables only the temporary page.
   - Rotate through contacts at the heading, speed, altitude, weapon and
     countermeasure readouts. Check that overlapping A12 markings fade
     and recover as you turn, including at different zoom settings.
