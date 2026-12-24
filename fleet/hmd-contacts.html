@@ -10,95 +10,90 @@ input{vertical-align:middle;accent-color:#91ecba}output,span{color:#91ecba}svg{d
 h2{font-size:17px;font-weight:500;letter-spacing:.3px;margin:0;padding:12px 16px;background:#102123}span{margin-right:15px}
 .export main{padding:0;max-width:none}.export header,.export nav,.export footer{display:none}
 @media(max-width:820px){#views{grid-template-columns:1fr}}
+@keyframes launch{50%{opacity:.15}}
+@media(prefers-reduced-motion:no-preference){body:not(.export):not(.steady) .launch{animation:launch .333333s steps(1,end) infinite}}
 </style>
 <main>
 <header><h1>FS-12 / HMD emitter bearings</h1>Simulated RWR contacts · Preview only</header>
 <nav><select id="style" aria-label="Layout"></select>
-<select id="mode" aria-label="Contact scenario"><option>Four emitters</option><option>Single track</option><option>Close bearings</option><option>Search only</option><option>Guidance</option></select>
+<select id="mode" aria-label="Contact scenario"><option>All threat levels</option><option>Hard lock (STT)</option><option>Close bearings</option><option>Non-lethal</option><option>Missile launch</option><option>Lethal range</option></select>
 <label>Rotate <input type="range" min="-180" max="180" value="0" id="bearing"></label><output id="value"></output>
-<label><input id="unknown" type="checkbox"> Unclassified</label><button id="reset">Reset</button></nav>
+<label><input id="unknown" type="checkbox"> Unclassified</label><label><input id="steady" type="checkbox"> Pause flashing</label><button id="reset">Reset</button></nav>
 <div id="views"></div>
-<footer>Aircraft-relative bearings, nose up. 01 uses illustrative reference codes. 02–12 use receiver classes. 09 underlines tracking emitters. 10 uses one segment for search, two for track and three for guidance. 11 shows degrees relative to the nose. 12 spells out radar state. Click a panel to enlarge or return.</footer>
+<footer>Short solid: outside engagement range. Medium dashed: inside engagement range. Long solid: STT or launch. Only the launching emitter symbol flashes. Aircraft nose up. All states are simulated. Click a panel to enlarge or return.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
 if(q.has('export'))document.body.className='export'
-const names=['Reference codes','Native RWR symbols','Class and state','Tracking only','Twin lines','Inverse labels','Contact shapes','Priority bearing','Airborne hats','Segmented bearings','Relative azimuth','Offset labels']
+const names=['Reference codes','Native RWR symbols','Class and state','Critical only','Underlined symbols','Inverse labels','Contact shapes','Priority bearing','Airborne hats','Capped bearings','Relative azimuth','Offset labels']
 $('style').innerHTML=['Compare 01–04',...names.map((n,i)=>`${String(i+1).padStart(2,'0')} · ${n}`),'Compare 05–08','Compare 09–12','Original screenshot'].map(n=>`<option>${n}</option>`).join('')
-$('style').selectedIndex=Number(q.get('id')||14)
+$('style').selectedIndex=Number(q.get('id')||0)
+$('mode').selectedIndex=Number(q.get('mode')||0)
 const green='#97ffaf',amber='#ffca60',red='#ff6359'
 const contacts=[
  // angle, reference code, RWR symbol, class, state
- [-76,'16','F','FTR',1],[-19,'11','S','SAM',0],[43,'2','F','FTR',1],[153,'P','N','NAV',0]
+ [-76,'16','F','FTR',1],[-19,'11','S','SAM',0],[43,'2','F','FTR',3],[153,'P','N','NAV',2]
 ]
 function cues(style){
  const mode=$('mode').selectedIndex,unknown=$('unknown').checked
  const data=contacts.map(([a,ref,symbol,cls,state],i)=>({
   a:(mode===2?[34,43,46,153][i]:a)+Number($('bearing').value),
   label:unknown?'U':style===1?ref:style===3?cls:symbol,
-  state:mode===3?0:mode===4&&i===2?2:state,
+  state:[state,2,state,0,3,1][mode],
   priority:[.71,.35,.92,.28][i]
- })).filter((t,i)=>(mode!==1||i===2)&&(style!==4||t.state))
+ })).filter((t,i)=>((mode!==1&&mode!==4)||i===2)&&(style!==4||t.state>=2))
  data.sort((a,b)=>b.state-a.state)
  const used=[]
  if(style===8)data.sort((a,b)=>b.state-a.state||b.priority-a.priority)
  return data.map((t,idx)=>{
   const rad=t.a*Math.PI/180,x=Math.sin(rad),y=-Math.cos(rad),short=style===4
-  const ink=style<=2||style===5||style===9||style===10||!t.state||style===6&&t.state===1?green:t.state===2?red:amber
+  const ink=style<=2||style===5||style===9||style===10||!t.state||style===6&&t.state===1?green:t.state>=2?red:amber
   const size=style===3?23:style===7?22:27,w=style===7?46:t.label.length*size*.61+12
   // Stagger adjacent labels along their measured rays without moving bearings.
-  let r=short?213:style===12?166:style===11?233:254
+  let r=short?230:style===12?201:style===11?233:254
   if(y<-.94)r=Math.min(r,232)
   const crowded=()=>used.some(p=>Math.abs(p.x-r*x)<(style===12?110:style===11?64:(w+p.w)/2+7)&&Math.abs(p.y-r*y)<(style>=11?56:36))
-  while(r>130&&crowded())r-=44
+  const length=[44,90,138,138][t.state]
+  const gap=style===12?5:style===11?50:style===7?35:style===3?42:29
+  while(r-44>=length+gap+40&&crowded())r-=44
   if(crowded())return ''
   used.push({x:r*x,y:r*y,w})
-  const gap=Math.min((w/2+6)/Math.abs(x),22/Math.abs(y))
-  const end=r-gap,start=Math.max(68,end-(short?49:style===1?[77,132,111,68][['16','11','2','P'].indexOf(t.label)]||80:t.state?106:57))
+  const end=r-gap,start=end-length
   const line=(d,width,dash='')=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${width}" stroke-dasharray="${dash||'none'}"/>`
+  const stem=line(`M0 ${-end}v${length}`,t.state>=2?3:2.4,t.state===1?'10 6':'')
+  const flash=t.state===3?'class="launch"':''
   if(style>=5){
-   const tip=r-(style===7?35:27),length=Math.min(tip-63,t.state?109:53)
-   const ray=(len,dx=0,weight=2.2)=>line(`M${dx} ${-tip}v${Math.min(len,tip-62)}`,weight)
-   let strokes='',badge='',color=ink
+   let strokes=stem,badge='',color=ink
    if(style===9){
-    strokes=ray(82)
     if(t.label==='F')badge=line('M-16 -17L0 -29L16 -17',2.4)
-    if(t.state)badge+=line(`M-14 16h28${t.state===2?'M-14 22h28':''}`,2.8)
+    if(t.state>=2)badge+=line('M-14 16h28',2.8)
    }else if(style===10){
-    for(let k=0;k<=t.state;k++)strokes+=line(`M0 ${-tip+k*42}v31`,3.4)
-    strokes+=line(`M-6 ${-tip-2}h12`,2.5)
+    strokes+=line(`M-6 ${-end}h12`,2.5)
    }else if(style===11){
     const az=String((t.a+720)%360).padStart(3,'0')+'°'
-    strokes=line(`M0 ${-r+50}v${Math.min(74,r-108)}`,2.4)
     badge=`<text y="31" fill="${ink}" font-family="Consolas,monospace" font-size="20" text-anchor="middle">${az}</text>`
    }else if(style===12){
     const side=x<0?-1:1,elbow=r-5
-    const tag=t.label+' '+['SRCH','TRK','GUID'][t.state]
-    return `<g transform="rotate(${t.a})">${line(`M0 -70V${-elbow}`,2.4)}
+    const tag=t.label+' '+['FAR','IN','STT','LAUNCH'][t.state]
+    return `<g transform="rotate(${t.a})">${stem}
      <g transform="translate(0 ${-elbow}) rotate(${-t.a})">${line(`M0 0h${side*97}`,2.4)}
-     <text x="${side*49}" y="-8" font-size="22" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace">${tag}</text></g></g>`
+     <text ${flash} x="${side*49}" y="-8" font-size="20" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace">${tag}</text></g></g>`
    }else if(style===5){
-    strokes=t.state?ray(length,-3.6)+ray(length,3.6):ray(length)
-    if(t.state===2)strokes+=ray(length)
-    badge=t.state?line('M-12 16H12',2.4):''
+    badge=line('M-12 16H12',2.4)
    }else if(style===6){
-    strokes=ray(length,0,t.state?3:2)
     badge=`<rect x="-16" y="-17" width="32" height="34" fill="${t.state?ink:'none'}" stroke="${ink}" stroke-width="2"/>`
     if(t.state)color='#0a2520'
    }else if(style===7){
-    strokes=ray(length)
     badge=({F:line('M0 -25L24 0L0 25L-24 0Z',2.4),S:line('M-18 -18H18V18H-18Z',2.4),N:line('M-22 -15H22V6L12 17H-12L-22 6Z',2.4)})[t.label]||`<circle r="19" fill="none" stroke="${ink}" stroke-width="2"/>`
    }else{
-    strokes=ray(idx?28:145,0,idx?2:3)
     if(!idx)badge=line('M-17 -11V-19H-9 M9 -19H17V-11 M-17 11V19H-9 M9 19H17V11',2.6)
    }
-   return `<g transform="rotate(${t.a})" opacity="${style===8&&idx&&!t.state?.64:1}">${strokes}<g transform="translate(0 ${-r}) rotate(${-t.a})">${badge}<text y="${size*.32}" text-anchor="middle" fill="${color}" font-family="Consolas,monospace" font-size="${size}">${t.label}</text></g></g>`
+   return `<g transform="rotate(${t.a})" opacity="${style===8&&idx&&!t.state?.64:1}">${strokes}<g ${flash} transform="translate(0 ${-r}) rotate(${-t.a})">${badge}<text y="${size*.32}" text-anchor="middle" fill="${color}" font-family="Consolas,monospace" font-size="${size}">${t.label}</text></g></g>`
   }
   const marked=t.state&&style>=3
-  const stem=line(`M0 ${-start}V${-end}`,style===1?2.1:marked?3.2:2.4,style===3&&!t.state?'8 6':'')
   const cap=style===2&&t.state?line(`M-7 ${-start}h14`,2.5):''
   const frame=marked?line(`M${-w/2+6} -16h-7v32h7 M${w/2-6} -16h7v32h-7`,2.5):''
-  return `<g transform="rotate(${t.a})">${stem}${cap}<g transform="translate(0 ${-r}) rotate(${-t.a})">${frame}
+  return `<g transform="rotate(${t.a})">${stem}${cap}<g ${flash} transform="translate(0 ${-r}) rotate(${-t.a})">${frame}
   <text y="${size*.32}" text-anchor="middle" fill="${ink}" font-family="Consolas,monospace" font-size="${size}">${t.label}</text></g></g>`
  }).join('')
 }
@@ -115,6 +110,7 @@ function render(){
 }
 $('views').onclick=e=>{const panel=e.target.closest('article');if(panel){const i=Number(panel.dataset.id);$('style').selectedIndex=$('views').classList.contains('full')?(i>=9?14:i>=5?13:0):i;render()}}
 for(const id of ['style','mode','bearing','unknown'])$(id).oninput=render
-$('reset').onclick=()=>{$('bearing').value=0;$('mode').selectedIndex=0;$('unknown').checked=false;render()}
+$('steady').onchange=()=>document.body.classList.toggle('steady',$('steady').checked)
+$('reset').onclick=()=>{$('bearing').value=0;$('mode').selectedIndex=0;$('unknown').checked=$('steady').checked=false;$('steady').onchange();render()}
 render()
 </script></html>

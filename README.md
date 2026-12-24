@@ -33,3 +33,12 @@ Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit
 В одиночном вылете на FS-12 выбрать TSD и RWR. Проверить переключение оружия, контрмер, страниц и возврат на исходные страницы. Сравнить экраны с включённым и выключенным слоем. Проверить, что ряд `LSR / RDR / FLA / NAV` остаётся читаемым. В `BepInEx\LogOutput.log` искать `CNO Extensions`, строки `Attached`, `Stores attached`, `physical mounts` и сообщения об ошибках.
 
 `FS12.html` и файлы изображений — отдельный макет с демонстрационными данными. Игра для работы плагина их не читает.
+### HMD emitter display convention (preview only)
+
+Use the same bearing line semantics in all designs (`fleet/hmd-contacts.html`):
+
+- Non-lethal, outside engagement range: short solid.
+- Lethal, inside engagement range: medium dashed.
+- Critical, confirmed single-target track (STT) or missile launch: long solid. Flash only the launching emitter symbol rapidly; keep its line steady. STT alone has a steady symbol.
+
+The preview uses simulated states and a 3 Hz flash. For live integration, require evidence of engagement range, lock and launch attribution. Signal strength alone cannot establish weapon reach. Do not treat unknown range as safe or generic tracking as confirmed STT.
