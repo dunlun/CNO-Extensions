@@ -128,4 +128,14 @@ onkeydown=e=>{
  if(/^[1-5]$/.test(key))$('modes').children[Number(key)-1].click()
 }
 onresize=render
+for(const [id,[label]] of Object.entries(typefaces))$('font').add(new Option(label,id))
+$('font').onchange=async()=>{
+ const chosen=$('font').value
+ if(chosen)await document.fonts.load(`16px ${chosen}`)
+ if(chosen===$('font').value){face=chosen;render()}
+}
+if(Object.hasOwn(typefaces,params.get('font'))){
+ $('font').value=params.get('font')
+ $('font').onchange()
+}
 load(Math.max(0,fleet.findIndex(a=>a.id===params.get('id'))))

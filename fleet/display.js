@@ -1,4 +1,9 @@
-// All positions are in unprojected display units. Photos supply the terrain and selected cockpit icon.
+// Match cap heights so that changing typeface preserves the instrument scale.
+const typefaces={
+ B612:['B612 Mono Bold',.92],Chakra:['Chakra Petch SemiBold',1],
+ Raj:['Rajdhani Bold',1.08],Share:['Share Tech Mono',1]
+}
+let face=''
 const green='#74f69b',dim='#8dc6a5',edge='#296648',bright='#3aca80',dark='#03090c',amber='#ffc053'
 function pen(w,h){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
@@ -7,7 +12,13 @@ function pen(w,h){
  function line(x,y,a,b,c=edge,t=1){g.strokeStyle=c;g.lineWidth=t;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()}
  function arc(x,y,r,c,t=1,s=0,e=360){g.beginPath();g.arc(x,y,r,s*Math.PI/180,e*Math.PI/180);g.strokeStyle=c;g.lineWidth=t;g.stroke()}
  function text(x,y,str,size=12,c=green,align='center',max=w){
-  g.font=`bold ${size}px Consolas, monospace`;g.fillStyle=c;g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y+.5,max)
+   g.font=face?`${size*typefaces[face][1]}px ${face}`:`bold ${size}px Consolas, monospace`
+   g.fillStyle=c;g.textAlign=align;g.textBaseline='middle'
+   if(face){
+    const m=g.measureText('H')
+    y+=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2
+   }
+   g.fillText(str,x,y+.5,max)
  }
  function path(d,c=bright,fill=null,t=1.3){const p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}g.strokeStyle=c;g.lineWidth=t;g.stroke(p)}
  function band(x,b,y,side=1){
