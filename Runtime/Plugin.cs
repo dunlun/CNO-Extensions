@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.4.3.0")]
+[assembly: AssemblyVersion("0.4.4.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.3")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.4")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -66,7 +66,7 @@ namespace CnoExtensions
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.4.3 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.4.4 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;

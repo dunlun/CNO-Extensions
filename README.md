@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.4.3 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.4.4 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+HMD contact strokes use a one-screen-pixel opacity transition at the edges. At 1440p the hooks and normal rays are 2 pixels wide, with 2.5-pixel critical rays. Low resolutions have a minimum width for readability. Cockpit meshes and game graphics settings are unchanged.
 
 On compact displays such as the KR-67 and CI-22, the TSD keeps heading, airspeed and altitude. The RWR reports searching radars (`SRCH`), hard locks (`LOCK`) and emitters providing missile guidance (`GUIDE`). `TRK` is the sum of locks and guidance. Missile seekers count separately under `MSL`. Rotorcraft keep the hover/cruise indication on the TSD and show `SRCH` on the RWR until a missile warning takes priority.
 

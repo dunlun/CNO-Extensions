@@ -1,4 +1,4 @@
-CNO Extensions 0.4.3 | Nuclear Option | Windows fleet test
+CNO Extensions 0.4.4 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.4.3]
-       Fleet test build 0.4.3 ready
+       Loading [CNO Extensions 0.4.4]
+       Fleet test build 0.4.4 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Check the edges of diagonal HMD hooks and bearing lines against sky
+    and terrain during a slow turn. Look for jagged steps, shimmer, gaps
+    at the tips or breaks where lines cross dimmed areas.
   - KR-67 and CI-22: TSD shows HDG / KT / FT, RWR shows SRCH / LOCK /
     GUIDE. Check amber locks, red guidance and clearance beside DEC.
     TRK should equal LOCK plus GUIDE. Test the EOTS warning overlay too.
