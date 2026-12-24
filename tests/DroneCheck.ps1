@@ -4,6 +4,7 @@ $file=Get-Content "$PSScriptRoot\..\Runtime\DroneRwr.cs" -Raw
 function Slice($a,$b){$i=$file.IndexOf($a);$file.Substring($i,$file.IndexOf($b,$i)-$i)}
 $src=@'
 using System;
+using CnoExtensions;
 namespace DroneChecks {
 class Unit { public static implicit operator bool(Unit u){return u!=null;} }
 class Aircraft:Unit {
@@ -26,11 +27,9 @@ class Mathf {
 }
 class Drone {
 '@
-$src+=Slice 'struct Return' 'readonly Vector2[]'
-$src+='int count;'
+$src+=Slice 'readonly ScopeReturns' 'readonly Vector2[]'
 $src+=Slice 'public static bool Matches' 'public void Hide'
-$src+=Slice 'public void Begin' 'public void Warning'
-$src+=Slice 'void Add(' 'public void Draw'
+$src+=Slice 'public void Begin' 'public void Draw'
 $src+=@'
  public static void Check(){
   var a=new Aircraft();a.definition=a;CameraStateManager.i.followingUnit=a;
@@ -51,14 +50,18 @@ $src+=@'
   for(int i=0;i<100;i++){t.RelativeBearing=i;d.Ping(t,"UNK");}
   t.State=RwrThreatState.Track;d.Ping(t,"AIR");
   t.State=RwrThreatState.MissileGuidance;d.Ping(t,"SAM");d.Ping(t,"M");
-  if(d.count!=16 || d.returns[0].id!="M" || d.returns[1].id!="S" ||
+  if(d.returns.Count!=103 || d.returns[0].id!="M" || d.returns[1].id!="S" ||
      d.returns[2].id!="A" || d.returns[3].id!="U")throw new Exception("priority");
-  d.Begin();if(d.count!=0)throw new Exception("reset");
+  d.Begin();if(d.returns.Count!=0)throw new Exception("reset");
+  for(int j=0;j<100;j++)d.Warning(90,.1f);
+  d.Warning(270,.9f);
+  if(d.returns[100].bearing!=270)throw new Exception("lost distant bearing");
  }
 }
 public class DroneTest { public static void Run(){Drone.Check();} }
 }
 '@
+$src+="`n"+(Get-Content "$PSScriptRoot\..\Runtime\ScopeReturns.cs" -Raw).Replace('using System;','')
 Add-Type -TypeDefinition $src
 [DroneChecks.DroneTest]::Run()
 'Q-4D identity, camera visibility and contact priority checks passed'

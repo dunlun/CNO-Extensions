@@ -69,11 +69,10 @@ namespace CnoExtensions
             public int level;
         }
         readonly Mark[] marks=new Mark[16];
-        readonly Vector2[] bearings=new Vector2[16];
-        readonly float[] distances=new float[16];
+        readonly ScopeReturns missiles=new ScopeReturns();
         readonly Vector2[] rim=new Vector2[16];
         readonly MissileLayout layout=new MissileLayout();
-        int missiles,count,rimCount;
+        int count,rimCount;
         static readonly string[] codes=Codes();
         static string[] Codes(){
             var result=new string[Fleet.Names.Length];
@@ -83,19 +82,9 @@ namespace CnoExtensions
             }
             return result;
         }
-        public void Clear(){missiles=count=rimCount=0;}
+        public void Clear(){missiles.Clear();count=rimCount=0;}
         public void Missile(float bearing,float distance){
-            if(float.IsNaN(distance)||float.IsInfinity(distance)||float.IsNaN(bearing)||float.IsInfinity(bearing))return;
-            int i=missiles;
-            while(i>0 && distances[i-1]>distance){
-                if(i<distances.Length){distances[i]=distances[i-1];bearings[i]=bearings[i-1];}
-                i--;
-            }
-            if(i==distances.Length)return;
-            float a=bearing*Mathf.Deg2Rad;
-            bearings[i]=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
-            distances[i]=Math.Max(0,Math.Min(1,distance));
-            if(missiles<distances.Length)missiles++;
+            if(!float.IsInfinity(distance))missiles.Add(bearing,.26f+.56f*Mathf.Clamp01(distance),4,"M");
         }
         static string Identify(Aircraft ac,ContactBuffer.Entry entry,bool classify){
             if(!classify)return "U";
@@ -129,14 +118,17 @@ namespace CnoExtensions
         public string Resolve(Aircraft ac,ContactBuffer source){
             count=rimCount=0;
             layout.Clear();
-            for(int i=0;i<missiles;i++){
+            for(int i=0;i<missiles.Count && count<marks.Length;i++){
+                var entry=missiles[i];
+                float a=entry.bearing*Mathf.Deg2Rad;
+                Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
                 Vector2 pos;
-                if(!layout.Place(bearings[i],.26f+.56f*distances[i],.26f,.82f,.24f,out pos))continue;
-                marks[count++]=new Mark{position=pos,direction=bearings[i],level=4,id="M"};
+                if(!layout.Place(dir,entry.radius,.26f,.82f,.24f,out pos))continue;
+                marks[count++]=new Mark{position=pos,direction=dir,level=4,id="M"};
                 // Nearly identical directions share a tick but retain both M labels.
                 int j=0;
-                while(j<rimCount && (rim[j]-bearings[i]).sqrMagnitude>=.16f*.16f)j++;
-                if(j==rimCount)rim[rimCount++]=bearings[i];
+                while(j<rimCount && (rim[j]-dir).sqrMagnitude>=.16f*.16f)j++;
+                if(j==rimCount)rim[rimCount++]=dir;
             }
             string primary=null;
             for(int i=0;i<source.Count && (i==0 || count<marks.Length);i++){

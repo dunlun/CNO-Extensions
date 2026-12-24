@@ -63,7 +63,9 @@ if(missiles){
  el('scene').add(new Option('Three missiles · 15° span'))
  el('scene').add(new Option('Three missiles · 16° span'))
  el('scene').add(new Option('Pair · same bearing'))
+ el('scene').add(new Option('Salvo · 100 + 1 opposite'))
  if(new URLSearchParams(location.search).has('pair'))el('scene').selectedIndex=4
+ if(new URLSearchParams(location.search).has('salvo'))el('scene').selectedIndex=8
 }
 const designs=missiles?[
  ['Open chevron','Original 01. A circled M and a small outward chevron mark the bearing.'],
@@ -109,6 +111,11 @@ function contacts(scene,bearing,tier){
    rows.splice(1,0,['M',a+7,39,3],['M',a+(scene===5?15:16),104,3])
  }
  if(missiles&&scene===7)rows.splice(1,0,['M',+el('missile').value,39,3])
+ if(missiles&&scene===8){
+   const a=+el('missile').value
+   for(let j=1;j<100;j++)rows.splice(j,0,['M',a,39,3])
+   rows.splice(100,0,['M',a+180,104,3])
+ }
  return rows.map(([id,a,r,state])=>{
    if(state!==3)id=tier===2?'U':tier===1&&/^\d/.test(id)?'A':id
    return {id,a,r,state,x:r*Math.sin(a*rad),y:-r*Math.cos(a*rad)}
@@ -160,8 +167,10 @@ function draw(variant,rows,alert,phase){
  const near=(a,b)=>Math.abs((a-b+540)%360-180)<=15
  for(let t of rows){
    if(t.state===3){
-     const close=shown.filter(p=>near(p.a,t.a))
-     if(el('filter').checked&&close.some((p,i)=>close.some((q,j)=>i<j&&near(p.a,q.a))))continue
+     if(el('filter').checked){
+       const close=shown.filter(p=>near(p.a,t.a))
+       if(close.some((p,i)=>close.some((q,j)=>i<j&&near(p.a,q.a))))continue
+     }
      let best=0
      const original=t.r
      for(let step=0;step<=32&&best<31.68;step++){
@@ -233,6 +242,10 @@ function render(){
  const rows=active?contacts(scene,bearing,el('tier').selectedIndex):[]
  const alert=active&&scene>=2,blink=alert&&el('flash').checked
  const pairs=designs.map((_,i)=>[draw(i,rows,alert,true),blink&&draw(i,rows,true,false)])
+ if(missiles){
+   const total=rows.filter(t=>t.state===3).length
+   grid.children[3].querySelector('p').textContent=designs[3][1]+(total?` Showing ${pairs[3][0].dataset.missiles} of ${total} missile symbols.`:'')
+ }
  let frame=0
  function show(){pairs.forEach((pair,i)=>grid.children[i].children[1].replaceChildren(pair[frame]))}
  show()

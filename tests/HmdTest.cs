@@ -196,8 +196,21 @@ namespace CnoExtensions{
   draw();Check(p.text==2&&p.rays==1&&p.rayStart<248&&p.rayEnd>330,"continuous line behind N");
   b.Clear();
   scope.Clear();scope.Missile(float.NaN,0);draw();Check(p.text==0,"invalid bearing");
-  for(int j=0;j<100;j++)scope.Missile(90,1);
-  scope.Missile(270,0);draw();Check(p.text==3&&p.x<200,"crowded");
+  Action salvo=()=>{
+   scope.Clear();
+   for(int j=0;j<100;j++)scope.Missile(90,.1f);
+   scope.Missile(270,1);draw();
+  };
+  salvo();Check(p.text==3&&p.ticks==2&&p.rays==3,"distant bearing after 100 grouped returns");
+  for(int i=0;i<20;i++)salvo();
+  long baseline=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<1000;i++)salvo();
+  long bytes=GC.GetAllocatedBytesForCurrentThread()-baseline;
+  Check(bytes==0,"salvo allocations");
+  Console.WriteLine("1000 x 101 missile inputs: distant bearing retained, zero allocations after warm-up (mock renderer)");
+  scope.Clear();
+  for(int i=0;i<24;i++)scope.Missile(i*15,.8f);
+  draw();Check(p.text==16 && p.ticks==16,"visible symbol limit");
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
  }

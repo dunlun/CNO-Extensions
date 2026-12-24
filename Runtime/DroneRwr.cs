@@ -11,18 +11,12 @@ namespace CnoExtensions
     // The Hammerhead doesn't need a PortalMFD to use its existing local receiver.
     sealed class DroneRwr
     {
-        struct Return {
-            public float bearing,radius;
-            public int priority;
-            public string id;
-        }
-        readonly Return[] returns=new Return[16];
+        readonly ScopeReturns returns=new ScopeReturns();
         readonly Vector2[] placed=new Vector2[16];
         readonly MissileLayout layout=new MissileLayout();
         static readonly Color Green=new Color32(131,255,171,255),Red=new Color32(255,99,89,255),
             Amber=new Color32(255,202,96,255),Dim=new Color32(144,194,171,255);
         const float Mid=165;
-        int count;
         Canvas canvas;
         RectTransform anchor;
         Panel bezel,scope;
@@ -40,7 +34,7 @@ namespace CnoExtensions
         public void Release(){
             Hide();
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
-            canvas=null;anchor=null;bezel=scope=null;scale=0;count=0;
+            canvas=null;anchor=null;bezel=scope=null;scale=0;returns.Clear();
         }
         void Create(CockpitType lettering,bool useFont,string dll,ManualLogSource log){
             canvas=new GameObject("CNOX Q-4D RWR",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
@@ -83,29 +77,16 @@ namespace CnoExtensions
             bezel.End();
         }
 
-        public void Begin(){count=0;}
+        public void Begin(){returns.Clear();}
         public void Ping(RwrThreatEntry t,string label){
             bool missile=label=="M";
             int priority=missile?4:t.State==RwrThreatState.MissileGuidance?3:t.State==RwrThreatState.Track?2:1;
             string id=missile?"M":label=="AIR"?"A":label=="SAM"?"S":label=="NAV"?"N":
                       label=="AAA"?"G":label=="UNK"||label=="U"?"U":"R";
-            Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id);
+            returns.Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id);
         }
         public void Warning(float bearing,float distance){
-            Add(bearing,36+94*distance,4,"M");
-        }
-        void Add(float bearing,float radius,int priority,string id){
-            if(float.IsNaN(bearing)||float.IsInfinity(bearing)||float.IsNaN(radius))return;
-            int i=count;
-            while(i>0){
-                Return prev=returns[i-1];
-                if(prev.priority>priority || (prev.priority==priority && prev.radius<=radius))break;
-                if(i<returns.Length)returns[i]=prev;
-                i--;
-            }
-            if(i==returns.Length)return;
-            returns[i]=new Return{bearing=bearing,radius=radius,priority=priority,id=id};
-            if(count<returns.Length)count++;
+            returns.Add(bearing,36+94*distance,4,"M");
         }
         public void Draw(FlightSample f,CockpitType lettering,bool useFont,string dll,ManualLogSource log){
             if(!canvas)Create(lettering,useFont,dll,log);
@@ -114,8 +95,8 @@ namespace CnoExtensions
             scope.Begin(1/scale);
             int n=0;
             layout.Clear();
-            for(int i=0;i<count;i++){
-                Return item=returns[i];
+            for(int i=0;i<returns.Count && n<placed.Length;i++){
+                var item=returns[i];
                 float a=item.bearing*Mathf.Deg2Rad;
                 Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),pos=dir*item.radius;
                 if(item.priority==4){

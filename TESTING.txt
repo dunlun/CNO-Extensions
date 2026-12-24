@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.7 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.8 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.7]
-       Development build 0.5.0.7 ready
+       Loading [CNO Extensions 0.5.0.8]
+       Development build 0.5.0.8 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - During a concentrated salvo, check that hidden missiles leave space
+    for other bearings. The cockpit and Q-4D display up to 16 symbols.
   - Wide enhanced RWR: check SRCH, amber LOCK and red GUIDE counts. Verify
     the central MISSILE warning leaves all counts and the status badge visible.
     Compare the pilot, copilot and temporary EOTS warning displays.
