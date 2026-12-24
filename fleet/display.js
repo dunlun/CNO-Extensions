@@ -39,8 +39,14 @@ function page(a,img,ratio,rwr,selected){
  text(pad+3,14,rwr?'RWR':'TSD',fs)
  text(w*.282,14,rwr?'TRK 1':'G +1.0',fs,rwr?amber:green)
  text(w*.718,14,rwr?'SRC 3':'MAX +4.6',fs,dim)
- text(w-pad,14,rwr?'TRACK':compact?'40 KM':'−   +',fs,rwr?amber:dim)
- line(w-pad*2+5,22,w-6,22,rwr?amber:edge)
+  if(!rwr&&!compact){
+   for(const [offset,label] of [[60,'−'],[31,'+']]){
+    box(w-offset,6,25,15,edge,false);text(w-offset+12.5,14,label,fs,dim)
+   }
+  }else{
+   text(w-pad,14,rwr?'TRACK':'40 KM',fs,rwr?amber:dim)
+   line(w-pad*2+5,22,w-6,22,rwr?amber:edge)
+  }
  if(!rwr){
   let [u,v,rx,ry]=a.map
   g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip()
@@ -102,7 +108,10 @@ function page(a,img,ratio,rwr,selected){
     text(l,v,label,10,dim,align,col);underline(v+7,right)
    text(l,v+18,value,14,ink,align,col)
   }
-  function gauge(v,n,c){for(let i=0;i<10;i++)box(10+i*col/10,v,col*.068,5,i<n?c:edge)}
+   function gauge(v,n,c){
+    const step=rwr?col/10:(x-Math.sqrt((outer+5)**2-(v-y)**2)-10)/9.68
+    for(let i=0;i<10;i++)box(10+i*step,v,step*.68,5,i<n?c:edge)
+   }
   if(!rwr){
    block(first-9,'HDG','012°');block(second-17,'IAS KT','282')
    text(10,second+18,'M 0.48',11,dim,'left')

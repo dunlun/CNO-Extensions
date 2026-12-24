@@ -115,7 +115,7 @@ namespace CnoExtensions
         static readonly float[] Rows = { .09f,.29f,.497f,.703f };
         readonly bool compact;
         readonly List<Action> restore = new List<Action>();
-        void Fit(string name,float x,float y,float scale)
+        void Fit(string name,float x,float y,float scale,float widthScale=0)
         {
             var rt=Page.Root.Find(name) as RectTransform;
             if(!rt)return;
@@ -123,7 +123,7 @@ namespace CnoExtensions
             Vector3 size=rt.localScale;
             restore.Add(delegate { if(rt){rt.anchoredPosition=original;rt.localScale=size;} });
             rt.anchoredPosition=new Vector2(x-w/2,h/2-y);
-            rt.localScale=new Vector3(size.x*scale,size.y*scale,1);
+            rt.localScale=new Vector3(size.x*(widthScale>0?widthScale:scale),size.y*scale,1);
         }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly Color AlertRed=new Color32(255,65,58,255);
@@ -177,7 +177,12 @@ namespace CnoExtensions
             Fit("Compass",w-29,compact?64:66,1);
             if(compact)Fit("TgtInfo",w-53,h-28,1);
             else Fit("TgtInfo",w-51,h-25,.94f);
-            if(page is PortalPageTsd)ClipCoverage(native);
+            if(page is PortalPageTsd){
+                ClipCoverage(native);
+                // Mirror the native title badge: 46 by 15, inset 5, center y=12.
+                Fit("Btn_-",w-40.5f,12,15f/16f,21f/20f);
+                Fit("Btn_+",w-15.5f,12,15f/16f,21f/20f);
+            }
             if (page is PortalPageRwr)
             {
                 var scope = page.Root.Find("Scope");
@@ -229,11 +234,15 @@ namespace CnoExtensions
         }
 
         const float TopRow=.16f, MiddleRow=.34f, BottomRow=.744f;
-        void Underline(bool right,float y)
+        float InnerEdge(float y)
         {
             // End on a concentric circle for equal clearance along the curve.
             float r=outer+5f, dy=y-cy;
-            float reach=Mathf.Sqrt(Mathf.Max(0,r*r-dy*dy));
+            return Mathf.Sqrt(Mathf.Max(0,r*r-dy*dy));
+        }
+        void Underline(bool right,float y)
+        {
+            float reach=InnerEdge(y);
             if(right)ui.Line(cx+reach,y,w-xL,y,Panel.Edge,.9f);
             else ui.Line(xL,y,cx-reach,y,Panel.Edge,.9f);
         }
@@ -247,9 +256,11 @@ namespace CnoExtensions
             ui.Text(x,y+16,column,13,value,color,align);
         }
 
-        void Gauge(float x, float y, float amount, Color color)
+        void Gauge(float x, float y, float amount, Color color, bool extend=false)
         {
-            float step=(column-4)/10;
+            // The top edge of the fuel bar is closest to the scope. Include
+            // nine gaps so the final segment ends at the same inset as the rules.
+            float step=extend?(cx-InnerEdge(y)-x)/9.68f:(column-4)/10;
             for (int i=0;i<10;i++)
                 ui.Fill(x+i*step,y,step*.68f,5,i<Mathf.RoundToInt(amount*10)?color:Panel.Edge);
         }
@@ -343,7 +354,7 @@ namespace CnoExtensions
             ui.Text(xL,h*MiddleRow+32,column,10,mach,Panel.Dim);
             Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
             Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
-            Gauge(xL,BottomRow*h+26,f.Fuel,fuel);
+            Gauge(xL,BottomRow*h+26,f.Fuel,fuel,true);
             ui.Text(xL,h*.902f,108,10,"BASE "+f.BaseDistance,Panel.Green);
             ui.Text(xL,h*.949f,95,10,"ETE  "+f.Ete,Panel.Dim);
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
@@ -414,17 +425,18 @@ namespace CnoExtensions
             Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
             ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
             Underline(false,h*BottomRow+6);
-            Contact(.79f,"AIR",air,Panel.Green);
-            Contact(.84f,"SAM",sam,G.Amber);
-            Contact(.89f,"OTH",other,Panel.Green);
-            Contact(.94f,"MSL",missile,G.Missile);
+            Contact(0,"AIR",air,Panel.Green);
+            Contact(1,"SAM",sam,G.Amber);
+            Contact(2,"OTH",other,Panel.Green);
+            Contact(3,"MSL",missile,G.Missile);
             Countermeasures(ac);
         }
 
-        void Contact(float row,string name,int n,Color ink)
+        void Contact(int row,string name,int n,Color ink)
         {
-            ui.Text(xL,h*row,column,11,name,n>0?ink:Panel.Dim);
-            ui.Text(xL+column*.65f,h*row,25,11,n.ToString(),n>0?ink:Panel.Dim);
+            float y=h*BottomRow+16+row*h*.05f;
+            ui.Text(xL,y,column,11,name,n>0?ink:Panel.Dim);
+            ui.Text(xL+column*.65f,y,25,11,n.ToString(),n>0?ink:Panel.Dim);
         }
 
         void Countermeasures(Aircraft ac)
