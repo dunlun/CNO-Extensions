@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMD · Missile warning study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091215;color:#e3efea;font:15px system-ui}
+main{max-width:1600px;margin:auto;padding:20px}nav,header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0 auto 0 0}nav{margin:16px 0}button,select{background:#15292b;border:1px solid #54716a;color:inherit;padding:8px;font:inherit;border-radius:4px}
+button,select,input{cursor:pointer}input{accent-color:#83edaa;vertical-align:middle}output{color:#92efb4;font:16px Consolas,monospace}
+svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
+.export main{padding:0;max-width:none}.export header,.export nav,.export footer{display:none}
+</style>
+<main>
+<header><h1>HMD / Missile warning</h1>FS-12 · Simulated threats</header>
+<nav>
+<select id="scenario" aria-label="Warning scenario">
+<option>Single missile</option><option selected>Multiple missiles</option><option>Guidance only</option><option>Clear</option>
+</select>
+<label>Bearing <input id="bearing" type="range" min="0" max="359" value="315"></label>
+<output id="angle"></output>
+<select id="shape" aria-label="Direction indicator"><option>Chevrons</option><option>Arcs</option></select>
+<label><input id="flash" type="checkbox"> Pulse at 2 Hz</label>
+</nav>
+<svg viewBox="0 0 2560 1440" role="img" aria-label="Simulated aircraft-relative missile warnings over a flight screenshot">
+<image width="2560" height="1440" href="photos/HMD-warning.jpg"/>
+<g id="alert" fill="#ff5148" stroke="#ff5148" style="filter:drop-shadow(0 1px 3px #340000)">
+<g id="marks"></g>
+<g transform="translate(1280 115)">
+<path d="M-132 -20h-12v40h12 M132 -20h12v40h-12" fill="none" stroke-width="4"/>
+<text id="message" y="12" font-family="Consolas,monospace" font-size="38" font-weight="bold" text-anchor="middle" stroke="none"></text>
+</g></g>
+</svg>
+<footer>Aircraft-relative: up is the nose, right is starboard. Double marks show the primary threat. Guidance alone has no missile bearing. Pulse is off by default.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
+if(q.has('export'))document.body.className='export'
+if(q.has('shape'))$('shape').selectedIndex=Number(q.get('shape'))
+function draw(){
+ const mode=$('scenario').selectedIndex,angle=Number($('bearing').value)
+ $('angle').textContent=String(angle).padStart(3,'0')+'°'
+ $('bearing').disabled=mode>=2
+ $('alert').style.display=mode===3?'none':''
+ $('message').textContent=mode===2?'GUIDANCE':'MISSILE'
+ const bearings=mode===0?[angle]:mode===1?[angle,70,165]:[]
+ const accepted=[]
+ $('marks').innerHTML=bearings.map((a,i)=>{
+  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<12))return ''
+  accepted.push(a)
+  const path=$('shape').selectedIndex?'M-53 4Q0 -4 53 4':'M-30 20L0 0L30 20'
+  return `<g transform="translate(1280 720) rotate(${a}) translate(0 -524)" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/>${i?'':`<path transform="translate(0 18)" d="${path}"/>`}</g>`
+ }).join('')
+}
+for(const id of ['scenario','bearing','shape'])$(id).oninput=draw
+$('flash').onchange=()=>{
+ for(const a of $('alert').getAnimations())a.cancel()
+ if($('flash').checked)$('alert').animate([{opacity:1},{opacity:.56}],{duration:500,iterations:Infinity,easing:'steps(2,jump-none)'})
+}
+draw()
+</script></html>
