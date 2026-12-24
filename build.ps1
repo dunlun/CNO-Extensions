@@ -8,7 +8,8 @@ $bep = Join-Path $Game 'BepInEx'
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $modules = 'mscorlib','System','System.Core','netstandard','UnityEngine','UnityEngine.CoreModule',
     'UnityEngine.InputLegacyModule','UnityEngine.PhysicsModule','UnityEngine.UI','UnityEngine.UIModule','UnityEngine.ImageConversionModule',
-    'UnityEngine.TextRenderingModule','Unity.TextMeshPro','Unity.Collections','Unity.Mathematics',
+    'UnityEngine.TextRenderingModule','UnityEngine.TextCoreFontEngineModule','UnityEngine.TextCoreTextEngineModule',
+    'Unity.TextMeshPro','Unity.Collections','Unity.Mathematics',
     'Mirage','Mirage.SocketLayer','UniTask','Assembly-CSharp'
 $references = $modules | ForEach-Object { "/reference:$managed\$_.dll" }
 $references += "/reference:$bep\core\BepInEx.dll"
@@ -18,6 +19,8 @@ $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
 $dll = Join-Path $out.FullName 'CnoExtensions.dll'
 & $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$PSScriptRoot\Runtime\Rear.png,Rear.png" "/out:$dll" @references @sources
 if ($LASTEXITCODE) { throw 'Build failed; game files unchanged.' }
+$fontFiles='ChakraPetch-SemiBold.ttf','chakrapetch-OFL.txt'
+foreach($name in $fontFiles){Copy-Item -LiteralPath "$PSScriptRoot\fleet\fonts\$name" -Destination $out.FullName -Force}
 [Reflection.AssemblyName]::GetAssemblyName($dll).FullName
 if ($Install) {
     if (Get-Process NuclearOption -ErrorAction SilentlyContinue) { throw 'Close Nuclear Option before installing.' }
@@ -26,6 +29,7 @@ if ($Install) {
     if (Test-Path -LiteralPath $dest) {
         Copy-Item -LiteralPath $dest -Destination "$PSScriptRoot\bin\previous.dll"
     }
+    foreach($name in $fontFiles){Copy-Item -LiteralPath "$PSScriptRoot\bin\$name" -Destination $folder.FullName -Force}
     Copy-Item -LiteralPath $dll -Destination $dest -Force
     if ((Get-FileHash $dll).Hash -ne (Get-FileHash $dest).Hash) { throw 'Installation verification failed.' }
     Write-Output "Installed: $dest"

@@ -22,6 +22,7 @@ namespace CnoExtensions
         RenderTexture target;
         PortalPage page;
         Instruments overlay;
+        public Transform DisplayRoot { get { return rig ? rig.transform : null; } }
         bool applied;
 
         static void Require(bool ok,string detail){if(!ok)throw new InvalidOperationException(detail);}

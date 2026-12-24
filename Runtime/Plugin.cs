@@ -6,16 +6,17 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.8.0")]
+[assembly: AssemblyVersion("0.2.9.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.8")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.9")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting;
+        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting, fontSetting;
+        readonly CockpitType lettering=new CockpitType();
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
         TacScreenPortalMFD portal;
@@ -40,15 +41,17 @@ namespace CnoExtensions
             crewSetting = Config.Bind("Display", "CopilotRWR", true, "Experimental separate right-seat RWR on AB-4, SFB-81 and C-75. Disable to mirror.");
             storesSetting = Config.Bind("Display", "Stores", true, "Replace the cockpit stores readout.");
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
+            fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("Fleet test build 0.2.8 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.2.9 ready (11 profiles). Left Ctrl+F10 toggles original displays.");
         }
 
-        void OnDisable() { ResetViews(); Fleet.Release(); }
+        void OnDisable() { ResetViews(); lettering.Release(); Fleet.Release(); }
 
         void ResetViews()
         {
+            lettering.Restore();
             if(crew!=null)crew.Dispose();
             crew=null;crewTried=false;
             if(gauges!=null)gauges.Dispose();
@@ -132,36 +135,44 @@ namespace CnoExtensions
                     if(crew!=null)crew.Dispose();
                     crew=null;crewTried=false;
                 }
-                if (!storesSetting.Value)
-                {
-                    if (stores != null) stores.Dispose();
-                    stores = null;
-                    return;
-                }
-                if (now < retryStores) return;
-                try
-                {
-                    if (stores == null || !stores.Valid)
-                    {
-                        if (stores != null) stores.Dispose();
-                        stores = Stores.Attach(portal, aircraft, Logger,model);
-                        if (stores == null) { retryStores = now + 15f; return; }
-                    }
-                    stores.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    if (stores != null) stores.Dispose();
-                    stores = null;
-                    retryStores = now + 5f;
-                    Report("Stores", ex);
-                }
+                RefreshStores(now);
+                if(fontSetting.Value)lettering.Apply(Fleet.CanvasOf(portal),crew==null?null:crew.DisplayRoot,
+                    portal.Font,Info.Location,Logger);
+                else lettering.Restore();
             }
             catch (Exception ex)
             {
                 ResetViews();
                 nextUpdate = Time.unscaledTime + 3f;
                 Report("Portal", ex);
+            }
+        }
+
+        void RefreshStores(float now)
+        {
+            if (!storesSetting.Value)
+            {
+                if (stores != null) stores.Dispose();
+                stores = null;
+                return;
+            }
+            if (now < retryStores) return;
+            try
+            {
+                if (stores == null || !stores.Valid)
+                {
+                    if (stores != null) stores.Dispose();
+                    stores = Stores.Attach(portal, aircraft, Logger,model);
+                    if (stores == null) { retryStores = now + 15f; return; }
+                }
+                stores.Refresh();
+            }
+            catch (Exception ex)
+            {
+                if (stores != null) stores.Dispose();
+                stores = null;
+                retryStores = now + 5f;
+                Report("Stores", ex);
             }
         }
 

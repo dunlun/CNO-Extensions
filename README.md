@@ -1,8 +1,10 @@
 # CNO Extensions
 
-**0.2.8 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.2.9 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
-The DLL embeds `Runtime/Rear.png`. To update its artwork, capture `fleet/atlas.html` at 640×2400, device scale 1, without scrollbars. The ten rows follow `Runtime/Fleet.cs`; AB-4 uses the native bay diagram and a separate weapon strip.
+Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
+
+The DLL embeds `Runtime/Rear.png`. Export the 2560×2400 canvas in `fleet/atlas.html` at device scale 1. The ten views fill two columns of five in `Runtime/Fleet.cs` order; AB-4 uses the native bay diagram and a separate weapon strip.
 
 ## Historical FS-12 development notes (0.1.x)
 
