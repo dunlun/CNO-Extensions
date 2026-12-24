@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.6 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.7 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.6]
-       Development build 0.5.0.6 ready
+       Loading [CNO Extensions 0.5.0.7]
+       Development build 0.5.0.7 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -49,7 +49,9 @@ Test checklist
     show RWR OFF and dashes, with no old bearings or warnings. A working
     receiver in quiet air should show zero counts. Check countermeasure
     quantities independently of receiver availability.
-  - Two nearby missiles: overlapping M labels can share one symbol.
+  - Two nearby missiles: check for two M symbols even on the same bearing.
+    Three within a 15-degree sector should show two symbols and count three.
+    Three spanning 16 degrees should show all three. Check across north.
     Check for separate rim ticks when bearings differ by more than 10
     degrees. Bearing lines should continue behind other labels and through
     unfilled diamonds and circles. Check for gaps around the ship symbol N.

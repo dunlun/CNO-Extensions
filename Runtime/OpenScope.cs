@@ -21,6 +21,45 @@ namespace CnoExtensions
         }
     }
 
+    // Called in receiver priority order, before ordinary emitter decluttering.
+    sealed class MissileLayout
+    {
+        readonly Vector2[] directions=new Vector2[16],positions=new Vector2[16];
+        int count;
+        public void Clear(){count=0;}
+
+        static bool Near(Vector2 a,Vector2 b){
+            // Squared chord for 15 degrees, including the boundary and north wrap.
+            return (a-b).sqrMagnitude<=.068149f;
+        }
+        float Clearance(Vector2 p){
+            float nearest=float.MaxValue;
+            for(int i=0;i<count;i++)nearest=Math.Min(nearest,(positions[i]-p).sqrMagnitude);
+            return nearest;
+        }
+        public bool Place(Vector2 dir,float radius,float min,float max,float gap,out Vector2 pos){
+            pos=dir*Math.Min(max,Math.Max(min,radius));
+            // All three must fit in one 15-degree arc, not a +/-15-degree fan.
+            for(int i=0;i<count;i++){
+                if(!Near(dir,directions[i]))continue;
+                for(int j=0;j<i;j++)
+                    if(Near(dir,directions[j]) && Near(directions[i],directions[j]))return false;
+            }
+            float best=Clearance(pos),required=gap*gap;
+            // Only move along the actual bearing. Prefer outward on equal offsets.
+            for(int step=1;step<=32 && best<required;step++){
+                float delta=(max-min)*step/32;
+                for(int sign=1;sign>=-1 && best<required;sign-=2){
+                    Vector2 candidate=dir*Math.Min(max,Math.Max(min,radius+delta*sign));
+                    float clearance=Clearance(candidate);
+                    if(clearance>best){best=clearance;pos=candidate;}
+                }
+            }
+            directions[count]=dir;positions[count++]=pos;
+            return true;
+        }
+    }
+
     // One normalized picture per receiver sample, shared by all cockpit pages.
     sealed class OpenScope
     {
@@ -33,6 +72,7 @@ namespace CnoExtensions
         readonly Vector2[] bearings=new Vector2[16];
         readonly float[] distances=new float[16];
         readonly Vector2[] rim=new Vector2[16];
+        readonly MissileLayout layout=new MissileLayout();
         int missiles,count,rimCount;
         static readonly string[] codes=Codes();
         static string[] Codes(){
@@ -88,10 +128,12 @@ namespace CnoExtensions
         }
         public string Resolve(Aircraft ac,ContactBuffer source){
             count=rimCount=0;
+            layout.Clear();
             for(int i=0;i<missiles;i++){
-                Place(bearings[i],distances[i],4);
-                // A tick needs only its own width at the rim, even when two
-                // circled M labels cannot fit near the center. Handles north wrap.
+                Vector2 pos;
+                if(!layout.Place(bearings[i],.26f+.56f*distances[i],.26f,.82f,.24f,out pos))continue;
+                marks[count++]=new Mark{position=pos,direction=bearings[i],level=4,id="M"};
+                // Nearly identical directions share a tick but retain both M labels.
                 int j=0;
                 while(j<rimCount && (rim[j]-bearings[i]).sqrMagnitude>=.16f*.16f)j++;
                 if(j==rimCount)rim[rimCount++]=bearings[i];

@@ -18,6 +18,7 @@ namespace CnoExtensions
         }
         readonly Return[] returns=new Return[16];
         readonly Vector2[] placed=new Vector2[16];
+        readonly MissileLayout layout=new MissileLayout();
         static readonly Color Green=new Color32(131,255,171,255),Red=new Color32(255,99,89,255),
             Amber=new Color32(255,202,96,255),Dim=new Color32(144,194,171,255);
         const float Mid=165;
@@ -112,13 +113,19 @@ namespace CnoExtensions
             if(scale<=0)return;
             scope.Begin(1/scale);
             int n=0;
+            layout.Clear();
             for(int i=0;i<count;i++){
                 Return item=returns[i];
                 float a=item.bearing*Mathf.Deg2Rad;
                 Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),pos=dir*item.radius;
-                bool overlap=false;
-                for(int j=0;j<n;j++)if((placed[j]-pos).sqrMagnitude<34*34){overlap=true;break;}
-                if(overlap || (f.MissileAlert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
+                if(item.priority==4){
+                    float max=f.MissileAlert && dir.y<0 && Mathf.Abs(dir.x)<.53f?108:130;
+                    if(!layout.Place(dir,Mathf.Min(max,item.radius),36,max,35,out pos))continue;
+                }else{
+                    bool overlap=false;
+                    for(int j=0;j<n;j++)if((placed[j]-pos).sqrMagnitude<34*34){overlap=true;break;}
+                    if(overlap || (f.MissileAlert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
+                }
                 placed[n++]=pos;
                 float x=Mid+pos.x,y=Mid+pos.y;
                 bool missile=item.priority==4,locked=item.priority>=2;

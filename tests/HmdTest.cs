@@ -148,6 +148,20 @@ namespace CnoExtensions{
          header.Size>=8.5f,"header spacing");
   }
   Console.WriteLine("1701 wide RWR header widths passed");
+  var layout=new MissileLayout();
+  foreach(float max in new float[]{108,130,.82f}){
+   float min=max>1?36:.26f,gap=max>1?35:.24f;
+   for(int step=0;step<=100;step++){
+    float r=min+(max-min)*step/100;
+    Vector2 dir=new Vector2(0,-1),first,second,third;
+    layout.Clear();
+    Check(layout.Place(dir,r,min,max,gap,out first),"first missile");
+    Check(layout.Place(dir,r,min,max,gap,out second)&&(first-second).magnitude>=gap &&
+          second.x==0 && -second.y>=min && -second.y<=max,"second missile clearance");
+    Check(!layout.Place(dir,max,min,max,gap,out third),"third missile hidden");
+   }
+  }
+  Console.WriteLine("303 co-bearing missile pairs passed for cockpit and Q-4D");
   var own=new Aircraft();var p=new Panel{cockpit=true};var scope=new OpenScope();
   var b=new ContactBuffer{Classify=true};
   var track=new TriangulationTrack();
@@ -168,9 +182,11 @@ namespace CnoExtensions{
    Check(p.text==1&&Math.Abs(p.x-200-34.32f*u)<.001&&Math.Abs(p.y-200-34.32f*v)<.001,"M bearing");
    Check(Math.Abs(p.tx-200-130*u)<.001&&Math.Abs(p.ty-200-130*v)<.001,"rim bearing");
    scope.Missile((a+15)%360,0);draw();
-   Check(p.text==1&&p.ticks==2&&p.rays==1,"overlap retains distinct bearings");
-   scope.Missile((a+359)%360,0);draw();
-   Check(p.text==1&&p.ticks==2,"near-identical bearing merges");
+   Check(p.text==2&&p.ticks==2&&p.rays==2,"keep second missile");
+   scope.Missile((a+7)%360,1);draw();
+   Check(p.text==2&&p.ticks==2&&p.rays==2,"third in 15 degree cone");
+   scope.Missile((a+359)%360,1);draw();
+   Check(p.text==3,"16 degree span keeps third missile");
   }
   scope.Clear();scope.Missile(90,0);scope.Missile(90,1);draw();
   Check(p.text==2&&p.ticks==1&&p.rays==2,"stacked missile lines");
@@ -181,7 +197,7 @@ namespace CnoExtensions{
   b.Clear();
   scope.Clear();scope.Missile(float.NaN,0);draw();Check(p.text==0,"invalid bearing");
   for(int j=0;j<100;j++)scope.Missile(90,1);
-  scope.Missile(270,0);draw();Check(p.text==2&&p.x<200,"crowded");
+  scope.Missile(270,0);draw();Check(p.text==3&&p.x<200,"crowded");
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
  }
@@ -226,7 +242,7 @@ namespace CnoExtensions{
   receiver.ActiveThreats.Clear();
   var other=new Missile();
   warnings.Add(other,new MissileWarningModel{Missile=other,Warned=true,HasKinematics=true,Position=w.Position});
-  sample();Check(f.Missiles==2&&p.ticks==1,"same direction distinct missiles");
+  sample();Check(f.Missiles==2&&p.ticks==1&&p.text==2,"same direction distinct missiles");
   warnings.Remove(other);
   w.Position=new Vector3(120,1250,-20);sample();
   Check(f.MissileAlert&&f.Missiles==1&&p.ticks==0&&p.text==0,"vertical warning");

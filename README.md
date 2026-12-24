@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.5.0.6 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.7 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
 Wide enhanced cockpit RWR pages show separate `SRCH`, `LOCK` and `GUIDE` counts. The center stays reserved for `MISSILE` and the native status badge stays at the right. Compact and helicopter headers retain their previous layouts.
 
@@ -8,7 +8,7 @@ The cockpit and Q-4D count a missile once during the transition from a direct se
 
 A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss. The preview's Receiver menu simulates both states.
 
-[Close pair preview](fleet/rwr-close-pair.html): overlapping missile labels can share a single M while separate red ticks retain their approach bearings. Ticks within about 9° merge. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
+[Close pair preview](fleet/rwr-close-pair.html): the enhanced cockpit and Q-4D keep two M symbols even on identical bearings. Overlapping symbols shift along their bearings for clearance. A further missile is hidden if it fits within a 15° sector with two already displayed missiles. Counts include hidden contacts. The cockpit rim ticks within about 9° merge independently. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
 
 The cockpit RWR uses [01 Open Scope](fleet/rwr-concepts.html) with [04 Bearing Line](fleet/rwr-missiles.html). The previews use simulated signals. The development build reads the existing CNO-EVIL receiver and warning feed. A red circled M connects to a rim tick only when a missile bearing is available. Guidance can trigger the warning banner on its own. Numeric aircraft codes require classification and a located high-tier track. Overlapping contacts yield to missiles, guidance and locks in that order. Counts include hidden symbols.
 

@@ -60,6 +60,9 @@ if(missiles){
  el('scene').options[2].text='Single missile'
  el('scene').options[3].text='Crowded · two missiles'
  el('scene').add(new Option('Close pair · 15° apart'))
+ el('scene').add(new Option('Three missiles · 15° span'))
+ el('scene').add(new Option('Three missiles · 16° span'))
+ el('scene').add(new Option('Pair · same bearing'))
  if(new URLSearchParams(location.search).has('pair'))el('scene').selectedIndex=4
 }
 const designs=missiles?[
@@ -101,6 +104,11 @@ function contacts(scene,bearing,tier){
  if(scene>=2)rows.unshift(['M',missiles?+el('missile').value:bearing+9,39,3])
  if(missiles&&scene===3)rows.unshift(['M',+el('missile').value+137,56,3])
  if(missiles&&scene===4)rows.splice(1,0,['M',+el('missile').value+15,39,3])
+ if(missiles&&(scene===5||scene===6)){
+   const a=+el('missile').value
+   rows.splice(1,0,['M',a+7,39,3],['M',a+(scene===5?15:16),104,3])
+ }
+ if(missiles&&scene===7)rows.splice(1,0,['M',+el('missile').value,39,3])
  return rows.map(([id,a,r,state])=>{
    if(state!==3)id=tier===2?'U':tier===1&&/^\d/.test(id)?'A':id
    return {id,a,r,state,x:r*Math.sin(a*rad),y:-r*Math.cos(a*rad)}
@@ -149,13 +157,29 @@ function draw(variant,rows,alert,phase){
  }
  line(-7,0,7,0,green);line(0,-7,0,7,green)
  const shown=[]
- for(const t of rows){
-   if(el('filter').checked&&shown.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<36))continue
+ const near=(a,b)=>Math.abs((a-b+540)%360-180)<=15
+ for(let t of rows){
+   if(t.state===3){
+     const close=shown.filter(p=>near(p.a,t.a))
+     if(el('filter').checked&&close.some((p,i)=>close.some((q,j)=>i<j&&near(p.a,q.a))))continue
+     let best=0
+     const original=t.r
+     for(let step=0;step<=32&&best<31.68;step++){
+       for(const sign of [1,-1]){
+         const r=Math.max(34.32,Math.min(108.24,original+sign*step*73.92/32))
+         const x=r*Math.sin(t.a*rad),y=-r*Math.cos(t.a*rad)
+         const gap=Math.min(...shown.map(p=>Math.hypot(p.x-x,p.y-y)))
+         if(gap>best){best=gap;t={...t,r,x,y}}
+         if(best>=31.68)break
+       }
+     }
+   }else if(el('filter').checked&&shown.some(p=>Math.hypot(p.x-t.x,p.y-t.y)<36))continue
    shown.push(t)
    if(el('filter').checked&&shown.length===16)break
  }
  const ticks=[]
- if(cue===3)for(const t of rows){
+ canvas.dataset.missiles=shown.filter(t=>t.state===3).length
+ if(cue===3)for(const t of shown){
    if(t.state!==3||ticks.some(a=>2*Math.abs(Math.sin((a-t.a)*rad/2))<.16))continue
    ticks.push(t.a)
    arc(0,0,130,red,4,t.a-94,t.a-86)
