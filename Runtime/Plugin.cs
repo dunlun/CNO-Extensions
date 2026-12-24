@@ -6,11 +6,11 @@ using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
 
-[assembly: AssemblyVersion("0.2.11.0")]
+[assembly: AssemblyVersion("0.2.12.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.11")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.2.12")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -45,7 +45,7 @@ namespace CnoExtensions
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
-            Logger.LogInfo("Fleet test build 0.2.11 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.2.12 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
         void OnDisable() { ResetViews(); lettering.Release(); Fleet.Release(); }

@@ -2,7 +2,10 @@ const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const modes=['Panel','Cockpit','Displays','Stores','Original','Engines']
 let current,photo,mode=Math.max(0,modes.indexOf(params.get('view'))),swapped=false,cm=0,alt=false
-if(params.has('export'))document.body.classList.add('export')
+if(params.has('export')){
+ document.body.classList.add('export')
+ $('typeControls').hidden=true
+}
 function button(parent,label,action){
  const b=document.createElement('button')
  b.textContent=label;b.onclick=action;$(parent).append(b)

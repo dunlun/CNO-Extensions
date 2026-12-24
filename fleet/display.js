@@ -31,7 +31,8 @@ function pen(w,h){
 const cmNames=['FLARE','ECM','CHAFF','DECOY']
 const dividers=[29,93,159,225]
 function page(a,img,ratio,rwr,selected){
- const w=320*ratio,h=320,x=w/2,compact=ratio<1.2,y=compact?153:162,r=compact?98:Math.min(138,x-67)
+  const compact=ratio<1.2,w=compact?341:320*ratio,h=compact?Math.round(w/ratio):320,x=w/2
+  const y=compact?h*.476:162,r=compact?Math.min(h*.297,(x-57)/1.07):Math.min(138,x-67)
  const {canvas,g,line,arc,box,text,path,band}=pen(w,h)
  const fl=a.cm.map((v,i)=>v==null?'--':v+(i===1?'%':''))
  const fs=compact?10:12, pad=compact?23:30
@@ -39,7 +40,7 @@ function page(a,img,ratio,rwr,selected){
  text(pad+3,14,rwr?'RWR':'TSD',fs)
  text(w*.282,14,rwr?'TRK 1':'G +1.0',fs,rwr?amber:green)
  text(w*.718,14,rwr?'SRC 3':'MAX +4.6',fs,dim)
-  if(!rwr&&!compact){
+  if(!rwr){
    for(const [offset,label] of [[60,'−'],[31,'+']]){
     box(w-offset,6,25,15,edge,false);text(w-offset+12.5,14,label,fs,dim)
    }
@@ -74,22 +75,43 @@ function page(a,img,ratio,rwr,selected){
  }
  const sensor=a.opt?'OPT':'RDR',status=a.opt?'ON':'SCAN'
  if(compact){
-  const strip=(row,items,cm=false)=>{
-   let cell=(w-10)/items.length
+   const card=!rwr && new URLSearchParams(location.search).has('target')
+   const span=w-(card?114:12),outer=r*1.07,col=x-outer-12
+   const strip=(row,items,cm=false)=>{
+    let cell=span/items.length
    items.forEach(([label,value],i)=>{
-    const l=5+cell*i,m=l+cell/2,active=cm&&selected===i
-    if(active)box(l,row-10,cell,21,green)
-    if(i)line(l,row-7,l,row+7)
-    text(m,row,`${label} ${value}`,Math.min(12,cell/((label.length+value.length+1)*.59)),active?dark:cm&&a.cm[i]==null?dim:!cm&&rwr&&i===0?amber:green)
+     const l=6+cell*i,m=l+cell/2,active=cm&&selected===i
+     if(active)box(l,row-8.5,cell,17,green)
+     text(m,row,`${label} ${value}`,cm?11:12,active?dark:cm&&a.cm[i]==null?dim:!cm&&rwr&&i===1?amber:green,'center',cell-4)
    })
   }
   band(4,w-4,27)
-  strip(40,rwr?[['SAM','LOCK'],['SIG','72%'],['BRG','028°']]:[['HDG','012°'],['KT','282'],['FT','12450']])
-  for(let sign of [-1,1])arc(x,y,r+6,bright,1,sign<0?107:-73,sign<0?253:73)
-  band(4,w-4,263)
-  strip(277,rwr?[['AIR','1'],['SAM','1'],['UNK','1'],['MSL','0']]:[['M','0.48'],['FUEL',a.fuel+'%'],[sensor,status]])
-  line(5,289,w-5,289)
-  strip(302,rwr?cmNames.map((n,i)=>[n,fl[i]]):[['TGT','01'],['040°','19 KM'],['VC','+120']],rwr)
+   text(w*.14,42,'HDG 012°');text(w*.4,42,'KT 282');text(w*.67,42,'FT 12450')
+   text(w-29,40,rwr?(a.cm[3]==null?'DEC --':'DEC RDY'):'40 KM',10)
+   if(!rwr){box(w-53,32,48,14,edge,false);arc(w-29,64,12,edge);path(`M${w-29} 54l5 8h-10Z`,amber,amber)}
+   const fields=rwr?[[['PRIMARY','SAM'],['STATE','LOCK'],['SIGNAL','72%']],[['REL BRG','028°'],['MODE','MAN'],['CM SEL',cmNames[selected]]]]:
+    [[['BASE KM','12.4'],['ETE','01:32'],['END','24:36']],[['GS KT','293'],['VS FPM','+420'],['THR','74%']]]
+   for(const sign of [-1,1]){
+    const right=sign>0,l=right?w-9:9,align=right?'right':'left'
+    for(const v of [.245,.399,.553,.707])band(right?w-4:4,x+sign*Math.sqrt(outer**2-(v*h-y)**2),v*h,-sign)
+    arc(x,y,outer,bright,1,right?-75:105,right?75:255)
+    fields[+right].forEach(([title,value],i)=>{
+     const v=h*(.322+i*.154)-8
+     text(l,v,title,10,dim,align,col)
+     line(l,v+6,x+sign*Math.sqrt((outer+5)**2-(v+6-y)**2),v+6)
+     text(l,v+17,value,13,rwr&&!right?amber:green,align,col)
+    })
+   }
+   if(rwr)for(let i=0;i<10;i++)box(9+i*(col-4)/10,h*.63+15,(col-4)*.068,5,i<7?amber:edge)
+   band(4,w-4,h*.81)
+   strip(h*.862,rwr?[['AIR','1'],['SAM','1'],['OTH','1'],['MSL','0']]:[['TGT FT',card?'8400':'--'],['VC KT',card?'+120':'--']])
+   line(6,h*.90,6+span,h*.90)
+   strip(h*(rwr?.948:.935),rwr?cmNames.map((n,i)=>[n,fl[i]]):[['M','0.48'],['FUEL',a.fuel+'%'],[sensor,status]],rwr)
+   if(!rwr)for(let i=0;i<10;i++)box(6+i*span/9.68,h-10,span*.68/9.68,5,i<Math.round(a.fuel/10)?green:edge)
+   if(card){
+    box(w-104,h*.905-22,98,44,edge,false)
+    ;['AIR 01','BRG 040°','RNG 19 KM'].forEach((s,i)=>text(w-97,h*.905-12+i*12,s,9,dim,'left'))
+   }
  }else{
   const outer=r+9,col=Math.min(77,x-outer-14)
   function rail(side,rows){

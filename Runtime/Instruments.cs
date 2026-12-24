@@ -113,6 +113,8 @@ namespace CnoExtensions
         readonly int[] cm = new int[4];
         static readonly string[] Names = { "FLARE", "ECM", "CHAFF", "DECOY" };
         static readonly float[] Rows = { .09f,.29f,.497f,.703f };
+        static readonly float[] CompactRows = { .245f,.399f,.553f,.707f };
+        readonly Transform targetCard;
         readonly bool compact;
         readonly List<Action> restore = new List<Action>();
         void Fit(string name,float x,float y,float scale,float widthScale=0)
@@ -160,7 +162,8 @@ namespace CnoExtensions
             compact=w/h<1.2f;
             cy = compact?h*.476f:h/2-G.ScopeCenter.y;
             float native = Mathf.Min(w,h)/2 - G.ScopeInset;
-            radius = compact?Mathf.Min(h*.297f,w*.444f):Mathf.Min(native,cx-72);
+            // Preserve a readable strip beside the circle on the tall CI-22.
+            radius = compact?Mathf.Min(h*.297f,(cx-57)/1.07f):Mathf.Min(native,cx-72);
             outer = radius + Mathf.Min(9, radius * .07f);
             column = Mathf.Min(64, cx - outer - 12);
             xL = 9;
@@ -175,9 +178,10 @@ namespace CnoExtensions
             Fit("RangeChip",w-29,compact?39:41,1);
             Fit("CompassRing",w-29,compact?64:66,1);
             Fit("Compass",w-29,compact?64:66,1);
-            if(compact)Fit("TgtInfo",w-53,h-28,1);
+            if(compact)Fit("TgtInfo",w-55,h*.905f,1);
             else Fit("TgtInfo",w-51,h-25,.94f);
             if(page is PortalPageTsd){
+                targetCard=page.Root.Find("TgtInfo");
                 ClipCoverage(native);
                 // Mirror the native title badge: 46 by 15, inset 5, center y=12.
                 Fit("Btn_-",w-40.5f,12,15f/16f,21f/20f);
@@ -230,7 +234,9 @@ namespace CnoExtensions
                     ui.Line(x,y+half,x-side*3,y-half,Panel.Green,1.45f);
                 }
             }
-            ui.Arc(cx,cy,outer,side<0 ? 104 : -76,side<0 ? 256 : 76,Panel.Curve,1);
+            float sweep=compact?75:76;
+            float mid=side<0?180:0;
+            ui.Arc(cx,cy,outer,mid-sweep,mid+sweep,Panel.Curve,1);
         }
 
         const float TopRow=.16f, MiddleRow=.34f, BottomRow=.744f;
@@ -264,6 +270,29 @@ namespace CnoExtensions
                 ui.Fill(x+i*step,y,step*.68f,5,i<Mathf.RoundToInt(amount*10)?color:Panel.Edge);
         }
 
+        void Side(bool right,int row,string title,string value,Color ink)
+        {
+            float y=h*(CompactRows[row]+CompactRows[row+1])*.5f-8;
+            var align=right?TMPro.TextAlignmentOptions.Right:TMPro.TextAlignmentOptions.Left;
+            float x=right?xR:xL;
+            ui.Text(x,y,column,Mathf.Min(10,column*1.35f/title.Length),title,Panel.Dim,align);
+            Underline(right,y+6);
+            ui.Text(x,y+17,column,Mathf.Min(13,column*1.36f/Mathf.Max(1,value.Length)),value,ink,align);
+        }
+
+        static float IndicatedKnots(Aircraft ac)
+        {
+            Vector3 air=ac.rb?ac.rb.linearVelocity-ac.GetWindVelocity():Vector3.zero;
+            return air.magnitude*Mathf.Sqrt(Mathf.Max(0,ac.GetAirDensity()/Mathf.Max(.001f,LevelInfo.GetAirDensity(0))))*1.94384f;
+        }
+
+        void FlightRow(string heading,string knots,float alt)
+        {
+            ui.Center(w*.14f,42,82,12,"HDG "+heading,Panel.Green);
+            ui.Center(w*.4f,42,82,12,"KT "+knots,Panel.Green);
+            ui.Center(w*.67f,42,86,12,"FT "+F(alt*3.28084f,"0"),Panel.Green);
+        }
+
         public void Refresh(Aircraft ac, FlightSample flight, bool frames)
         {
             bool rwr = Page is PortalPageRwr;
@@ -278,8 +307,7 @@ namespace CnoExtensions
                         ui.Line(4,y-2,w-4,y-2,Panel.Curve);
                         for(int i=0;i<3;i++)ui.Line(8+i*6,y+2,11+i*6,y-2,Panel.Green,1.4f);
                     }
-                    ui.Arc(cx,cy,outer,106,254,Panel.Curve,1);
-                    ui.Arc(cx,cy,outer,-74,74,Panel.Curve,1);
+                    Rail(-1,CompactRows);Rail(1,CompactRows);
                 }
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
@@ -308,9 +336,7 @@ namespace CnoExtensions
             Vector3 forward=ac.transform.forward;
             float alt = ac.GlobalPosition().y;
             // Equivalent airspeed from the local air density, in knots.
-            Vector3 air = ac.rb ? ac.rb.linearVelocity-ac.GetWindVelocity() : Vector3.zero;
-            float density = ac.GetAirDensity()/Mathf.Max(.001f, LevelInfo.GetAirDensity(0));
-            float indicated=air.magnitude*Mathf.Sqrt(Mathf.Max(0,density))*1.94384f;
+            string knots=ac.rb?F(IndicatedKnots(ac),"0"):"--";
             ui.Center(w*.28f,12,60,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
             ui.Center(w*.72f,12,60,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
             string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
@@ -337,15 +363,20 @@ namespace CnoExtensions
             }
             if(compact)
             {
-                ui.Center(w*.14f,42,82,12,"HDG "+hdg,Panel.Green);
-                ui.Center(w*.4f,42,82,12,"KT "+F(indicated,"0"),Panel.Green);
-                ui.Center(w*.67f,42,86,12,"FT "+F(alt*3.28084f,"0"),Panel.Green);
-                // Align the target row with RWR contacts. Leave the rightmost
-                // 108 units clear for CNO's native target card, even when hidden.
-                float span=w-114;
+                FlightRow(hdg,knots,alt);
+                Side(false,0,"BASE KM",f.BaseDistance.Replace(" KM",""),Panel.Green);
+                Side(false,1,"ETE",f.Ete,Panel.Green);
+                Side(false,2,"END",f.Endurance,fuel);
+                Vector3 v=ac.rb?ac.rb.linearVelocity:Vector3.zero;
+                Side(true,0,"GS KT",ac.rb?F(new Vector2(v.x,v.z).magnitude*1.94384f,"0"):"--",Panel.Green);
+                Side(true,1,"VS FPM",ac.rb?F(v.y*196.8504f,"+0;-0;0"):"--",Panel.Green);
+                Side(true,2,"THR",F(ac.GetInputs().throttle*100,"0")+"%",Panel.Green);
+                // Reserve the card's footprint only while CNO displays a target.
+                bool card=targetCard && targetCard.gameObject.activeSelf;
+                float span=w-(card?114:12);
                 ui.Center(6+span*.25f,h*.862f,span*.48f,11,"TGT FT "+targetAlt,Panel.Green);
                 ui.Center(6+span*.75f,h*.862f,span*.48f,11,"VC KT "+vc,Panel.Green);
-                ui.Line(6,h*.90f,w-108,h*.90f,Panel.Edge);
+                ui.Line(6,h*.90f,6+span,h*.90f,Panel.Edge);
                 float y=h*.935f;
                 ui.Center(6+span/6,y,span/3,12,mach,Panel.Dim);
                 ui.Center(6+span/2,y,span/3,12,"FUEL "+F(100*f.Fuel,"0")+"%",fuel);
@@ -354,7 +385,7 @@ namespace CnoExtensions
                 return;
             }
             Block(xL,TopRow,"HDG",hdg,Panel.Green);
-            Block(xL,MiddleRow,"IAS KT",F(indicated,"0"),Panel.Green);
+            Block(xL,MiddleRow,"IAS KT",knots,Panel.Green);
             ui.Text(xL,h*MiddleRow+32,column,10,mach,Panel.Dim);
             Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
             Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
@@ -414,10 +445,20 @@ namespace CnoExtensions
             ui.Center(w*.72f,12,60,10,"SRC  "+(air+sam+other+missile),Panel.Green);
             if(compact)
             {
-                ui.Center(w*.18f,42,113,12,kind+(main==null?"":guide?" GUIDE":locked?" LOCK":" SEARCH"),ink);
-                ui.Center(cx,42,87,12,"SIG "+(main==null?"--":F(main.SignalStrength01*100,"0")+"%"),ink);
-                ui.Center(w*.82f,42,87,12,"BRG "+(main==null?"--":Bearing(main.RelativeBearing)),ink);
-                ui.Center(cx,h*.862f,w-10,12,"AIR "+air+"    SAM "+sam+"    OTH "+other+"    MSL "+missile,Panel.Green);
+                Vector3 forward=ac.transform.forward;
+                FlightRow(Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg),
+                    ac.rb?F(IndicatedKnots(ac),"0"):"--",ac.GlobalPosition().y);
+                Side(false,0,"PRIMARY",kind,ink);
+                Side(false,1,"STATE",main==null?"--":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
+                float strength=main==null?0:Mathf.Clamp01(main.SignalStrength01);
+                Side(false,2,"SIGNAL",main==null?"--":F(strength*100,"0")+"%",ink);
+                Gauge(xL,h*.63f+15,strength,ink);
+                Side(true,0,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
+                float cell=(w-12)/4;
+                ui.Center(6+cell*.5f,h*.862f,cell,12,"AIR "+air,Panel.Green);
+                ui.Center(6+cell*1.5f,h*.862f,cell,12,"SAM "+sam,sam>0?G.Amber:Panel.Green);
+                ui.Center(6+cell*2.5f,h*.862f,cell,12,"OTH "+other,Panel.Green);
+                ui.Center(6+cell*3.5f,h*.862f,cell,12,"MSL "+missile,missile>0?G.Missile:Panel.Green);
                 ui.Line(5,h*.90f,w-5,h*.90f,Panel.Edge);
                 Countermeasures(ac);
                 return;
@@ -467,7 +508,11 @@ namespace CnoExtensions
                     }
                     else cm[type]=Mathf.Max(0,cm[type])+ChaffDispenserSetup.StationAmmo(station);
                 }
-            if(!compact){
+            if(compact){
+                ui.Center(w-30,42,50,10,"DEC "+(cm[3]<0?"--":cm[3]==0?"OUT":"RDY"),cm[3]==0?G.Amber:Panel.Green);
+                Side(true,1,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
+                Side(true,2,"CM SEL",active<0?"--":Names[active],Panel.Green);
+            }else{
                 Block(xR,TopRow,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
                 Block(xR,MiddleRow,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
                 Block(xR,.57f,"CM SEL",active<0?"--":Names[active],Panel.Green);
