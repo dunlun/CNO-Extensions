@@ -12,13 +12,18 @@ section{position:relative;overflow:hidden;justify-content:center;flex-wrap:nowra
 #photo{position:absolute;left:0;top:0;transform-origin:0 0}
 #photo canvas{position:absolute;left:0;top:0;transform-origin:0 0}
 section>canvas{min-width:0;width:calc(50% - 4px)}
+section>canvas:only-child{width:auto;max-width:100%;max-height:76vh}
+.export section>canvas:only-child{max-height:100vh}
 body.export{margin:0;width:100%;max-width:none;background:#03090c}
 .export nav,.export p{display:none}
 </style>
 <nav><strong>VERTICAL FLIGHT / CONCEPTS</strong>
 <select id="model" aria-label="Aircraft"><option>UH-90</option><option>SAH-46</option><option>VL-49</option></select>
-<select id="view" aria-label="View"><option>Displays</option><option>Cockpit</option><option>Original</option></select>
+<select id="view" aria-label="View"><option>Cockpit</option><option>Displays</option><option>Engines</option><option>Weapons</option><option>Original</option></select>
+<select id="weapon" aria-label="Selected weapon"></select>
+<button id="stores" aria-pressed="false">Outer screens: weapons</button>
 <button id="cruise" aria-pressed="false">Cruise</button><button id="alert" aria-pressed="false">Missile</button></nav>
 <section id="stage"></section>
 <p id="note"></p>
-<script src="display.js"></script><script src="rotor.js"></script></html>
+<script src="display.js"></script><script src="engines.js"></script>
+<script src="rotor-panels.js"></script><script src="rotor.js"></script></html>

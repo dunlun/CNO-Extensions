@@ -3,18 +3,21 @@ const $=id=>document.getElementById(id)
 const profiles={
  'UH-90':{height:490,cm:[64,66,20,'--'],glass:[[298,73,527,59,540,365,320,390],[529,59,739,46,745,342,542,365]]},
  'SAH-46':{height:340,cm:[72,33,22,'--'],glass:[[280,41,583,40,584,328,293,330],[585,40,886,39,877,326,587,328]]},
- 'VL-49':{height:226,cm:[144,66,20,'--'],glass:[[69,207,540,146,578,426,134,533],[1028,82,1258,53,1267,260,1044,313]]}
+  'VL-49':{height:226,cm:[144,66,20,'--'],glass:[[69,207,540,146,578,426,134,533],[638,134,957,92,977,331,672,404],[1028,82,1258,53,1267,260,1044,313]]}
 }
 const params=new URLSearchParams(location.search)
 if(params.has('export'))document.body.className='export'
 $('model').value=params.get('id')||'UH-90'
-$('view').value=params.get('view')||'Displays'
+$('view').value=params.get('view')||'Cockpit'
 face='Chakra'
 const photos={}
 function load(id){
  const img=photos[id]=new Image()
- img.src=`photos/${id}.jpg`
- return img.decode()
+ return new Promise((resolve,reject)=>{
+  img.onload=resolve
+  img.onerror=reject
+  img.src=`photos/${id}.jpg`
+ })
 }
 function panel(id,rwr,cruise,alert){
  const {height:h,cm}=profiles[id],tall=id==='UH-90',wide=id==='VL-49'
@@ -93,7 +96,8 @@ function panel(id,rwr,cruise,alert){
  }
  const counters=cmNames.map((n,i)=>n+' '+cm[i]+(i===1?'%':''))
  if(wide){row(210,rwr?counters:['MASS 33.2 T','TILT 90°','CARGO --'],rwr);return canvas}
- row(283,rwr?['AIR 1','SAM 1','OTH 1','MSL '+Number(alert)]:tall?['MASS 9.2 T','FWD AGM-48','AFT EMPTY']:['GUN 30 MM','750 RD','BAY CLOSED'])
+ const [weapon,qty]=loadouts[id][+$('weapon').value]
+ row(283,rwr?['AIR 1','SAM 1','OTH 1','MSL '+Number(alert)]:tall?['MASS 9.2 T','FWD AGM-48','AFT EMPTY']:[weapon,qty,'BAY CLOSED'])
  line(6,299,334,299)
  row(317,rwr?(tall?['HDG 012°','AGL '+agl,'VS '+vs]:counters):['BASE 12 KM',cruise?'ETE 04:14':'ETE --:--','END 24:36'],rwr&&!tall)
  if(!rwr)for(let i=0;i<20;i++)box(6+i*16.5,331,14,4,i<10?green:edge)
@@ -122,20 +126,33 @@ function panel(id,rwr,cruise,alert){
 function render(){
  const id=$('model').value,view=$('view').value,img=photos[id],stage=$('stage')
  const panels=[false,true].map(r=>panel(id,r,$('cruise').ariaPressed==='true',$('alert').ariaPressed==='true'))
+ const vl=id==='VL-49',weapon=weaponPage(id,+$('weapon').value),engines=enginePage(id)
+ $('stores').hidden=!vl||view!=='Cockpit'
+ $('weapon').hidden=view==='Original'||view==='Engines'||(vl&&view==='Cockpit'&&$('stores').ariaPressed!=='true')
  stage.replaceChildren();stage.style.aspectRatio=''
  if(view==='Displays')stage.append(...panels)
+ else if(view==='Weapons')stage.append(weapon)
+ else if(view==='Engines')stage.append(engines)
  else{
   stage.style.aspectRatio=img.width+'/'+img.height
   const photo=document.createElement('div')
   photo.id='photo';photo.append(img);stage.append(photo)
   const scale=stage.clientWidth/img.width
   photo.dataset.scale=scale;photo.style.transform=`scale(${scale})`
-  if(view==='Cockpit')profiles[id].glass.forEach((corners,i)=>place(panels[id==='VL-49'?0:i],corners))
+  if(view==='Cockpit'){
+   profiles[id].glass.forEach((corners,i)=>place(i===1?panels[1]:vl&&$('stores').ariaPressed==='true'?weapon:panels[0],corners))
+   projectInstruments(id,engines,weapon)
+  }
  }
- $('note').textContent='Illustrative readings · '+(id==='VL-49'?'Optional study. Mirrored TSD, original center page. RWR shown as an alternate page in Displays.':'Cyan vector: ground drift relative to the nose. Each ring represents 2.5 kt.')
+ $('note').textContent='Illustrative readings and loadouts · '+(vl?'Center RWR. Both outer screens mirror the selected page.':'Cyan vector: ground drift relative to the nose. Each ring represents 2.5 kt.')
 }
 Promise.all([...Object.keys(profiles).map(load),document.fonts.load('14px Chakra')]).then(()=>{
  for(const b of document.querySelectorAll('button'))b.onclick=()=>{b.ariaPressed=String(b.ariaPressed!=='true');render()}
- $('model').onchange=$('view').onchange=window.onresize=render
- render()
+ $('view').onchange=$('weapon').onchange=window.onresize=render
+ $('model').onchange=()=>{
+  $('weapon').replaceChildren(...loadouts[$('model').value].map(([name],i)=>new Option(name,i)))
+  $('stores').ariaPressed='false'
+  render()
+ }
+ $('model').onchange()
 })
