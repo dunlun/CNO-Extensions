@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FS-12 / HMD contact comparison</title>
+<style>
+@font-face{font-family:Chakra;src:url(fonts/ChakraPetch-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0 auto;padding:2vw;max-width:1800px;background:#091215;color:#e3eeee;font:14px system-ui}
+header,nav,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font:24px Chakra;margin:0 auto 0 0}nav,footer{margin:18px 0;color:#b1c6c8}
+button,select{background:#102125;color:inherit;border:1px solid #335154;padding:8px 12px;border-radius:4px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#9fffca}input{vertical-align:middle;accent-color:#98fccc}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+main.single{grid-template-columns:1fr}main button{padding:0;text-align:left;overflow:hidden}
+strong{display:block;font:18px Chakra;padding:10px 14px}em{color:#93faca;font-style:normal;margin-right:12px}
+svg{width:100%;display:block}main.single svg{max-height:73vh}
+text{font:26px Chakra;fill:currentColor;stroke:none;text-anchor:middle}
+.mark{filter:drop-shadow(0 1px 2px #001c32)}
+@keyframes pulse{50%{opacity:.15}}
+.live .launch{animation:pulse .333333s steps(1,end) infinite}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:12px}}
+</style>
+<header><h1>FS-12 / HMD contacts</h1>Simulated bearings · Nose up <button id="back">Compare all</button></header>
+<nav><select id="scene" aria-label="Scenario"><option>Mixed threats</option><option>Busy airspace</option><option>Single emitter</option></select>
+<select id="state" aria-label="FS-12 threat state"><option>12 · Outside</option><option>12 · Inside</option><option>12 · Lock</option><option selected>12 · Guidance</option><option>12 · Unknown range</option></select>
+<label>Bearing <input id="turn" type="range" min="-180" max="180" value="0"></label>
+<label><input id="pause" type="checkbox"> Pause flashing</label>
+<label><input id="wide" type="checkbox"> Full cockpit</label>
+<button id="reset">Reset</button></nav>
+<main></main>
+<footer><span style="color:#97ffaf">━ Outside</span><span style="color:#ffca60">┅┅ Inside</span><span style="color:#ff796f">━━━━ Lock / guidance</span>• Unknown range · Only the guiding symbol flashes. Select a view to enlarge.</footer>
+<script>
+const $=id=>document.getElementById(id),grid=document.querySelector('main')
+const names=['Open chevron','Threat rings','Bearing arcs']
+let focusIndex=-1
+function cue(v,[angle,id,s]){
+ const a=angle+Number($('turn').value),r=245,ink=['#97ffaf','#ffca60','#ff695e','#ff695e','#dae8ed'][s]
+ const critical=s===2||s===3, length=[40,78,120,120,0][s]
+ const path=d=>`<path d="${d}"/>`
+ const upright=shape=>`<g transform="rotate(${-a})">${shape}</g>`
+ const label=upright(`<text y="9">${id}</text>`)
+ const start=v===2?18:42
+ const ray=s===4?`<circle cy="${start}" r="3" fill="currentColor"/>`:
+ `<path d="M0 ${start}v${length}" stroke-width="${critical?3:2.5}" stroke-dasharray="${s===1?'10 7':'none'}"/>`
+ let symbol
+ if(v===0)symbol=label+path('M-13 -21L0 -33L13 -21')+(critical?path('M-13 -31L0 -43L13 -31'):'')
+ if(v===1){
+   const w=id.length===3?34:25
+   symbol=label+upright(`<ellipse rx="${w}" ry="24"/>`)+(critical?path('M-11 -29L0 -39L11 -29Z'):'')
+ }
+ if(v===2)symbol=path('M-31 2Q0 -2 31 2')+(critical?path('M-20 9Q0 6 20 9'):'')+
+   `<g transform="translate(0 -38)">${label}</g>`
+ return `<g class="mark" transform="rotate(${a}) translate(0 -${r})" color="${ink}" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">${ray}<g class="${s===3?'launch':''}">${symbol}</g></g>`
+}
+function render(){
+ const mode=$('scene').selectedIndex
+ const contacts=[[43,'12',$('state').selectedIndex]]
+ if(mode!==2)contacts.push([-73,'20',1],[-29,'SAM',0],[148,'NAV',2])
+ if(mode===1)contacts.push([78,'7',1],[110,'U',4],[-115,'46',0],[-162,'25',2])
+ grid.classList.toggle('single',focusIndex>=0)
+ grid.innerHTML=names.map((name,v)=>focusIndex>=0&&focusIndex!==v?'':`
+ <button onclick="show(${v})"><strong><em>${'ABC'[v]}</em>${name}</strong>
+ <svg viewBox="${$('wide').checked?'0 0 2560 1440':'940 380 680 680'}">
+ <image href="photos/HMD-warning.jpg" width="2560" height="1440"/>
+ <g transform="translate(1280 720)">${contacts.map(c=>cue(v,c)).join('')}</g></svg></button>`).join('')
+}
+function show(v){focusIndex=focusIndex===v?-1:v;render()}
+function reset(){
+ $('scene').selectedIndex=0;$('state').selectedIndex=3;$('turn').value=0;$('wide').checked=false
+ $('pause').checked=matchMedia('(prefers-reduced-motion: reduce)').matches
+ $('pause').oninput();show(-1)
+}
+for(const id of ['scene','state','turn','wide'])$(id).oninput=render
+$('pause').oninput=()=>document.body.classList.toggle('live',!$('pause').checked)
+$('back').onclick=()=>show(-1)
+$('reset').onclick=reset
+reset()
+</script></html>
