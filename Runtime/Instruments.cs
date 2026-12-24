@@ -18,7 +18,10 @@ namespace CnoExtensions
         public bool MissileAlert, Flash;
         public RwrThreatEntry Primary;
         public string Kind;
-        public int Air,Sam,Other,Missiles,Tracks;
+        public int Air,Sam,Other,Missiles,Searches,Locks,Guidance;
+        public int Tracks { get {return Locks+Guidance;} }
+        public bool HasReceiver;
+        public string SearchText { get {return HasReceiver?"SRCH "+Searches:"SRCH --";} }
         public readonly ContactBuffer Contacts=new ContactBuffer();
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
@@ -50,7 +53,8 @@ namespace CnoExtensions
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
             Primary=null;Kind="--";
-            Air=Sam=Other=Missiles=Tracks=0;
+            Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
+            HasReceiver=receiver!=null;
             Contacts.Clear();
             guiding.Clear();
             if(receiver!=null){
@@ -67,7 +71,11 @@ namespace CnoExtensions
                     if(label=="AIR")Air++;
                     else if(label=="SAM")Sam++;
                     else Other++;
-                    if(t.State==RwrThreatState.Track || t.State==RwrThreatState.MissileGuidance)Tracks++;
+                    switch(t.State){
+                        case RwrThreatState.Search: Searches++;break;
+                        case RwrThreatState.Track: Locks++;break;
+                        case RwrThreatState.MissileGuidance: Guidance++;break;
+                    }
                     if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
                     if(collect && t.State!=RwrThreatState.None)Contacts.Add(t,label);
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
@@ -486,9 +494,13 @@ namespace CnoExtensions
             }
             if(compact)
             {
-                Vector3 forward=ac.transform.forward;
-                FlightRow(Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg),
-                    ac.rb?F(IndicatedKnots(ac),"0"):"--",ac.GlobalPosition().y);
+                // Match the TSD column centers, leaving the decoy badge clear.
+                float size=Mathf.Min(12,w*.035f);
+                ui.Center(w*.14f,42,w*.25f,size,flight.SearchText,Panel.Green);
+                ui.Center(w*.4f,42,w*.25f,size,flight.HasReceiver?"LOCK "+flight.Locks:"LOCK --",
+                          flight.Locks>0?G.Amber:Panel.Green);
+                ui.Center(w*.67f,42,w*.26f,size,flight.HasReceiver?"GUIDE "+flight.Guidance:"GUIDE --",
+                          flight.Guidance>0?G.Missile:Panel.Green);
                 Side(false,0,"PRIMARY",kind,ink);
                 Side(false,1,"STATE",main==null?"--":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
                 float strength=main==null?0:Mathf.Clamp01(main.SignalStrength01);

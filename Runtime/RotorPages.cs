@@ -120,7 +120,7 @@ namespace CnoExtensions
             heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
             agl=F(ac.radarAlt*3.28084f,"0");
             vertical=ac.rb?F(v.y*196.8504f,"+0;-0;0"):"--";
-            if(!f.MissileAlert)ui.Center(cx,12,76,11,!ac.rb?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
+            if(!f.MissileAlert)ui.Center(cx,12,76,11,rwr?f.SearchText:!ac.rb?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
             if(rwr)return;
             ui.Center(90,12,71,11,"HDG "+heading,Panel.Green);
             ui.Center(249,12,65,11,"GS "+(ac.rb?F(speed,"0"):"--"),Panel.Green);

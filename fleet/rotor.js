@@ -36,7 +36,7 @@ function panel(id,rwr,cruise,alert){
  if(rwr)tag(285,13,49,alert?'GUIDE':'TRACK',alert?red:amber)
  else{tag(286,13,21,'−');tag(313,13,21,'+')}
  if(alert){box(123,4,94,18,red);text(x,13,'MISSILE',14,dark)}
- else text(x,13,cruise?'CRUISE':'HOVER',11,dim)
+ else text(x,13,rwr?'SRCH 2':cruise?'CRUISE':'HOVER',11,dim)
  band(4,336,27)
  if(rwr){
   arc(x,y,r,green,1.5);arc(x,y,r*.52,edge)

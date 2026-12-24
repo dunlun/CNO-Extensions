@@ -111,7 +111,8 @@ function page(a,img,ratio,rwr,selected){
    })
   }
   band(4,w-4,27)
-   text(w*.14,42,'HDG 012°');text(w*.4,42,'KT 282');text(w*.67,42,'FT 12450')
+   if(rwr){text(w*.14,42,'SRCH 2');text(w*.4,42,'LOCK 1',12,amber);text(w*.67,42,'GUIDE 0')}
+   else{text(w*.14,42,'HDG 012°');text(w*.4,42,'KT 282');text(w*.67,42,'FT 12450')}
    text(w-29,40,rwr?(a.cm[3]==null?'DEC --':'DEC RDY'):'40 KM',10)
    if(!rwr){box(w-53,32,48,14,edge,false);arc(w-29,64,12,edge);path(`M${w-29} 54l5 8h-10Z`,amber,amber)}
    const fields=rwr?[[['PRIMARY','SAM'],['STATE','LOCK'],['SIGNAL','72%']],[['REL BRG','028°'],['MODE','MAN'],['CM SEL',cmNames[selected]]]]:
