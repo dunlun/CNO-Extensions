@@ -17,7 +17,7 @@ svg{display:block;width:100%}footer{margin-top:12px;color:#a6c1b6}
 </select>
 <label>Bearing <input id="bearing" type="range" min="0" max="359" value="315"></label>
 <output id="angle"></output>
-<select id="shape" aria-label="Direction indicator"><option>01 · Chevrons</option><option>02 · Arcs</option><option>03 · Warning ring</option><option>04 · Bearing tape</option><option>05 · Clock badges</option><option>06 · Threat list</option><option selected>07 · Radial pointers</option><option>08 · Mini scope</option></select>
+<select id="shape" aria-label="Direction indicator"><option>01 · Chevrons</option><option>02 · Arcs</option><option>03 · Warning ring</option><option>04 · Bearing tape</option><option>05 · Clock badges</option><option>06 · Threat list</option><option>07 · Radial pointers</option><option>08 · Mini scope</option><option selected>09 · Hybrid</option></select>
 <label><input id="flash" type="checkbox"> Pulse at 2 Hz</label>
 </nav>
 <svg viewBox="0 0 2560 1440" role="img" aria-label="Simulated aircraft-relative missile warnings over a flight screenshot">
@@ -43,6 +43,15 @@ if(q.has('export'))document.body.className='export'
 if(q.has('shape'))$('shape').selectedIndex=Number(q.get('shape'))
 if(q.has('mode'))$('scenario').selectedIndex=Number(q.get('mode'))
 $('scope').insertAdjacentHTML('beforeend',Array.from({length:12},(_,i)=>`<path transform="rotate(${30*i})" d="M0 -126v10"/>`).join(''))
+function hybrid(a,primary){
+ const ink=primary?'#ff5148':'#ffbf54'
+ return `<g transform="translate(1280 720) rotate(${a})" stroke="${ink}" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-28 -230L0 -257L28 -230" stroke-width="${primary?7:5}"/>
+  <path d="M-43 -213.72A218 218 0 0 1 43 -213.72" stroke-width="${primary?6:4}"/>
+  ${primary?'<path d="M-31 -203.65A206 206 0 0 1 31 -203.65" stroke-width="4"/>':''}
+  <path d="M0 -193L11 -${primary?113:140}L0 -${primary?123:148}L-11 -${primary?113:140}Z" stroke-width="3" fill="${primary?ink:'none'}"/>
+ </g>`
+}
 function extra(style,a,i){
  const rad=a*Math.PI/180,ink=i?'#ffbf54':'#ff5148'
  const clock=String(Math.round(a/30)%12||12).padStart(2,'0')
@@ -105,8 +114,9 @@ function draw(){
  const bearings=mode===0?[angle]:mode===1?[angle,70,165]:[]
  const accepted=[]
  $('marks').innerHTML=bearings.map((a,i)=>{
-  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<(ring||style===7?22:tape?15:12)))return ''
+  if(accepted.some(b=>Math.abs((a-b+540)%360-180)<(style===8?26:ring||style===7?22:tape?15:12)))return ''
   accepted.push(a)
+  if(style===8)return hybrid(a,accepted.length===1)
   if(style>=4)return extra(style,a,accepted.length-1)
   if(tape)return tapePointer(a,i===0)
   if(ring)return pointer(a,i===0)
