@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Vertical flight · Cockpit concepts</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+body{background:#080f11;color:#b9daca;font:16px Chakra,sans-serif;margin:2vw auto;width:min(96%,1440px)}
+nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav{margin:12px 0}strong{margin-right:auto;letter-spacing:2px}
+button,select{background:#10221f;border:1px solid #296648;color:#a6e2bf;padding:7px 12px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#041009;background:#74f69b}
+section{position:relative;overflow:hidden;justify-content:center;flex-wrap:nowrap}
+#photo{position:absolute;left:0;top:0;transform-origin:0 0}
+#photo canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+section>canvas{min-width:0;width:calc(50% - 4px)}
+body.export{margin:0;width:100%;max-width:none;background:#03090c}
+.export nav,.export p{display:none}
+</style>
+<nav><strong>VERTICAL FLIGHT / CONCEPTS</strong>
+<select id="model" aria-label="Aircraft"><option>UH-90</option><option>SAH-46</option><option>VL-49</option></select>
+<select id="view" aria-label="View"><option>Displays</option><option>Cockpit</option><option>Original</option></select>
+<button id="cruise" aria-pressed="false">Cruise</button><button id="alert" aria-pressed="false">Missile</button></nav>
+<section id="stage"></section>
+<p id="note"></p>
+<script src="display.js"></script><script src="rotor.js"></script></html>

@@ -13,24 +13,6 @@ function button(parent,label,action){
 function highlight(parent,label){
  for(const b of $(parent).children)b.setAttribute('aria-pressed',b.textContent===label)
 }
-// Project a rectangular canvas onto the four measured screen corners.
-function place(c,[a,b,d,e,f,h,i,j]){
- const scale=parseFloat($('photo').dataset.scale)*devicePixelRatio
- const resized=document.createElement('canvas')
- resized.width=Math.max(1,Math.round(scale*Math.hypot(d-a,e-b)))
- resized.height=Math.max(1,Math.round(scale*Math.hypot(i-a,j-b)))
- const g=resized.getContext('2d')
- g.imageSmoothingQuality='high'
- g.drawImage(c,0,0,resized.width,resized.height)
- c=resized
- const u=d-f,v=i-f,m=e-h,n=j-h,p=a-d+f-i,q=b-e+h-j
- const det=u*n-v*m,rx=(p*n-v*q)/det,ry=(u*q-p*m)/det
- const w=c.width,H=c.height
- const mat=[(d-a+rx*d)/w,(e-b+rx*e)/w,0,rx/w,
-            (i-a+ry*i)/H,(j-b+ry*j)/H,0,ry/H,0,0,1,0,a,b,0,1]
- c.style.transform=`matrix3d(${mat})`
- $('photo').append(c)
-}
 function load(i){
  current=fleet[(i+fleet.length)%fleet.length];swapped=alt=false;cm=0
  $('mirror').checked=false
