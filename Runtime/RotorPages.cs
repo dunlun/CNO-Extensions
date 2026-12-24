@@ -71,7 +71,7 @@ namespace CnoExtensions
             float width=Mathf.Min(90,cx-xL-InnerEdge(y-Mathf.Sign(fraction)*17));
             float x=right?w-xL-width:xL;
             var align=right?TMPro.TextAlignmentOptions.Right:TMPro.TextAlignmentOptions.Left;
-            if(selected)ui.Fill(x-3,y-17,width+6,35,Panel.Green);
+            if(selected)SelectedSide(y-17,y+18,w-xL+3);
             else Underline(right,y-3);
             ui.Text(x,y-10,width,Mathf.Min(10,width*1.35f/title.Length),title,selected?Panel.Dark:Panel.Dim,align);
             ui.Text(x,y+9,width,Mathf.Min(16,width*1.36f/Mathf.Max(1,value.Length)),value,selected?Panel.Dark:color,align);

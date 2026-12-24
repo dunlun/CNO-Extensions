@@ -238,6 +238,19 @@ namespace CnoExtensions
             return cx + side*Mathf.Sqrt(Mathf.Max(0,outer*outer-(y-cy)*(y-cy)));
         }
 
+        // Follow the outer separator, leaving the scope and its symbols clear.
+        void SelectedSide(float top,float bottom,float right)
+        {
+            int steps=Mathf.CeilToInt(bottom-top);
+            float y=top,left=RailX(1,top);
+            for(int i=1;i<=steps;i++){
+                float next=Mathf.Lerp(top,bottom,(float)i/steps);
+                float edge=RailX(1,next);
+                ui.Band(left,right,y,edge,right,next,Panel.Green);
+                y=next;left=edge;
+            }
+        }
+
         void Rail(int side, float[] separators)
         {
             float edge = side<0 ? 4 : w-4;
@@ -551,13 +564,23 @@ namespace CnoExtensions
                 Block(xR,.57f,"CM SEL",active<0?"--":Names[active],Panel.Green);
             }
             float width=compact?(w-12)/4:Mathf.Max(60,column+6);
+            // Keep the last selection on the arc even on the narrow EW-25 glass.
+            float start=h*.719f;
+            float pitch=Mathf.Min(h*.066f,(cy+outer*Mathf.Sin(76*Mathf.Deg2Rad)-start)/4);
             for(int i=0;i<4;i++)
             {
                 float x=compact?6+i*width:w-7-width;
-                float y=h*(compact?.948f:.752f+i*.066f);
-                if(i==active)ui.Fill(x,y-8.5f,width,17,Panel.Green);
+                float y=compact?h*.948f:start+(i+.5f)*pitch;
+                if(i==active){
+                    if(compact)ui.Fill(x,y-8.5f,width,17,Panel.Green);
+                    else{
+                        float half=Mathf.Min(8.5f,pitch*.45f);
+                        SelectedSide(y-half,y+half,w-7);
+                    }
+                }
                 Color ink=i==active?Panel.Dark:cm[i]<0?Panel.Edge:cm[i]==0?G.Amber:Panel.Dim;
                 float size=Mathf.Min(11,width/6.4f);
+                if(!compact)size=Mathf.Min(size,pitch*.73f);
                 ui.Text(x+2,y,width,size,Names[i],ink);
                 ui.Text(x,y,width-2,size,cm[i]<0?"--":cm[i].ToString()+(i==1?"%":""),ink,TMPro.TextAlignmentOptions.Right);
             }

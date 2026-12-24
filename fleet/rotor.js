@@ -86,7 +86,7 @@ function panel(id,rwr,cruise,alert){
    const v=y+o*(rwr?(wide?(i-1.5)*.465:(i?1:-1)*.81):(i-1)*.66)
    const ink=rwr&&!right&&(!wide||!i)?(alert?red:amber):green
    if(rwr&&wide&&right&&!i){
-    box(276,v-18,59,37,green)
+    selectedSide(g,x,y,o,v-17,v+18,w-6)
     text(329,v-10,title,10,dark,align);text(329,v+8,value,16,dark,align)
     return
    }

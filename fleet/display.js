@@ -47,6 +47,13 @@ function pen(w,h){
  return {canvas,g,line,arc,box,text,path,band}
 }
 const cmNames=['FLARE','ECM','CHAFF','DECOY']
+function selectedSide(g,x,y,r,top,bottom,right){
+ const edge=v=>x+Math.sqrt(r*r-(v-y)**2)
+ g.beginPath();g.moveTo(right,top);g.lineTo(right,bottom)
+ g.lineTo(edge(bottom),bottom)
+ g.arc(x,y,r,Math.asin((bottom-y)/r),Math.asin((top-y)/r),true)
+ g.closePath();g.fillStyle=green;g.fill()
+}
 const dividers=[29,93,159,225]
 function page(a,img,ratio,rwr,selected){
   const compact=ratio<1.2,w=compact?341:320*ratio,h=compact?Math.round(w/ratio):320,x=w/2
@@ -173,10 +180,11 @@ function page(a,img,ratio,rwr,selected){
    ;['AIR   1','SAM   1','UNK   1','MSL   0'].forEach((t,i)=>text(10,256+16*i,t,12,i===1?amber:green,'left',col))
     block(first-9,'DECOY','RDY',true);block(second-17,'MODE','MAN',true)
    block(third-9,'CM SEL',cmNames[selected],true)
-   const width=Math.max(65,col+8)
+   const width=Math.max(65,col+8),pitch=Math.min(21,(y+outer*Math.sin(76*Math.PI/180)-230.5)/4)
    cmNames.forEach((name,i)=>{
-    const v=241+21*i,ink=i===selected?dark:a.cm[i]==null?edge:green
-    if(i===selected)box(w-width-6,v-9,width,18,green)
+    const v=230.5+pitch*(i+.5),ink=i===selected?dark:a.cm[i]==null?edge:green
+    const half=Math.min(9,pitch*.45)
+    if(i===selected)selectedSide(g,x,y,outer,v-half,v+half,w-6)
     text(w-width-3,v,name,11.5,ink,'left');text(w-10,v,fl[i],11.5,ink,'right')
    })
   }
