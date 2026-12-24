@@ -5,12 +5,16 @@ using BepInEx.Configuration;
 using CnoEvil.Components;
 using CnoEvil.Config;
 using UnityEngine;
+using HarmonyLib;
+using NuclearOption.PhysicalHUD;
+using NuclearOption.UIStyleSystem;
+using TMPro;
 
-[assembly: AssemblyVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.3.2.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.1")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.3.2")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -50,10 +54,48 @@ namespace CnoExtensions
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.3.1 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.3.2 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
         }
 
-        void OnDisable() { ResetViews(); lettering.Release(); Fleet.Release(); }
+        static Plugin instance;
+        Harmony colors;
+        void OnEnable(){
+            try{
+                colors=new Harmony("local.nuclearoption.cnoextensions.hmd");
+                var hook=new HarmonyMethod(typeof(Plugin),"MatchHmdColor"){
+                    after=new[]{"com.cnoevil.nuclearoption.overhaul"},priority=Priority.Last
+                };
+                colors.Patch(AccessTools.Method(typeof(PhysicalCounterMeasureIndicator),"Refresh"),postfix:hook);
+                instance=this;
+            }catch(Exception e){Logger.LogWarning("Keeping original HMD colors: "+e.Message);}
+        }
+
+        static void MatchHmdColor(Aircraft ___aircraft,MeshRenderer ___counterImage,
+                                  TextMeshPro ___counterName,TextMeshPro ___counterAmmo){
+            var plugin=instance;
+            if(!plugin || plugin.skipped || plugin.paused || !___aircraft || ___aircraft!=plugin.aircraft ||
+               PlayerSettings.hudWeapons!=0 || !___counterName || !___counterAmmo)return;
+            // Only replace CNO's ready green. Empty and transmitting stations
+            // keep their grey and yellow indications, including the XMIT timer.
+            if(___counterName.color!=Color.green)return;
+            string label=___counterName.text;
+            if(label!="CHAFF" && label!="DECOY")return;
+            var manager=ThemeManager.Active;
+            if(manager==null)return;
+            var theme=manager.ColorTheme;
+            if(theme==null)return;
+            Color ink=theme.AllClear;
+            ___counterName.color=ink;
+            ___counterAmmo.color=ink;
+            if(___counterImage)HUDMeshRendererHelper.SetColor(___counterImage,PhysicalHUDApp.BaseColorId,ink);
+        }
+
+        void OnDisable() {
+            instance=null;
+            if(colors!=null)colors.UnpatchSelf();
+            colors=null;
+            ResetViews(); lettering.Release(); Fleet.Release();
+        }
 
         void ResetViews()
         {

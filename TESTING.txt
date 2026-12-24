@@ -1,4 +1,4 @@
-CNO Extensions 0.3.1 | Nuclear Option | Windows fleet test
+CNO Extensions 0.3.2 | Nuclear Option | Windows fleet test
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.3.1]
-       Fleet test build 0.3.1 ready
+       Loading [CNO Extensions 0.3.2]
+       Fleet test build 0.3.2 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Physical HMD: compare ready CHAFF and DECOY icons, labels and counts
+    with FLARE and JAMMER. Empty stays grey and XMIT stays yellow.
   - Cycle available countermeasures on the VL-49, wide RWRs and copilot
     displays. The active side highlight should follow the outer arc.
   - Check page swaps and both seats where available. UFO and modded

@@ -13,6 +13,7 @@ $modules = 'mscorlib','System','System.Core','netstandard','UnityEngine','UnityE
     'Mirage','Mirage.SocketLayer','UniTask','Assembly-CSharp'
 $references = $modules | ForEach-Object { "/reference:$managed\$_.dll" }
 $references += "/reference:$bep\core\BepInEx.dll"
+$references += "/reference:$bep\core\0Harmony.dll"
 $references += "/reference:$bep\plugins\CNO-EVIL\CNOEVIL.dll"
 $sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
 $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
