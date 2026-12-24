@@ -18,7 +18,7 @@ $references += "/reference:$bep\plugins\CNO-EVIL\CNOEVIL.dll"
 $sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
 $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
 $dll = Join-Path $out.FullName 'CnoExtensions.dll'
-& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$PSScriptRoot\Runtime\Rear.png,Rear.png" "/resource:$PSScriptRoot\Runtime\Rotor.png,Rotor.png" "/out:$dll" @references @sources
+& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$PSScriptRoot\Runtime\Rear.png,Rear.png" "/resource:$PSScriptRoot\Runtime\Rotor.png,Rotor.png" "/resource:$PSScriptRoot\Runtime\HmdIcons.png,HmdIcons.png" "/out:$dll" @references @sources
 if ($LASTEXITCODE) { throw 'Build failed; game files unchanged.' }
 $fontFiles='ChakraPetch-SemiBold.ttf','chakrapetch-OFL.txt'
 foreach($name in $fontFiles){Copy-Item -LiteralPath "$PSScriptRoot\fleet\fonts\$name" -Destination $out.FullName -Force}

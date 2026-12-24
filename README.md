@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.3.2 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.3.3 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+The physical HMD keeps one active countermeasure readout. `HmdIcons = false` restores the original artwork. `Runtime/HmdIcons.png` is the transparent 1024×256 canvas exported by `fleet/hmd.html?atlas` in FLARE, CHAFF, ECM, DECOY order.
 Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library.
 Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 
@@ -10,7 +12,7 @@ The UH-90, SAH-46 and VL-49 use `Runtime/Rotor.png`, the transparent 1200×900 c
 
 ## Historical FS-12 development notes (0.1.x)
 
-Локальный плагин для Nuclear Option, BepInEx 5 и CNO-EVIL 1.1.8. Первая калибровка — FS-12 (`tacScreen_fighter1`), пресет `PortalMFD`.
+Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit: FS-12 (`tacScreen_fighter1`), `PortalMFD` preset.
 
 ## Установка и управление
 

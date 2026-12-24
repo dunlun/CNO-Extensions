@@ -34,7 +34,7 @@ const art=[
  'M0 -3V17 M-9 18H9 M-2 -5A2 2 0 1 0 2 -5A2 2 0 1 0 -2 -5 M-8 -12Q-15 -5 -8 2 M8 -12Q15 -5 8 2 M-14 -18Q-27 -5 -14 8 M14 -18Q27 -5 14 8',
  'M0 -22Q4 -19 4 -9L19 2V6L4 2V10L10 15V18L0 15L-10 18V15L-4 10V2L-19 6V2L-4 -9Q-4 -19 0 -22Z M-18 12L-23 18 M18 12L23 18 M0 21V25'
 ]
-let layout=Number(q.get('layout')||1),selected=Number(q.get('cm')||0),view=q.get('view')||'compare'
+let layout=Number(q.get('layout')||0),selected=Number(q.get('cm')||0),view=q.get('view')||'compare'
 if(q.has('export'))document.body.className='export'
 $('layout').selectedIndex=layout
 function text(x,y,s,size=23){return `<text x="${x}" y="${y}" fill="currentColor" text-anchor="middle" font-family="Consolas,monospace" font-size="${size}">${s}</text>`}
@@ -80,5 +80,14 @@ for(const b of document.querySelectorAll('button'))b.onclick=()=>{
 }
 $('state').onchange=()=>{if($('state').selectedIndex===3)selected=3;if(view==='original')view='full';render()}
 $('layout').onchange=()=>{layout=$('layout').selectedIndex;view='full';render()}
-render()
+if(q.has('atlas')){
+ const canvas=document.createElement('canvas')
+ canvas.width=1024;canvas.height=256
+ const g=canvas.getContext('2d')
+ g.scale(4,4);g.strokeStyle='white';g.lineWidth=2.8;g.lineJoin=g.lineCap='round'
+ art.forEach((path,i)=>{
+  g.save();g.translate(32+64*i,32);g.stroke(new Path2D(path));g.restore()
+ })
+ document.body.replaceChildren(canvas,canvas.toDataURL())
+}else render()
 </script></html>
