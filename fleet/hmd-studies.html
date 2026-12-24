@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FS-12 · Eight warning studies</title>
+<title>FS-12 · Missile warning studies</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#091115;color:#dcece7;font:15px system-ui}
 main{max-width:1640px;margin:auto;padding:20px}nav,header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -27,11 +27,12 @@ input{vertical-align:middle;accent-color:#91ecba}output,a{color:#91ecba}svg{disp
 <script>
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search)
 const red='#ff554c',gold='#ffc251',green='#93ffb5',dark='#13202a'
-const names=['Inbound silhouettes','Edge illumination','Aircraft outline','Cross marks','Side scales','Sector panel','Hazard stripes','Beaded trails']
+const names=['Inbound silhouettes','Edge illumination','Aircraft outline','Cross marks','Side scales','Sector panel','Hazard stripes','Beaded trails','Edge lights + minimal missiles']
 const notes=['Missile symbols face inward from each reported bearing.','Light appears where each bearing meets the screen edge.','Impact marks sit around a top-down aircraft outline.','A split cross identifies each direction.','Each side reads from forward at the top to aft at the bottom.','Eight cells show the occupied sectors.','Slanted bars mark each threatened direction.','The largest bead is nearest the edge.']
 if(q.has('export'))document.body.className='export'
 $('style').innerHTML=names.map((n,i)=>`<option>${10+i} · ${n}</option>`).join('')
-$('style').selectedIndex=Number(q.get('id')||10)-10
+notes.push('Each inward-facing missile lines up with a matching edge light.')
+$('style').selectedIndex=Number(q.get('id')||18)-10
 if(q.has('mode'))$('mode').selectedIndex=Number(q.get('mode'))
 function group(t,s){return `<g transform="${t}">${s}</g>`}
 function path(d,c,w=4,f='none'){return `<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`}
@@ -62,7 +63,7 @@ function render(){
   }))
  }
  if(design!==5)all.forEach((a,i)=>{
-  if(seen.some(v=>Math.abs((a-v+540)%360-180)<[10,12,22,12,10,0,20,10][design]))return
+  if(seen.some(v=>Math.abs((a-v+540)%360-180)<[10,12,22,12,10,0,20,10,12][design]))return
   seen.push(a)
   const c=i?gold:red,r=a*Math.PI/180,x=Math.sin(r),y=-Math.cos(r)
   const around=(radius,s)=>group(`translate(1280 720) rotate(${a}) translate(0 ${-radius})`,s)
@@ -70,6 +71,9 @@ function render(){
    case 0:
     body+=around(492,group(`scale(${i?.84:1})`,path('M0 54Q-7 45 -7 28V12L-20 -1V-9L-7 -4V-31L-16 -42V-49L0 -44L16 -49V-42L7 -31V-4L20 -9V-1L7 12V28Q7 45 0 54Z',c,3,c)+path('M-6 -57V-78 M0 -57V-97 M6 -57V-78',c,3)+path('M-6 21H6',dark,4)))
     break
+   case 8:
+    body+=around(492,group(`scale(${i?.85:1})`,path('M0 39L-4 23V-21L-13 -32V-37L-4 -33H4L13 -37V-32L4 -21V23Z',c,1.5,c)))
+    // Both elements follow the same aircraft-relative bearing.
    case 1:{
     const d=Math.min(1280/Math.abs(x),720/Math.abs(y)),side=Math.abs(x*d)>1279.9
     body+=group(`translate(${1280+x*d} ${720+y*d}) rotate(${side?90:0})`,`<ellipse rx="340" ry="115" fill="url(#${i?'gold':'red'})"/>`+box(-148,-9,296,18,c)+box(-48,-14,96,28,'#fff6d8'))
@@ -101,7 +105,7 @@ function render(){
  $('graphics').innerHTML=mode===3?'':body+banner
 }
 for(const id of ['style','mode','bearing'])$(id).oninput=render
-for(const id of ['prev','next'])$(id).onclick=()=>{$('style').selectedIndex=($('style').selectedIndex+(id==='prev'?7:1))%8;render()}
+for(const id of ['prev','next'])$(id).onclick=()=>{$('style').selectedIndex=($('style').selectedIndex+(id==='prev'?-1:1)+names.length)%names.length;render()}
 $('pulse').onchange=()=>{
  for(const a of $('graphics').getAnimations())a.cancel()
  if($('pulse').checked)$('graphics').animate([{opacity:1},{opacity:.57}],{duration:500,iterations:Infinity,easing:'steps(2,jump-none)'})
