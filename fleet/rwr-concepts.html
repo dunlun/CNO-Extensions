@@ -112,11 +112,16 @@ function draw(variant,rows,alert,phase){
  const off=el('receiver').selectedIndex===2
  const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=primary?ink[primary.state]:dim
  const counts=[0,1,2].map(n=>rows.filter(t=>t.state===n).length)
- box(6,5,50,17,bright,false);text(31,13,'RWR')
- text(108,13,'SRCH '+(off?'--':counts[0]))
- text(307,13,'LOCK '+(off?'--':counts[1]),12,counts[1]?amber:green)
- text(379,13,'GUIDE '+(off?'--':counts[2]),12,counts[2]?red:green)
- if(alert){box(163,3,94,21,phase?red:'#8e2222');text(210,13,'MISSILE',15,phase?dark:'white')}
+  box(5,4.5,46,15,bright,false);text(28,12,'RWR',10)
+  text(79.75,12,'SRCH '+(off?'--':counts[0]),10.8)
+  text(129.25,12,'LOCK '+(off?'--':counts[1]),10.8,counts[1]?amber:green)
+  text(311,12,'GUIDE '+(off?'--':counts[2]),10.8,counts[2]?red:green)
+  if(!off){
+    const status=alert?red:counts[1]?amber:green
+    box(361,5,54,14,status,false)
+    text(388,12,alert?'LAUNCH':counts[1]?'TRACK':counts[0]?'SEARCH':'CLEAR',9,status)
+  }
+  if(alert){box(159,4,102,13,phase?'#cc0a10':'#210003');text(210,10.5,'MISSILE',15,phase?'white':red)}
  band(4,416,28)
  const cx=210,cy=174,r=132,outer=139
  selectedSide(g,cx,cy,outer,177,238,414)

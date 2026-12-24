@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.5 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.6 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+Wide enhanced cockpit RWR pages show separate `SRCH`, `LOCK` and `GUIDE` counts. The center stays reserved for `MISSILE` and the native status badge stays at the right. Compact and helicopter headers retain their previous layouts.
 
 The cockpit and Q-4D count a missile once during the transition from a direct seeker signal to an existing CNO-EVIL warning. Separate missiles on one bearing still count individually. A warning with valid kinematics but no horizontal direction retains the alert without drawing a false bearing.
 

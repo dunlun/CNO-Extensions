@@ -5,6 +5,22 @@ using UnityEngine;
 
 namespace CnoExtensions
 {
+    // Reserve the native title (x=5..51) and status chip (last 59 units).
+    // Keep counters stationary when the central warning appears.
+    struct ScopeHeader
+    {
+        public readonly float Half,Cell,Search,Lock,Guide,Size;
+        public ScopeHeader(float width){
+            float center=width*.5f;
+            Half=Math.Min(51,Math.Max(34,center-144));
+            Cell=(center-Half-60)*.5f;
+            Search=55+Cell*.5f;
+            Lock=Search+Cell;
+            Guide=(center+Half+width-59)*.5f;
+            Size=Math.Min(11,(Cell-3)/4.3f);
+        }
+    }
+
     // One normalized picture per receiver sample, shared by all cockpit pages.
     sealed class OpenScope
     {

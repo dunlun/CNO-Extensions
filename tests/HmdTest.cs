@@ -138,6 +138,16 @@ namespace CnoExtensions{
   Console.WriteLine("5760 stroke geometry and alpha checks passed");
  }
  static void ScopeTest(){
+  for(int n=3500;n<=5200;n++){
+   float width=n*.1f;
+   var header=new ScopeHeader(width);
+   float half=(header.Cell-3)*.5f;
+   Check(header.Search-half>51 && header.Search+half<header.Lock-half &&
+         header.Lock+half<width*.5f-header.Half &&
+         header.Guide-2*half>width*.5f+header.Half && header.Guide+2*half<width-59 &&
+         header.Size>=8.5f,"header spacing");
+  }
+  Console.WriteLine("1701 wide RWR header widths passed");
   var own=new Aircraft();var p=new Panel{cockpit=true};var scope=new OpenScope();
   var b=new ContactBuffer{Classify=true};
   var track=new TriangulationTrack();

@@ -437,15 +437,19 @@ namespace CnoExtensions
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
-            if(flight.MissileAlert)Banner(flight.Flash);
+            if(flight.MissileAlert)Banner(flight.Flash,rwr && WideHeader(flight));
             ui.End();
         }
 
-        void Banner(bool flash)
+        bool WideHeader(FlightSample flight){
+            return flight.Enhanced && !compact && !rotor && w>=350;
+        }
+
+        void Banner(bool flash,bool wide)
         {
             // Reserve the gap between the two header readouts. The wide
             // scope starts at y=18; compact pages have a divider at y=25.
-            float half=Mathf.Clamp(w*.22f-32,26,51);
+            float half=wide?new ScopeHeader(w).Half:Mathf.Clamp(w*.22f-32,26,51);
             float size=Mathf.Min(15,(2*half-6)/4.5f);
             ui.Fill(cx-half,4,2*half,13,flash?new Color32(204,10,16,255):new Color32(33,0,3,255));
             ui.Line(cx-half,4,cx+half,4,AlertRed,1);
@@ -555,8 +559,19 @@ namespace CnoExtensions
             bool guide=main!=null && main.State==RwrThreatState.MissileGuidance;
             bool locked=main!=null && main.State==RwrThreatState.Track;
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
-            ui.Center(w*.28f,12,60,10,"TRK  "+flight.Reading(tracks),tracks>0?G.Amber:Panel.Dim);
-            ui.Center(w*.72f,12,60,10,"SRC  "+flight.Reading(air+sam+other+missile),Panel.Green);
+            if(WideHeader(flight)){
+                var header=new ScopeHeader(w);
+                float size=header.Size;
+                if(flight.Searches>99 || flight.Locks>99)size=Mathf.Min(size,(header.Cell-3)/5.2f);
+                ui.Center(header.Search,12,header.Cell-3,size,flight.SearchText,Panel.Green);
+                ui.Center(header.Lock,12,header.Cell-3,size,"LOCK "+flight.Reading(flight.Locks),
+                          flight.Locks>0?G.Amber:Panel.Green);
+                ui.Center(header.Guide,12,header.Cell*2-6,size,"GUIDE "+flight.Reading(flight.Guidance),
+                          flight.Guidance>0?G.Missile:Panel.Green);
+            }else{
+                ui.Center(w*.28f,12,60,10,"TRK  "+flight.Reading(tracks),tracks>0?G.Amber:Panel.Dim);
+                ui.Center(w*.72f,12,60,10,"SRC  "+flight.Reading(air+sam+other+missile),Panel.Green);
+            }
             if(rotor){
                 RotorReceiver(ac,main,kind,ink,flight);
                 return;
