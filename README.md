@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.4.4 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+**0.4.5 fleet test** — see [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
+
+The vanilla Q-4D Hammerhead has a standalone lower-right Clear Glass RWR (420 px diameter, 36 px inset at 1440p). It follows the local drone in cockpit, chase and orbit views, and hides on the full map. `Q4DRWR = false` disables it. It reads CNO-EVIL's receiver and missile warnings without adding sensors. Signal strength sets radial placement for emitters; this is not a range scale. `RWR OFF` means receiver data is unavailable. The fourteen cockpit profiles are unchanged.
 
 HMD contact strokes use a one-screen-pixel opacity transition at the edges. At 1440p the hooks and normal rays are 2 pixels wide, with 2.5-pixel critical rays. Low resolutions have a minimum width for readability. Cockpit meshes and game graphics settings are unchanged.
 

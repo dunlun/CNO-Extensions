@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.4.4.0")]
+[assembly: AssemblyVersion("0.4.5.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.4")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.4.5")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -24,6 +24,9 @@ namespace CnoExtensions
         readonly HmdIcons icons=new HmdIcons();
         readonly HmdContacts contacts=new HmdContacts();
         readonly CameraRwr cameraRwr=new CameraRwr();
+        readonly DroneRwr drone=new DroneRwr();
+        ConfigEntry<bool> droneSetting;
+        Aircraft droneOwner;
         ConfigEntry<bool> cameraRwrSetting;
         bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
@@ -63,10 +66,11 @@ namespace CnoExtensions
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
             contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
+            droneSetting=Config.Bind("Display","Q4DRWR",true,"Lower-right Clear Glass receiver for the vanilla Q-4D only.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Fleet test build 0.4.4 ready ("+Fleet.Names.Length+" profiles). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Fleet test build 0.4.5 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -136,6 +140,7 @@ namespace CnoExtensions
 
         void ResetViews()
         {
+            drone.Release();droneOwner=null;
             cameraRwr.Dispose();cameraRwrFailed=false;
             contacts.Release();contactFailure=false;nextFontScan=0;
             flight.Reset();
@@ -198,7 +203,17 @@ namespace CnoExtensions
                 if (paused || !enabledSetting.Value || !GameManager.GetLocalAircraft(out ac) ||
                     !ac || ac.disabled)
                 {
-                    if (!ReferenceEquals(portal,null)) ResetViews();
+                    if (!ReferenceEquals(portal,null) || !ReferenceEquals(droneOwner,null)) ResetViews();
+                    return;
+                }
+                bool isDrone=droneSetting.Value && DroneRwr.Matches(ac);
+                if(!ReferenceEquals(droneOwner,null) && (ac!=droneOwner || !isDrone))ResetViews();
+                if(isDrone){
+                    if(!ReferenceEquals(portal,null))ResetViews();
+                    if(!droneOwner){droneOwner=ac;flight.Reset();}
+                    if(!DroneRwr.Visible(ac)){drone.Hide();return;}
+                    flight.SampleWarning(ac,false,drone);
+                    drone.Draw(flight,lettering,fontSetting.Value,Info.Location,Logger);
                     return;
                 }
                 var active = TacScreenPortalMFD.ForAircraft(ac);

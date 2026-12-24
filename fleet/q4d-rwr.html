@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-4D · RWR design comparison</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1640px;padding:clamp(12px,2vw,32px);color:#e2eee9;background:#081113;font:14px system-ui}
+header,nav,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:26px Chakra,sans-serif;margin:0 auto 0 0}
+nav,footer{margin:16px 0;color:#a6c1bc}
+button,select{background:#102023;color:inherit;border:1px solid #355251;border-radius:5px;font:inherit;padding:8px 12px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#85fac0}
+button:disabled{opacity:.5;cursor:default}
+input{vertical-align:middle;accent-color:#7dfbb0;width:98px}
+output{display:inline-block;width:42px;font-variant-numeric:tabular-nums;color:#8efabb}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+main button{text-align:left;overflow:hidden;padding:0;min-width:0}
+.row{padding:9px 13px;font:17px Chakra,sans-serif}
+.row span{color:#7bffae;font-size:14px}
+small{font:12px system-ui;color:#b1c8c0;margin-left:auto}
+svg{display:block;width:100%}svg text{font:22px Chakra,sans-serif;text-anchor:middle;dominant-baseline:central;stroke:none;fill:currentColor}
+.single{grid-template-columns:1fr;max-width:100%}.single svg{max-height:73vh}
+.red{color:#ff776e}.green{color:#83ffac}.amber{color:#ffca66}
+@keyframes alert{50%{opacity:.33}}
+@media(prefers-reduced-motion:no-preference){.warn{animation:alert .5s steps(1,end) infinite}}
+@media(max-width:980px){main:not(.single){grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){main:not(.single){grid-template-columns:1fr}}
+</style>
+<header><h1>Q-4D / Radar warning receiver</h1><span>Lower right · Simulated contacts</span>
+<button id="all">Compare six</button><button id="reset">Reset</button></header>
+<nav>
+<select id="state" aria-label="Threat state"><option>Clear</option><option>Search</option><option selected>Hard lock</option><option>Missile warning</option><option>Busy airspace</option></select>
+<label>Bearing <input id="turn" type="range" min="-180" max="180" value="0"> <output id="deg"></output></label>
+<label>Diameter <input id="size" type="range" min="220" max="420" step="10" value="420"> <output id="px"></output></label>
+<label>Inset <input id="pad" type="range" min="12" max="100" step="4" value="36"> <output id="gap"></output></label>
+<button id="view">Full flight view</button></nav>
+<main></main>
+<footer><span class="green">A · Aircraft</span><span class="amber">S · SAM</span><span>U · Unknown</span><span class="red">M · Missile</span>
+<span>Click a design to enlarge. Select it again to return.</span>
+<span>Placement reference: 2560 × 1440 flight screenshot, not a verified Q-4D view.</span></footer>
+<script>
+const $=id=>document.getElementById(id),grid=document.querySelector('main')
+const names=['Classic','Clear glass','Threat sector','Status band','Bearing readout','Edge markers']
+const green='#83ffab',dim='#90c2ab',edge='#309565',amber='#ffca60',red='#ff6359',dark='#04100f'
+let selected=1,wide=true
+function polar(a,r){let t=a*Math.PI/180;return [Math.sin(t)*r,-Math.cos(t)*r]}
+function ring(r,c,width=1.6,fill='none',opacity=1){
+ return `<circle r="${r}" fill="${fill}" fill-opacity="${opacity}" stroke="${c}" stroke-width="${width}"/>`
+}
+function path(d,c,width=2,fill='none'){
+ return `<path d="${d}" fill="${fill}" stroke="${c}" stroke-width="${width}" stroke-linejoin="round"/>`
+}
+function arc(r,a,b,c,width){return path(`M${polar(a,r)} A${r} ${r} 0 ${b-a>180?1:0} 1 ${polar(b,r)}`,c,width)}
+function label(x,y,t,c=green,size=22){return `<text x="${x}" y="${y}" style="color:${c};font-size:${size}px">${t}</text>`}
+function badge(y,t,c,w=86){
+ return `<rect x="${-w/2}" y="${y-13}" width="${w}" height="26" rx="3" stroke="${c}" stroke-width="1.5" fill="${dark}"/>`+label(0,y,t,c,17)
+}
+function scope(v,state,angle){
+ const alert=state===3,lock=state>=2,glass=v===1,sector=v===2,band=v===3,readout=v===4,rim=v===5
+ const color=alert?red:lock?amber:green,brg=(28+angle+360)%360
+ const contacts=state?[[28,93,'S',lock?amber:green,lock],[-67,105,'A',green],[127,98,'U',dim]]:[]
+ if(alert)contacts.push([28,51,'M',red,true])
+ if(state===4)contacts.push([80,114,'A',green],[-135,71,'S',green],[175,110,'A',amber,true],[-20,65,'U',dim])
+ let s=ring(161,glass?'none':'#071e19',2,dark,[.87,.29,.80,.91,.86,.75][v])
+ if(glass)s+=ring(151,'#0b2f27',4)
+ s+=ring(151,green,glass?2.3:1.75)
+ if(v===0||band||readout)for(const a of [0,180])s+=arc(159,a+12,a+168,edge,2)
+ if(sector||rim){
+  for(let i=0;i<4;i++)s+=arc(160,6+i*90,84+i*90,edge,3)
+ }
+ if(!glass&&!rim)s+=ring(76,'#245247',1.25)
+ if(rim)s+=ring(105,'#39795d',1.5)
+ if(sector&&lock){
+  s+=arc(160,brg-14,brg+14,color,9)
+  s+=path(`M0 0 L${polar(brg-14,150)} A150 150 0 0 1 ${polar(brg+14,150)}Z`,'none',0,color+'23')
+ }
+ for(let i=0;i<12;i++){
+  if(i===3||i===9){
+   for(const sign of [-1,1])s+=path(`M${polar(i*30+sign*3,151)}L${polar(i*30+sign*3,136)}`,green,3)
+  }else if(!glass||i%3===0)s+=path(`M${polar(i*30,151)}L${polar(i*30,i%3?144:137)}`,green,i%3?1.4:2.2)
+ }
+ s+=path('M-10 0H10 M0 -10V10',green,1.8)
+ if(glass||rim)s+=path('M-7 -138L0 -149L7 -138Z',green,1,green)
+ for(const [bearing,dist,id,ink,tracked] of contacts){
+  const a=bearing+angle,r=rim&&id!=='M'?121:dist,[x,y]=polar(a,r)
+  if(rim)s+=arc(159,a-5,a+5,ink,tracked?7:4)
+  if(tracked&&id!=='M'&&!rim)s+=path(`M${polar(a,r+19)}L${polar(a,147)}`,ink,2.4)
+  let mark=''
+  if(id==='M')mark+=ring(16,red,2.5,'#4e1316')
+  else if(tracked)mark+=path('M0 -19L18 0L0 19L-18 0Z',ink,2.2,dark)
+  mark+=label(0,0,id,ink,tracked?20:23)
+  s+=`<g transform="translate(${x} ${y})" class="${id==='M'?'warn':''}">${mark}</g>`
+ }
+ if(band){
+  s+=path('M-91 119H91 M-82 126H82',edge,1.6)
+  s+=badge(132,`SRC ${contacts.length}   TRK ${contacts.filter(c=>c[4]&&c[2]!=='M').length}`,green,144)
+ }
+ if(readout&&state)s+=badge(132,`S   ${String(brg).padStart(3,'0')}°`,lock?amber:green,100)
+ if(alert)s+=`<g class="warn">${arc(162,-28,28,red,5)}${badge(-138,'MISSILE',red,102)}</g>`
+ else if(band||readout)s+=badge(-138,['CLEAR','SEARCH','LOCK','MISSILE','LOCK'][state],color)
+ return s
+}
+function render(){
+ const diameter=+$('size').value,pad=+$('pad').value,state=$('state').selectedIndex,angle=+$('turn').value
+ $('deg').value=angle+'°';$('px').value=diameter+' px';$('gap').value=pad+' px'
+ $('all').disabled=selected===-1&&!wide
+ $('view').textContent=wide?'Corner detail':'Full flight view'
+ grid.classList.toggle('single',selected!==-1)
+ const bounds=wide?'0 0 2560 1440':'1940 910 620 530'
+ grid.innerHTML=names.map((name,v)=>selected!==-1&&v!==selected?'':`
+ <button onclick="choose(${v})"><div class="row"><span>0${v+1}</span>${name}<small>${selected===v?'Compare ↙':'Enlarge ↗'}</small></div>
+ <svg viewBox="${bounds}" aria-label="${name} RWR in lower right">
+ <image href="photos/q4d-placement-reference.jpg" width="2560" height="1440"/>
+ <g transform="translate(${2560-pad-diameter/2} ${1440-pad-diameter/2}) scale(${diameter/330})">${scope(v,state,angle)}</g>
+ </svg></button>`).join('')
+}
+function choose(v){selected=selected===v?-1:v;wide=selected!==-1;render()}
+$('all').onclick=()=>{selected=-1;wide=false;render()}
+$('view').onclick=()=>{wide=!wide;render()}
+$('reset').onclick=()=>{$('state').selectedIndex=2;$('turn').value=0;$('size').value=420;$('pad').value=36;selected=1;wide=true;render()}
+for(const id of ['turn','state','size','pad'])$(id).oninput=render
+render()
+</script></html>

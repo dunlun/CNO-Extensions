@@ -48,8 +48,9 @@ namespace CnoExtensions
 
         // Sample once for all seats, even when the RWR page is closed. Match
         // CNO's five-second hold on a transition into missile guidance.
-        void SampleWarning(Aircraft ac,bool collect)
+        public void SampleWarning(Aircraft ac,bool collect,DroneRwr drone=null)
         {
+            if(drone!=null)drone.Begin();
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
             Primary=null;Kind="--";
@@ -61,7 +62,11 @@ namespace CnoExtensions
                 Contacts.Classify=receiver.Capabilities.CanClassifyThreats;
                 foreach(var t in receiver.ActiveThreats){
                     if(t==null || !t.EmitterUnit)continue;
-                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){incoming=true;Missiles++;continue;}
+                    if(t.IsActiveSeeker || t.EmitterUnit is Missile){
+                        incoming=true;Missiles++;
+                        if(drone!=null)drone.Ping(t,"M");
+                        continue;
+                    }
                     string label="UNK";
                     if(Contacts.Classify){
                         if(t.EmitterUnit is Aircraft)label="AIR";
@@ -78,6 +83,7 @@ namespace CnoExtensions
                     }
                     if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
                     if(collect && t.State!=RwrThreatState.None)Contacts.Add(t,label);
+                    if(drone!=null && t.State!=RwrThreatState.None)drone.Ping(t,label);
                     if(t.State!=RwrThreatState.MissileGuidance)continue;
                     guiding.Add(t.EmitterUnit);
                     if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
@@ -86,7 +92,10 @@ namespace CnoExtensions
                 if(warnings!=null)foreach(var warning in warnings.Values)
                     if(warning.Warned && warning.HasKinematics && warning.Missile){
                         incoming=true;
-                        if(!receiver.HearsMissile(warning.Missile))Missiles++;
+                        if(!receiver.HearsMissile(warning.Missile)){
+                            Missiles++;
+                            if(drone!=null)drone.Warning(ac,warning.Position);
+                        }
                     }
             }else launchUntil=0;
             var swap=previous;previous=guiding;guiding=swap;

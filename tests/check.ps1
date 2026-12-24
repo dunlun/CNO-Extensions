@@ -13,3 +13,4 @@ try{
     if(Test-Path $out){Remove-Item -LiteralPath $out}
 }
 & "$PSScriptRoot\MeshCheck.ps1"
+& "$PSScriptRoot\DroneCheck.ps1"

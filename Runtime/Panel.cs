@@ -148,7 +148,8 @@ namespace CnoExtensions
             {
                 float a = Mathf.Lerp(start, end, (float)i / steps) * Mathf.Deg2Rad;
                 float u = cx + r * Mathf.Cos(a), v = cy + r * Mathf.Sin(a);
-                if (i > 0) Line(x, y, u, v, ink, thickness);
+                // Adjacent segments share ends; only the outer edges need smoothing.
+                if (i > 0) Line(x, y, u, v, ink, thickness,0);
                 x=u; y=v;
             }
         }
