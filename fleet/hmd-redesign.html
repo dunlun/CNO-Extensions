@@ -20,7 +20,9 @@ output{display:inline-block;min-width:40px;color:#93faca}
 @media(max-width:1080px){main{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){main{grid-template-columns:1fr}body{padding:12px}}
 </style>
-<header><h1>FS-12 / Chevron studies</h1>Simulated bearings · Nose up <button id="back">Compare all</button></header>
+<header><h1>FS-12 / Chevron studies</h1>Simulated bearings · Nose up
+<select id="set" aria-label="Design group"><option value="6">A7–A12 · New</option><option value="0">A1–A6 · Original</option><option value="all">All 12</option></select>
+<button id="back">Compare</button></header>
 <nav><select id="scene" aria-label="Scenario"><option>Mixed threats</option><option>Busy airspace</option><option>Single emitter</option><option>Overlap test</option></select>
 <select id="state" aria-label="FS-12 threat state"><option>12 · Outside</option><option>12 · Inside</option><option>12 · Lock</option><option selected>12 · Guidance</option><option>12 · Unknown range</option></select>
 <label>Bearing <input id="turn" type="range" min="-180" max="180" value="0"> <output id="angle"></output></label>
@@ -33,7 +35,8 @@ output{display:inline-block;min-width:40px;color:#93faca}
 <footer><span style="color:#97ffaf">━ Outside</span><span style="color:#ffca60">┅┅ Inside</span><span style="color:#ff796f">━━━━ Lock / guidance</span>• Unknown range · Only the guiding symbol flashes. Select a view to enlarge.</footer>
 <script>
 const $=id=>document.getElementById(id),grid=document.querySelector('main')
-const names=['Open chevron','Swept wings','Split arrow','Stepped chevron','Needle','Inward chevron']
+const names=['Open chevron','Swept wings','Split arrow','Stepped chevron','Needle','Inward chevron',
+ 'Delta tip','Gull wing','Broken diamond','Twin fins','Dotted apex','Wingtip hooks']
 // Native readout bounds in the reference image, relative to the reticle.
 const zones=[[-35,-404,70,40],[-50,-354,100,88],[-18,-14,36,28],
  [-385,-53,120,165],[-380,118,166,28],[-372,158,108,87],[-356,244,91,67],
@@ -62,9 +65,16 @@ function cue(v,[angle,id,s]){
    ['M-19 4L-5 -12M19 4L5 -12','M0 -5V-21'],
    ['M-29 0H-15L0 -13L15 0H29','M-10 -13L0 -22L10 -13'],
    ['M-10 2L0 -17L10 2M0 -17V-25','M-16 -4L0 -32L16 -4'],
-   ['M-17 0L0 13L17 0','M-17 9L0 22L17 9']
+   ['M-17 0L0 13L17 0','M-17 9L0 22L17 9'],
+   ['M-14 1L0 -16L14 1L0 -5Z','M-14 -10L0 -27L14 -10'],
+   ['M-30 -7L-13 1L0 -12L13 1L30 -7','M-10 -13L0 -23L10 -13'],
+   ['M-9 -1L-14 -6L0 -20L14 -6L9 -1','M-6 -8L0 -14L6 -8'],
+   ['M-23 3L-9 -15L-9 -4M23 3L9 -15L9 -4','M-5 -16L0 -23L5 -16'],
+   ['M-21 1L-7 -10M7 -10L21 1','M-12 -15L0 -24L12 -15'],
+   ['M-22 -8V2L0 -11L22 2V-8','M-22 -8L0 -21L22 -8']
  ][v]
- const symbol=label+`<g transform="translate(0 ${v===5?b:-b})">${path(shapes[0])}${critical?path(shapes[1]):''}</g>`
+ const accent=v===10?'<circle cy="-13" r="3.5" stroke="none" fill="currentColor"/>':''
+ const symbol=label+`<g transform="translate(0 ${v===5?b:-b})">${path(shapes[0])}${accent}${critical?path(shapes[1]):''}</g>`
  return `<g class="mark" transform="rotate(${a}) translate(0 -${r})" color="${ink}" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">${ray}<g class="${s===3?'launch':''}">${symbol}</g></g>`
 }
 function render(){
@@ -77,7 +87,9 @@ function render(){
  if(mode===1)contacts.push([78,'7',1],[110,'U',4],[-115,'46',0],[-162,'25',2])
  if(mode===3)contacts.splice(0,contacts.length,[0,'12',$('state').selectedIndex],[-90,'20',1],[90,'7',2],[-128,'SAM',0],[130,'NAV',2],[42,'25',1])
  grid.classList.toggle('single',focusIndex>=0)
- grid.innerHTML=names.map((name,v)=>focusIndex>=0&&focusIndex!==v?'':`
+ const group=$('set').value
+ const visible=v=>focusIndex>=0?focusIndex===v:group==='all'||(v>=Number(group)&&v<Number(group)+6)
+ grid.innerHTML=names.map((name,v)=>!visible(v)?'':`
  <button onclick="show(${v})"><strong><em>A${v+1}</em>${name}</strong>
  <svg viewBox="${$('wide').checked?'0 0 2560 1440':'800 260 960 920'}">
  <image href="photos/HMD-warning.jpg" width="2560" height="1440"/>
@@ -97,6 +109,7 @@ $('fade').oninput=()=>{
 }
 $('pause').oninput=()=>document.body.classList.toggle('live',!$('pause').checked)
 $('back').onclick=()=>show(-1)
+$('set').onchange=()=>show(-1)
 $('reset').onclick=reset
 reset()
 </script></html>
