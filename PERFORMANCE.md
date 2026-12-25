@@ -28,6 +28,20 @@ FS-12, Inverno Highlands free flight, TSD at 40 km and RWR. All eight windows we
 
 Combined: 11,518 frames over 120.03 s, approximately 95.96 FPS. One measured interval exceeded 33.33 ms. The extension's measured work averaged 13.63 µs per frame (0.131% of elapsed time), peaking at 414.4 µs. The 2.98 FPS difference between groups cannot be attributed to the extension. DLSS frame generation changed state during the session. These summaries omit unrecorded intervals, including initial attachment.
 
+### First extension-only comparison: 0.5.0.24
+
+FS-12 on Inverno Highlands, 25 December 2026. Both Left Ctrl + Home toggles registered. The two enabled stretches used layout 33 at 40 km with gamma lift. CNO-EVIL remained present during the baseline; its range was unobserved. All 15,528 intervals measure Unity cadence before frame generation.
+
+| Phase | Seconds | Frames | FPS | Mean ms | Window p99 ms | Intervals over 33.33 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Enabled | 87.40 | 8,470 | 96.91 | 10.32 | 11.72–12.16 | 1 |
+| Extension off | 35.49 | 3,382 | 95.29 | 10.49 | 12.01–12.06 | 0 |
+| Re-enabled | 37.22 | 3,676 | 98.76 | 10.13 | 11.66–12.15 | 0 |
+
+Combined enabled FPS was 97.46, calculated from total frames divided by total seconds. Both enabled stretches averaged above baseline, with overlapping p99 ranges. There is no clear sustained FPS penalty in this flight. The sequential test did not control scenery or camera position, so it cannot establish a speedup or isolate GPU cost.
+
+Median window 1% lows were 79.5 FPS enabled and 81.4 FPS off. The first enabled window had the only interval over 33.33 ms and a 50.6 FPS low. No individual trigger can be inferred from window summaries. The extension's measured LateUpdate work averaged 13.04 µs enabled versus 0.60 µs during baseline, a difference of about 0.0124 ms per frame. Keep the current terrain quality and use this free-flight run as a reference for later comparisons.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.
