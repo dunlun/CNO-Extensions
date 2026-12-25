@@ -3,7 +3,7 @@ $out=Join-Path $env:TEMP ('CnoHmdTest-'+[guid]::NewGuid().ToString('N')+'.exe')
 $sample="$out.cs"
 try{
     # Compile the live receiver pass without the fuel/navigation or cockpit UI code.
-    $src=Get-Content "$PSScriptRoot\..\Runtime\Instruments.cs" -Raw
+    $src=Get-Content "$PSScriptRoot\..\Runtime\Instruments.cs" -Raw -Encoding UTF8
     $src=$src.Substring(0,$src.IndexOf('public void Sample(Aircraft')).Replace('using G = CnoEvil.Core.PortalMFDGraphics;','')
     # Exercise the Q-4D symbol renderer with the same mock Panel as OpenScope.
     $drone=Get-Content "$PSScriptRoot\..\Runtime\DroneRwr.cs" -Raw
@@ -12,7 +12,7 @@ try{
     $src+='} sealed class DroneRwr {'+$fields+$contacts+'}}'
     # Fuel and navigation fields are unused in this extracted section.
     Set-Content -LiteralPath $sample -Value ("#pragma warning disable 0649,0414,0169`n"+$src) -Encoding UTF8
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\HmdContacts.cs" "$PSScriptRoot\..\Runtime\HmdMask.cs" "$PSScriptRoot\..\Runtime\HmdStroke.cs" "$PSScriptRoot\..\Runtime\ScopeReturns.cs" "$PSScriptRoot\..\Runtime\OpenScope.cs" "$PSScriptRoot\HmdTest.cs" $sample
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /codepage:65001 "/out:$out" "$PSScriptRoot\..\Runtime\HmdContacts.cs" "$PSScriptRoot\..\Runtime\HmdMask.cs" "$PSScriptRoot\..\Runtime\HmdStroke.cs" "$PSScriptRoot\..\Runtime\ScopeReturns.cs" "$PSScriptRoot\..\Runtime\OpenScope.cs" "$PSScriptRoot\HmdTest.cs" $sample
     if($LASTEXITCODE){throw 'HMD test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'HMD tests failed'}

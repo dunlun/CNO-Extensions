@@ -26,8 +26,9 @@ namespace UnityEngine {
  public static float Clamp01(float a){return Math.Max(0,Math.Min(1,a));}
  public static float Sqrt(float a){return (float)Math.Sqrt(a);}
  public static float Abs(float a){return Math.Abs(a);}
+ public static int RoundToInt(float a){return (int)Math.Round(a);}
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
- public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a%b;}}
+ public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
  public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
  public class Transform{public Vector3 position,localScale,forward;}public class RectTransform{}
  public class Canvas:Object{public RenderMode renderMode;public Transform transform=new Transform();public int sortingOrder;public bool enabled;public GameObject gameObject;}
@@ -98,6 +99,12 @@ namespace CnoEvil.Core{
  class RWRTriangulationProcessor{public static bool TryPeekTrack(FactionHQ h,Unit u,out TriangulationTrack t){t=u.track;return t!=null;}}
 }
 namespace CnoExtensions{
+ static class Instruments{
+  public static int reads,charge=82,selected=1;
+  public static int ReadCM(Aircraft ac,int[] cm){
+   reads++;cm[0]=48;cm[1]=charge;cm[2]=0;cm[3]=-1;return selected;
+  }
+ }
  class Fleet{public static string[] Names={"FS-12","VT-7"};}
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
@@ -213,6 +220,39 @@ namespace CnoExtensions{
   draw();Check(p.text==16 && p.ticks==16,"visible symbol limit");
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
+ }
+ static void ReadoutTest(){
+  var f=new FlightSample();var ac=new Aircraft();
+  var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=ac};
+  var t=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.Track,SignalStrength01=.625f};
+  receiver.ActiveThreats.Add(t);
+  f.SampleWarning(ac,false);
+  Check(Instruments.reads==0,"no hidden CM scan");
+  Check(FlightSample.Bearing(-1)=="359°"&&FlightSample.Bearing(359.9f)=="000°"&&
+        FlightSample.Bearing(float.NaN)=="--","bearing wrap");
+  Action step=()=>{
+   f.SampleWarning(ac,false);
+   for(int view=0;view<3;view++){
+    f.Countermeasures(ac);
+    Check(f.SelectedCM==1&&f.CMText(0)=="48"&&f.CMText(1,true)=="ECM 82%"&&f.CMText(1)=="82%"&&
+          f.CMText(2,true)=="CHAFF 0"&&f.CMText(3)=="--","countermeasures");
+    Check(f.SearchText=="SRCH 0"&&f.LockText=="LOCK 1"&&f.GuideText=="GUIDE 0"&&
+          f.TrackText=="TRK  1"&&f.SourceText=="SRC  1"&&f.AirText=="AIR 0"&&
+          f.SamText=="SAM 0"&&f.OtherText=="OTH 1"&&f.MissileText=="MSL 0"&&
+          f.SignalText=="63%"&&f.Reading(f.Other)=="1","readouts");
+   }
+  };
+  step();Check(Instruments.reads==1,"one scan shared across views");
+  long baseline=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++)step();
+  long bytes=GC.GetAllocatedBytesForCurrentThread()-baseline;
+  Check(bytes==0&&Instruments.reads==10001,"unchanged receiver text allocations or repeated scans");
+  Instruments.selected=2;Instruments.charge=0;receiver.isActiveAndEnabled=false;
+  f.SampleWarning(ac,false);f.Countermeasures(ac);
+  Check(f.LockText=="LOCK --"&&f.SignalText=="--"&&f.CMText(1,true)=="ECM 0%"&&f.SelectedCM==2,"refresh with receiver off");
+  Instruments.charge=-1;f.Countermeasures(new Aircraft());
+  Check(f.CMText(1,true)=="ECM --","aircraft change");
+  Console.WriteLine("10000 unchanged updates x 3 views: one CM read per update, zero allocations (mock receiver and stations)");
  }
  static void StabilityTest(){
   foreach(bool isDrone in new[]{false,true}){
@@ -343,6 +383,7 @@ namespace CnoExtensions{
   Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
  }
  public static void Main(){
+  ReadoutTest();
   StabilityTest();
   EmitterTest();
   MissileFeedTest();

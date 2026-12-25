@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.10 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.11 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+Cockpit RWR pages and helicopter stores share one countermeasure reading per display refresh. The extension skips this read when no page requests it. It reuses formatted counts, bearings, signal percentages and countermeasure labels while continuing to sample live readings at 10 Hz.
 
 To reduce flicker, the cockpit and Q-4D give the previous leading visible emitter a four-percentage-point preference in signal strength and other visible emitters two points. This applies only to selection within the same threat level. Bearings, signal readouts and identification use current readings. Guidance still outranks locks, locks outrank searches, and missiles keep their own priority. The HMD ranking is unchanged.
 

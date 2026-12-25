@@ -9,6 +9,20 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 
 namespace CnoExtensions
 {
+    // One instance per fixed label. Retain only its most recent formatted value.
+    struct Readout
+    {
+        int last;
+        string text;
+        public string Show(string prefix,int value,bool percent=false){
+            if(text==null || value!=last){
+                last=value;
+                text=prefix+(value<0?"--":value.ToString(CultureInfo.InvariantCulture)+(percent?"%":""));
+            }
+            return text;
+        }
+    }
+
     sealed class FlightSample
     {
         public float Fuel, Load, Peak;
@@ -21,8 +35,50 @@ namespace CnoExtensions
         public int Air,Sam,Other,Missiles,Searches,Locks,Guidance;
         public int Tracks { get {return Locks+Guidance;} }
         public bool HasReceiver;
-        public string Reading(int value){return HasReceiver?value.ToString():"--";}
-        public string SearchText { get {return "SRCH "+Reading(Searches);} }
+        static readonly string[] numbers=new string[256],bearings=new string[360],percentages=new string[101];
+        public string Reading(int value){
+            if(!HasReceiver || value<0)return "--";
+            if(value>=numbers.Length)return value.ToString(CultureInfo.InvariantCulture);
+            return numbers[value]??(numbers[value]=value.ToString(CultureInfo.InvariantCulture));
+        }
+        public static string Bearing(float angle){
+            if(float.IsNaN(angle)||float.IsInfinity(angle))return "--";
+            int n=Mathf.RoundToInt(Mathf.Repeat(angle,360f))%360;
+            return bearings[n]??(bearings[n]=n.ToString("000",CultureInfo.InvariantCulture)+"°");
+        }
+        public string SignalText {
+            get{
+                if(Primary==null || float.IsNaN(Primary.SignalStrength01))return "--";
+                int n=(int)Math.Round(Mathf.Clamp01(Primary.SignalStrength01)*100,MidpointRounding.AwayFromZero);
+                return percentages[n]??(percentages[n]=n.ToString(CultureInfo.InvariantCulture)+"%");
+            }
+        }
+        Readout search,locked,guide,track,source,air,sam,other,missile;
+        public string SearchText {get{return search.Show("SRCH ",HasReceiver?Searches:-1);}}
+        public string LockText {get{return locked.Show("LOCK ",HasReceiver?Locks:-1);}}
+        public string GuideText {get{return guide.Show("GUIDE ",HasReceiver?Guidance:-1);}}
+        public string TrackText {get{return track.Show("TRK  ",HasReceiver?Tracks:-1);}}
+        public string SourceText {get{return source.Show("SRC  ",HasReceiver?Air+Sam+Other+Missiles:-1);}}
+        public string AirText {get{return air.Show("AIR ",HasReceiver?Air:-1);}}
+        public string SamText {get{return sam.Show("SAM ",HasReceiver?Sam:-1);}}
+        public string OtherText {get{return other.Show("OTH ",HasReceiver?Other:-1);}}
+        public string MissileText {get{return missile.Show("MSL ",HasReceiver?Missiles:-1);}}
+
+        readonly int[] quantities=new int[4];
+        readonly Readout[] values=new Readout[4],named=new Readout[4];
+        Aircraft cmOwner;
+        public int SelectedCM {get;private set;}
+        public int[] Countermeasures(Aircraft ac){
+            if(!ReferenceEquals(cmOwner,ac)){
+                SelectedCM=Instruments.ReadCM(ac,quantities);
+                cmOwner=ac;
+            }
+            return quantities;
+        }
+        static readonly string[] prefixes={"FLARE ","ECM ","CHAFF ","DECOY "};
+        public string CMText(int i,bool includeName=false){
+            return includeName?named[i].Show(prefixes[i],quantities[i],i==1):values[i].Show("",quantities[i],i==1);
+        }
         public readonly ContactBuffer Contacts=new ContactBuffer();
         public readonly OpenScope Picture=new OpenScope();
         public bool Enhanced;
@@ -51,6 +107,7 @@ namespace CnoExtensions
         }
 
         void ClearReceiver(){
+            cmOwner=null;
             HasReceiver=false;
             Primary=null;Kind="--";
             Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
@@ -192,7 +249,6 @@ namespace CnoExtensions
         readonly List<GameObject> hiddenTicks = new List<GameObject>();
         readonly List<PortalContact> contacts;
         readonly float w, h, cx, cy, radius, outer, column, xL, xR;
-        readonly int[] cm = new int[4];
         static readonly string[] Names = { "FLARE", "ECM", "CHAFF", "DECOY" };
         static readonly float[] Rows = { .09f,.29f,.497f,.703f };
         static readonly float[] CompactRows = { .245f,.399f,.553f,.707f };
@@ -460,7 +516,7 @@ namespace CnoExtensions
         }
 
         static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
-        static string Bearing(float n) { return (Mathf.RoundToInt(Mathf.Repeat(n,360f))%360).ToString("000")+"°"; }
+        static string Bearing(float n) { return FlightSample.Bearing(n); }
 
         void Tactical(Aircraft ac, FlightSample f)
         {
@@ -566,13 +622,13 @@ namespace CnoExtensions
                 float size=header.Size;
                 if(flight.Searches>99 || flight.Locks>99)size=Mathf.Min(size,(header.Cell-3)/5.2f);
                 ui.Center(header.Search,12,header.Cell-3,size,flight.SearchText,Panel.Green);
-                ui.Center(header.Lock,12,header.Cell-3,size,"LOCK "+flight.Reading(flight.Locks),
+                ui.Center(header.Lock,12,header.Cell-3,size,flight.LockText,
                           flight.Locks>0?G.Amber:Panel.Green);
-                ui.Center(header.Guide,12,header.Cell*2-6,size,"GUIDE "+flight.Reading(flight.Guidance),
+                ui.Center(header.Guide,12,header.Cell*2-6,size,flight.GuideText,
                           flight.Guidance>0?G.Missile:Panel.Green);
             }else{
-                ui.Center(w*.28f,12,60,10,"TRK  "+flight.Reading(tracks),tracks>0?G.Amber:Panel.Dim);
-                ui.Center(w*.72f,12,60,10,"SRC  "+flight.Reading(air+sam+other+missile),Panel.Green);
+                ui.Center(w*.28f,12,60,10,flight.TrackText,tracks>0?G.Amber:Panel.Dim);
+                ui.Center(w*.72f,12,60,10,flight.SourceText,Panel.Green);
             }
             if(rotor){
                 RotorReceiver(ac,main,kind,ink,flight);
@@ -583,29 +639,29 @@ namespace CnoExtensions
                 // Match the TSD column centers, leaving the decoy badge clear.
                 float size=Mathf.Min(12,w*.035f);
                 ui.Center(w*.14f,42,w*.25f,size,flight.SearchText,Panel.Green);
-                ui.Center(w*.4f,42,w*.25f,size,flight.HasReceiver?"LOCK "+flight.Locks:"LOCK --",
+                ui.Center(w*.4f,42,w*.25f,size,flight.LockText,
                           flight.Locks>0?G.Amber:Panel.Green);
-                ui.Center(w*.67f,42,w*.26f,size,flight.HasReceiver?"GUIDE "+flight.Guidance:"GUIDE --",
+                ui.Center(w*.67f,42,w*.26f,size,flight.GuideText,
                           flight.Guidance>0?G.Missile:Panel.Green);
                 Side(false,0,"PRIMARY",kind,ink);
                 Side(false,1,"STATE",main==null?"--":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
                 float strength=main==null?0:Mathf.Clamp01(main.SignalStrength01);
-                Side(false,2,"SIGNAL",main==null?"--":F(strength*100,"0")+"%",ink);
+                Side(false,2,"SIGNAL",flight.SignalText,ink);
                 Gauge(xL,h*.63f+15,strength,ink);
                 Side(true,0,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
                 float cell=(w-12)/4;
-                ui.Center(6+cell*.5f,h*.862f,cell,12,"AIR "+flight.Reading(air),Panel.Green);
-                ui.Center(6+cell*1.5f,h*.862f,cell,12,"SAM "+flight.Reading(sam),sam>0?G.Amber:Panel.Green);
-                ui.Center(6+cell*2.5f,h*.862f,cell,12,"OTH "+flight.Reading(other),Panel.Green);
-                ui.Center(6+cell*3.5f,h*.862f,cell,12,"MSL "+flight.Reading(missile),missile>0?G.Missile:Panel.Green);
+                ui.Center(6+cell*.5f,h*.862f,cell,12,flight.AirText,Panel.Green);
+                ui.Center(6+cell*1.5f,h*.862f,cell,12,flight.SamText,sam>0?G.Amber:Panel.Green);
+                ui.Center(6+cell*2.5f,h*.862f,cell,12,flight.OtherText,Panel.Green);
+                ui.Center(6+cell*3.5f,h*.862f,cell,12,flight.MissileText,missile>0?G.Missile:Panel.Green);
                 ui.Line(5,h*.90f,w-5,h*.90f,Panel.Edge);
-                Countermeasures(ac);
+                Countermeasures(ac,flight);
                 return;
             }
             Block(xL,TopRow,"PRIMARY",kind,ink);
             ui.Text(xL,h*TopRow+28,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
             float power=main==null?0:Mathf.Clamp01(main.SignalStrength01);
-            Block(xL,MiddleRow,"SIGNAL",main==null?"--":F(power*100,"0")+"%",ink);
+            Block(xL,MiddleRow,"SIGNAL",flight.SignalText,ink);
             Gauge(xL,h*MiddleRow+29,power,ink);
             Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
             ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
@@ -614,7 +670,7 @@ namespace CnoExtensions
             Contact(1,"SAM",flight.Reading(sam),sam>0?G.Amber:Panel.Dim);
             Contact(2,"OTH",flight.Reading(other),other>0?Panel.Green:Panel.Dim);
             Contact(3,"MSL",flight.Reading(missile),missile>0?G.Missile:Panel.Dim);
-            Countermeasures(ac);
+            Countermeasures(ac,flight);
         }
 
         void Contact(int row,string name,string reading,Color ink)
@@ -650,11 +706,12 @@ namespace CnoExtensions
             return active;
         }
 
-        void Countermeasures(Aircraft ac)
+        void Countermeasures(Aircraft ac,FlightSample flight)
         {
-            int active=ReadCM(ac,cm);
+            int[] cm=flight.Countermeasures(ac);
+            int active=flight.SelectedCM;
             if(compact){
-                ui.Center(w-30,42,50,10,"DEC "+(cm[3]<0?"--":cm[3]==0?"OUT":"RDY"),cm[3]==0?G.Amber:Panel.Green);
+                ui.Center(w-30,42,50,10,cm[3]<0?"DEC --":cm[3]==0?"DEC OUT":"DEC RDY",cm[3]==0?G.Amber:Panel.Green);
                 Side(true,1,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
                 Side(true,2,"CM SEL",active<0?"--":Names[active],Panel.Green);
             }else{
@@ -681,7 +738,7 @@ namespace CnoExtensions
                 float size=Mathf.Min(11,width/6.4f);
                 if(!compact)size=Mathf.Min(size,pitch*.73f);
                 ui.Text(x+2,y,width,size,Names[i],ink);
-                ui.Text(x,y,width-2,size,cm[i]<0?"--":cm[i].ToString()+(i==1?"%":""),ink,TMPro.TextAlignmentOptions.Right);
+                ui.Text(x,y,width-2,size,flight.CMText(i),ink,TMPro.TextAlignmentOptions.Right);
             }
         }
     }

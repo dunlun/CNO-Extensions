@@ -185,7 +185,7 @@ namespace CnoExtensions
         }
         void RotorReceiver(Aircraft ac,RwrThreatEntry main,string kind,Color ink,FlightSample flight){
             bool vl=model==Fleet.Tarantula,uh=model==Fleet.Ibis;
-            string signal=main==null?"--":F(Mathf.Clamp01(main.SignalStrength01)*100,"0")+"%";
+            string signal=flight.SignalText;
             string bearing=main==null?"--":Bearing(main.RelativeBearing);
             string mode=CountermeasureProgram.Runs(ac)?"PRG":"MAN";
             FieldAt(false,vl?-.6975f:-.81f,"PRIMARY",kind,ink);
@@ -194,10 +194,10 @@ namespace CnoExtensions
             FieldAt(!vl,vl?.6975f:.81f,"MODE",mode,Panel.Green);
             if(!vl){
                 float y=uh?353:306;
-                Cell(w-12,0,4,y,"AIR "+flight.Reading(flight.Air),Panel.Green);
-                Cell(w-12,1,4,y,"SAM "+flight.Reading(flight.Sam),flight.Sam>0?G.Amber:Panel.Green);
-                Cell(w-12,2,4,y,"OTH "+flight.Reading(flight.Other),Panel.Green);
-                Cell(w-12,3,4,y,"MSL "+flight.Reading(flight.Missiles),flight.Missiles>0?G.Missile:Panel.Green);
+                Cell(w-12,0,4,y,flight.AirText,Panel.Green);
+                Cell(w-12,1,4,y,flight.SamText,flight.Sam>0?G.Amber:Panel.Green);
+                Cell(w-12,2,4,y,flight.OtherText,Panel.Green);
+                Cell(w-12,3,4,y,flight.MissileText,flight.Missiles>0?G.Missile:Panel.Green);
                 ui.Line(6,y+(uh?13:9),w-6,y+(uh?13:9),Panel.Edge);
                 if(uh){
                     Cell(w-12,0,3,379,"HDG "+heading,Panel.Green);
@@ -205,15 +205,16 @@ namespace CnoExtensions
                     Cell(w-12,2,3,379,"VS "+vertical,Panel.Green);
                 }
             }
-            int active=ReadCM(ac,cm);
+            int[] cm=flight.Countermeasures(ac);
+            int active=flight.SelectedCM;
             for(int i=0;i<4;i++){
-                string value=cm[i]<0?"--":cm[i].ToString()+(i==1?"%":"");
+                string value=flight.CMText(i);
                 Color col=cm[i]<0?Panel.Dim:cm[i]==0?G.Amber:Panel.Green;
                 if(vl){FieldAt(true,(i-1.5f)*.465f,Names[i],value,col,i==active);continue;}
                 float x=6+82*i;
                 if(!uh){
                     if(i==active)ui.Fill(x,318,82,18,Panel.Green);
-                    Cell(w-12,i,4,327,Names[i]+" "+value,i==active?Panel.Dark:col);
+                    Cell(w-12,i,4,327,flight.CMText(i,true),i==active?Panel.Dark:col);
                 }else{
                     if(i==active)ui.Fill(x+2,400,78,22,Panel.Green);
                     ui.Center(x+41,411,78,13,Names[i],i==active?Panel.Dark:Panel.Dim);

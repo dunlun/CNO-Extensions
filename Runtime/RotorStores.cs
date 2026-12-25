@@ -18,7 +18,6 @@ namespace CnoExtensions
         readonly List<Action> undo=new List<Action>();
         readonly Panel diagram,readout;
         readonly Image icon;
-        readonly int[] cm=new int[4];
         readonly string[] tags;
         readonly float[] offsets;
         readonly bool[] selected,loaded;
@@ -231,9 +230,9 @@ namespace CnoExtensions
             var size=rotate?new Vector2(38,156):new Vector2(156,38);
             if(icon.rectTransform.sizeDelta!=size)icon.rectTransform.sizeDelta=size;
             readout.Line(8,y+109,width-8,y+109,Panel.Edge);
-            Instruments.ReadCM(ac,cm);
-            readout.Text(13,y+133,130,17,"FLARE "+(cm[0]<0?"--":cm[0].ToString()),Panel.Green);
-            readout.Text(width-143,y+133,130,17,"ECM "+(cm[1]<0?"--":cm[1]+"%"),Panel.Green,right);
+            f.Countermeasures(ac);
+            readout.Text(13,y+133,130,17,f.CMText(0,true),Panel.Green);
+            readout.Text(width-143,y+133,130,17,f.CMText(1,true),Panel.Green,right);
             readout.End();
         }
     }
