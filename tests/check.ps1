@@ -22,6 +22,10 @@ try{
     if($LASTEXITCODE){throw 'Camera RWR test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'Camera RWR tests failed'}
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\TerrainDetail.cs" "$PSScriptRoot\TerrainDetailTest.cs"
+    if($LASTEXITCODE){throw 'Terrain test compilation failed'}
+    & $out
+    if($LASTEXITCODE){throw 'Terrain tests failed'}
 }finally{
     if(Test-Path $sample){Remove-Item -LiteralPath $sample}
     if(Test-Path $out){Remove-Item -LiteralPath $out}

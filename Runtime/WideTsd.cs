@@ -57,6 +57,8 @@ namespace CnoExtensions
     sealed partial class Instruments
     {
         public readonly bool MapRequested;
+        public readonly bool DetailRequested;
+        TerrainDetail terrainDetail;
         readonly bool wideTerrain;
         readonly MapLayout mapLayout;
         TextMeshProUGUI nativeCard;
@@ -104,6 +106,13 @@ namespace CnoExtensions
             float factor=native/radius;
             float halfHeight=rotor?radius:Mathf.Min(cy-26,h-4-cy);
             clip.sizeDelta=new Vector2(w-8,halfHeight*2)*factor;
+            if(DetailRequested){
+                var terrain=clip.Find("TerrainRot/Terrain").GetComponent<Image>();
+                if(terrain){
+                    terrainDetail=new TerrainDetail(terrain);
+                    restore.Add(terrainDetail.Dispose);
+                }
+            }
             if(rotor)return;
 
             mapCard=new MapCard();

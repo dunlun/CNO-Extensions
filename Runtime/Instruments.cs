@@ -299,7 +299,7 @@ namespace CnoExtensions
         }
         public bool Valid { get { return ui && Page.Root; } }
 
-        public Instruments(TacScreenPortalMFD host, PortalPage page,int index=-1,bool wideMap=false)
+        public Instruments(TacScreenPortalMFD host, PortalPage page,int index=-1,bool wideMap=false,bool highResolution=false)
         {
             Page = page;
             model=index;
@@ -337,6 +337,7 @@ namespace CnoExtensions
             if (page is PortalPageTsd && ContactField != null)
                 contacts = ContactField.GetValue(page) as List<PortalContact>;
             MapRequested=wideMap && page is PortalPageTsd;
+            DetailRequested=highResolution;
             if(MapRequested && CanFitMap()){
                 wideTerrain=true;
                 if(!rotor){
@@ -504,6 +505,7 @@ namespace CnoExtensions
         public void Refresh(Aircraft ac, FlightSample flight, bool frames)
         {
             bool rwr = Page is PortalPageRwr;
+            if(terrainDetail!=null)terrainDetail.Refresh();
             ui.Begin();
             if(wideTerrain && !rotor){
                 DrawMap(ac,flight,frames);

@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.19")]
+[assembly: AssemblyVersion("0.5.0.20")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.19")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.20")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -29,7 +29,7 @@ namespace CnoExtensions
         Aircraft droneOwner;
         ConfigEntry<bool> cameraRwrSetting;
         ConfigEntry<bool> enhancedSetting;
-        ConfigEntry<bool> mapSetting;
+        ConfigEntry<bool> mapSetting,detailSetting;
         bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
         bool contactFailure;
@@ -70,11 +70,12 @@ namespace CnoExtensions
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
             enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
             mapSetting=Config.Bind("Display","WideTSD",true,"09B heading-up tactical map. Rotorcraft retain hover instruments. Uses CNO-EVIL's TSD terrain setting.");
+            detailSetting=Config.Bind("Display","HighResolutionTSD",true,"Use the active map's original terrain image on the wide TSD. Disable to use CNO-EVIL's processed relief.");
             droneSetting=Config.Bind("Display","Q4DRWR",true,"Lower-right Clear Glass receiver for the vanilla Q-4D only.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Development build 0.5.0.19 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Development build 0.5.0.20 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -249,7 +250,8 @@ namespace CnoExtensions
                         page=null;
                     pages[i]=page;
                     if(views[i]!=null && (views[i].Page!=page || !views[i].Valid ||
-                       (page is PortalPageTsd && views[i].MapRequested!=mapSetting.Value))){
+                       (page is PortalPageTsd && (views[i].MapRequested!=mapSetting.Value ||
+                        views[i].DetailRequested!=detailSetting.Value)))){
                         views[i].Dispose();
                         views[i]=null;
                     }
@@ -375,7 +377,7 @@ namespace CnoExtensions
             {
                 if (view == null)
                 {
-                    view = new Instruments(portal, page,model,mapSetting.Value);
+                    view = new Instruments(portal, page,model,mapSetting.Value,detailSetting.Value);
                     nextFontScan=0;
                     Logger.LogInfo("Attached " + page.Id + " " + page.Width + "x" + page.Height + view.MapStatus);
                 }
