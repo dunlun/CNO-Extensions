@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:">
+<title>CNO Extensions · Flight performance</title>
+<style>
+@font-face{font-family:Chakra;src:url(fleet/fonts/ChakraPetch-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#091114;color:#e5efee;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+main{width:min(1160px,94%);margin:28px auto}header,nav,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between}small{color:#7bdeb1;letter-spacing:2px}h1,h2,b{font-family:Chakra,system-ui;margin:0}
+h1{font-size:clamp(25px,4vw,36px)}h2{font-size:20px;margin-top:22px}
+select,label[for=files]{font:inherit;background:#132329;color:#e5efee;border:1px solid #375059;border-radius:6px;padding:8px;cursor:pointer;max-width:100%}
+label[for=files]{color:#87efb7}input:focus-visible+label{outline:2px solid white}input{position:absolute;width:1px;height:1px;opacity:0}
+nav{margin:18px 0}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+article,.box{background:#101d22;border:1px solid #22383f;border-radius:8px;overflow:auto}
+article{padding:14px 18px}article b{display:block;color:#86efb8;font-size:30px}
+p,article,th,.legend,footer{color:#a5bcc2;font-size:13px}p{margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:9px 13px;border-bottom:1px solid #22383f}
+th:first-child,td:first-child{text-align:left}th{font-weight:500}tr:last-child td{border:0}
+tbody tr:hover{background:#1b3035}.on{color:#86efb8}.off{color:#86caff}.warn{color:#ffbf7d}
+.legend{margin:6px 0 10px}.bar{height:5px;border-radius:3px;background:currentColor;margin-top:4px}
+footer{margin:20px 0}#notice{color:#ffbf7d}
+@media(max-width:730px){#stats{grid-template-columns:1fr 1fr}td,th{padding:7px 9px}article{padding:10px}}
+</style>
+<main>
+<header><div><small>CNO EXTENSIONS / LOCAL DIAGNOSTICS</small><h1>Flight performance</h1></div>
+<div><input id="files" type="file" accept=".log,.txt" multiple><label for="files">+ Add flight logs</label></div></header>
+<p id="notice" role="status"></p>
+<nav><select id="session" aria-label="Flight log"></select><select id="aircraft" aria-label="Aircraft"></select></nav>
+<div id="stats"></div>
+<h2>Display comparison</h2>
+<p>FPS before frame generation. Average FPS uses total frames divided by recorded time. Lows are medians of window 1% lows.</p>
+<div class="box" id="comparison"></div>
+<p id="note"></p>
+<h2>Flight sequence</h2>
+<div class="legend"><span class="on">● Extension on</span><span class="off">● Extension off</span><span class="warn">● Portal missing</span> Windows are shown in log order. Gaps are unmeasured.</div>
+<div class="box" id="sequence"></div>
+<h2>Across builds</h2>
+<p>One row per recording for the selected aircraft. Each flight can cover different conditions.</p>
+<div class="box" id="history"></div>
+<h2>Receiver workload</h2>
+<p id="rx"></p><div class="box" id="work"></div>
+<footer>Drop a BepInEx LogOutput.log anywhere on this page. Added logs stay in this tab until reload. No uploads. CPU timings cover the extension’s LateUpdate work. Terrain memory is an estimate.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const sessions=[]
+function parse(lines,date){
+ let version='Unknown',rows=[],segment=0,attached=false
+ for(const line of lines){
+  const build=line.match(/Development build ([\d.]+)/)
+  if(build){version=build[1];continue}
+  if(line.startsWith('Portal ')){attached=true;continue}
+  const hit=line.match(/^Perf ([\w/-]+) (.*)$/)
+  if(!hit)continue
+  const row=Object.fromEntries(Array.from(hit[2].matchAll(/\b(\w+)=(-?\d+(?:\.\d+)?)(?:km)?(?=\s|$)/g),m=>[m[1],Number(m[2])]))
+  if(!['layout','range','frames','seconds','plugin_us','low1','p99_ms','over33','peak_us'].every(k=>Number.isFinite(row[k]))||row.seconds<=0||row.frames<=0)continue
+  // The new portal can attach before the previous baseline window flushes.
+  if(attached && row.layout>=0){segment++;attached=false}
+  rows.push({...row,plane:hit[1],id:rows.length+1,segment})
+ }
+ if(!rows.length)return false
+ const key=JSON.stringify([version,rows])
+ if(sessions.some(s=>s.key===key))return false
+ sessions.push({version,rows,date,key})
+ return true
+}
+const sum=(a,f)=>a.reduce((n,r)=>n+f(r),0)
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—'
+function metrics(a){
+ const frames=sum(a,r=>r.frames),seconds=sum(a,r=>r.seconds)
+ const lows=a.map(r=>r.low1).sort((a,b)=>a-b),mid=Math.floor(lows.length/2)
+ return {frames,seconds,fps:frames/seconds,low:(lows[mid]+lows[lows.length-1-mid])/2,
+  slow:sum(a,r=>r.over33),us:sum(a,r=>r.plugin_us*r.frames)/frames}
+}
+function table(id,head,rows){
+ const t=document.createElement('table')
+ for(const [section,data] of [[t.createTHead(),[head]],[t.createTBody(),rows]]){
+  for(const [values,cls] of data){
+   const tr=section.insertRow()
+   values.forEach((value,i)=>{
+    const cell=document.createElement(section===t.tHead?'th':'td')
+    cell.textContent=value
+    if(!i && cls)cell.className=cls
+    tr.append(cell)
+   })
+  }
+ }
+ $(id).replaceChildren(t)
+}
+function options(el,values){el.replaceChildren(...values.map((s,i)=>new Option(s,i)))}
+function load(){
+ const s=sessions[+$('session').value]
+ if(!s){$('notice').textContent='Add a flight log with CNO Extensions frame summaries.';return}
+ options($('aircraft'),[...new Set(s.rows.map(r=>r.plane))])
+ render()
+}
+function render(){
+ const s=sessions[+$('session').value],plane=$('aircraft').selectedOptions[0].text
+ const rows=s.rows.filter(r=>r.plane===plane)
+ const on=rows.filter(r=>r.layout>=0),off=rows.filter(r=>r.layout===-1)
+ const a=metrics(on),b=metrics(off)
+ $('stats').replaceChildren()
+ for(const [name,value] of [['FPS · enabled',fmt(a.fps)],['FPS · baseline',fmt(b.fps)],['Measured frames',(a.frames+b.frames).toLocaleString('en-US')],['Plugin · enabled',fmt(a.us)+' µs']]){
+  const item=document.createElement('article'),v=document.createElement('b')
+  v.textContent=value;item.append(name,v);$('stats').append(item)
+ }
+ const groups=new Map()
+ for(const r of rows){
+  if(r.layout< -1)continue
+  const title=r.layout===-1?'Extension off':`On · ${layout(r.layout)} · ${range(r.range)}`
+  if(!groups.has(title))groups.set(title,[])
+  groups.get(title).push(r)
+ }
+ table('comparison',[['Displays','Time','Frames','FPS','1% low','Mean ms','>33 ms','Plugin µs']],[...groups].map(([label,g])=>{
+  const m=metrics(g)
+  return [[label,fmt(m.seconds)+' s',m.frames,fmt(m.fps),fmt(m.low,1),fmt(1000/m.fps),m.slow,fmt(m.us)],g[0].layout<0?'off':'on']
+ }))
+ $('note').textContent=on.length&&off.length?'Sequential samples can differ in scenery, camera angle and combat load. A higher result alone does not establish a speedup.':'No paired on/off data for this aircraft. Use Left Ctrl + Home in build 0.5.0.24 or later with FrameSummary enabled.'
+ const phases=[]
+ for(const r of rows){
+  const kind=r.layout===-2?'Portal missing':r.layout===-1?'Off':layout(r.layout)+' · '+range(r.range)
+  let g=phases.at(-1)
+  if(!g||g.kind!==kind||g.rows.at(-1).id+1!==r.id||g.rows.at(-1).segment!==r.segment)phases.push(g={kind,rows:[]})
+  g.rows.push(r)
+ }
+ table('sequence',[['Display state','Windows','Time','FPS','1% low','p99 range · ms','>33 ms','Peak µs']],phases.map(({kind,rows:g})=>{
+  const m=metrics(g),p=g.map(r=>r.p99_ms),l=g[0].layout
+  return [[kind,g.length,fmt(m.seconds)+' s',fmt(m.fps),fmt(m.low,1),fmt(Math.min(...p))+' – '+fmt(Math.max(...p)),m.slow,fmt(Math.max(...g.map(r=>r.peak_us)),1)],l===-2?'warn':l===-1?'off':'on']
+ }))
+ const history=[]
+ for(const log of sessions){
+  const flight=log.rows.filter(r=>r.plane===plane)
+  if(!flight.length)continue
+  const enabled=metrics(flight.filter(r=>r.layout>=0)),disabled=metrics(flight.filter(r=>r.layout===-1))
+  history.push([[log.version,log.date,fmt(enabled.fps),fmt(disabled.fps),fmt(enabled.low,1),fmt(enabled.us)],log===s?'on':''])
+ }
+ table('history',[['Build','Log saved','On FPS','Off FPS','On 1% low','On µs']],history)
+ const measured=on.filter(r=>Number.isFinite(r.rx_samples))
+ $('work').replaceChildren()
+ $('rx').textContent=measured.length?'Busy refreshes include locks, guidance, missiles, warnings or at least 16 emitters. Mixed windows contain both types. Counts are peaks per window.':'No receiver workload data in this log. Recording starts with 0.5.0.25.'
+ if(measured.length)table('work',[['Window','Receiver','FPS','Emitters','Tracks','Missiles','Busy µs','Quiet µs','Map MiB','Warnings','Copilot','Popup']],measured.map(r=>{
+  const state=!r.rx_samples?'Unavailable':!r.busy?'Quiet':r.busy===r.rx_samples?'Busy':'Mixed'
+  const val=(n,d=0)=>n>=0?fmt(n,d):'—'
+  return [['#'+r.id,state,fmt(r.frames/r.seconds,1),val(r.emitters_max),val(r.tracks_max),val(r.missiles_max),val(r.busy_us,1),val(r.quiet_us,1),val(r.terrain_KiB/1024,1),val(r.warnings),val(r.copilot),val(r.popup)],r.busy?'warn':'on']
+ }))
+}
+function layout(n){
+ const bits=v=>[1,2,4,8].filter(b=>v&b).length
+ return [[bits(n),'TSD'],[bits(n>>4),'RWR']].filter(([v])=>v).map(([v,s])=>v>1?v+'× '+s:s).join(' + ')||'Other'
+}
+function range(n){return n<0?'Mixed zoom':n?n+' km':'—'}
+function refresh(index=0){
+ options($('session'),sessions.map(s=>`${s.version}  /  ${s.date}`))
+ $('session').selectedIndex=index;load()
+}
+async function add(files){
+ const start=sessions.length
+ for(const file of files){
+  const lines=(await file.text()).split(/\r?\n/).filter(l=>/^\[Info\s*:\s*CNO Extensions\]\s+/.test(l)).map(l=>l.replace(/^.*?\]\s+/,''))
+  parse(lines,new Date(file.lastModified).toLocaleString())
+ }
+ $('notice').textContent=sessions.length===start?'No new valid summaries. Duplicate recordings are skipped.':''
+ if(sessions.length>start)refresh(start)
+}
+$('session').onchange=load;$('aircraft').onchange=render
+$('files').onchange=e=>add(e.target.files)
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)}
+for(const s of /*records*/[])parse(s.lines,s.date)
+refresh()
+</script>
+</html>

@@ -1,5 +1,7 @@
 # Cockpit performance | 2026-12-25
 
+Run `.\performance.ps1` to generate `flight-report.html` from the current log and local backups. Override `-Log` and `-Backups` for other installations. The report includes build numbers, timestamps, portal boundaries and numeric performance records. Its generated copy stays outside Git. Open `performance-template.html` for a blank report and drop in logs directly. Browser imports last until reload. Back up `LogOutput.log` before restarting the game to retain a recording.
+
 The 33 archived BepInEx logs containing a plugin load line represent 26 distinct files by SHA-256. Eighteen mention an FS-12 portal. None contains comparable frame-time samples. Counts below describe log coverage, not flight duration or FPS.
 
 | Phase | Distinct logs | FS-12 | Evidence |
