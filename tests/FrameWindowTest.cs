@@ -18,6 +18,10 @@ class FrameWindowTest {
         line=w.Record(time+=10000,0,false,"FS-12",33,40);
         Check(line.Contains("layout=-1") && line.Contains("low1=20.0 p99_ms=10.00 over33=5"));
         Check(w.Record(time+=10000,0,false,"FS-12",33,20)==null);
+        Check(w.Record(time+=10000,0,false,"FS-12",-2,0)==null);
+        for(int i=0;i<600;i++)w.Record(time+=10000,1,false,"FS-12",-2,0);
+        line=w.Record(time+=10000,0,false,"FS-12",-1,0);
+        Check(line.Contains("layout=-2") && line.Contains("frames=600"));
         Console.WriteLine("Frame summaries: baseline, focus, zoom, slow frames and zero allocations between reports passed");
     }
 }

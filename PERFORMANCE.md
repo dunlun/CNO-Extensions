@@ -17,9 +17,20 @@ The 33 archived BepInEx logs containing a plugin load line represent 26 distinct
 - The 0.5.0.22 player log confirms gamma lift on the 8192² map. Streamline reported three intervals over 100 ms around 15:37:55–15:38:05 with frame generation active. The logs do not establish whether these occurred during flight, loading or focus changes.
 - 0.5.0.23 releases both filtered textures and the compressed copy after 15 seconds of disuse. Measure the first return to TSD separately from steady flight.
 
+### First flight recording: 0.5.0.23
+
+FS-12, Inverno Highlands free flight, TSD at 40 km and RWR. All eight windows were layout 33. Two groups were separated by a cockpit portal reattachment. No extension-only baseline or extension toggle event was logged.
+
+| Enabled segment | Frames | Seconds | Mean FPS | Window 1% lows | Window p99 ms | Mean plugin µs |
+|---|---:|---:|---:|---:|---:|---:|
+| Before reattachment | 5,848 | 60.01 | 97.45 | 52.3–82.2 | 11.74–12.20 | 13.42 |
+| After reattachment | 5,670 | 60.02 | 94.47 | 72.2–81.8 | 11.97–12.28 | 13.85 |
+
+Combined: 11,518 frames over 120.03 s, approximately 95.96 FPS. One measured interval exceeded 33.33 ms. The extension's measured work averaged 13.63 µs per frame (0.131% of elapsed time), peaking at 414.4 µs. The 2.98 FPS difference between groups cannot be attributed to the extension. DLSS frame generation changed state during the session. These summaries omit unrecorded intervals, including initial attachment.
+
 ### Repeatable comparison
 
-Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 30 seconds, use Left Ctrl + F10 for 30 seconds, then toggle back for 30 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods.
+Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.
 
 `[Diagnostics] FrameSummary = true` writes `Perf` lines to BepInEx/LogOutput.log. Set false to disable. Copy the log before restarting. No telemetry leaves the machine. Each window covers roughly 15 seconds or 8192 frames, with partial windows retained at transitions after 5 seconds and 100 intervals. Focus loss and time scales other than 1 interrupt sampling. Layout -1 is the extension toggle baseline. Bits 0–3 mark TSD slots and 4–7 RWR slots in left/right/center/lower order. Range is the last tracked TSD's setting; baseline range is unobserved.
 
