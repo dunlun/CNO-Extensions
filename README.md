@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.12 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.13 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+Moving missile rings on the cockpit and Q-4D displays reuse the same 31 points for each 30-segment circle. The same optimization applies to small circular markers on the hover, stores and gauge displays. Partial arcs and large circles retain their existing sampling.
 
 Each enhanced cockpit RWR page builds its rings, clock ticks and crosshair on a separate mesh behind the contacts. Moving symbols and flashing warnings can update without rebuilding this fixed geometry. The page hides the grid when the native scope resumes and removes it when the page is disposed.
 

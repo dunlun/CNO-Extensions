@@ -20,8 +20,9 @@ class Mathf{
  public static float Abs(float x){return Math.Abs(x);}
  public static float Lerp(float a,float b,float t){return a+(b-a)*t;}
  public const float Deg2Rad=.01745329252f;
- public static float Cos(float a){return (float)Math.Cos(a);}
- public static float Sin(float a){return (float)Math.Sin(a);}
+ public static int trig;
+ public static float Cos(float a){trig++;return (float)Math.Cos(a);}
+ public static float Sin(float a){trig++;return (float)Math.Sin(a);}
  public static int CeilToInt(float x){return (int)Math.Ceiling(x);}
 }
 class Panel {
@@ -38,6 +39,34 @@ class Panel {
  }
  void SetVerticesDirty(){updates++;}
  static Color color=new Color();
+ static void CircleCheck(){
+  var current=new Panel();var reference=new Panel();
+  current.Begin();current.Arc(0,0,16,0,360,color,2);current.End();
+  int calls=Mathf.trig;
+  for(int frame=0;frame<10000;frame++){
+   float x=17+(frame*17%310)*.91f,y=21+(frame*47%290)*.95f;
+   float r=frame%3==0?16:frame%3==1?13:2.6f+(frame%575)*.1f;
+   float width=frame%2==0?2.5f:1.75f;
+   current.Begin(frame%2);current.Arc(x,y,r,0,360,color,width);current.End();
+   reference.Begin(frame%2);
+   float px=0,py=0;
+   for(int i=0;i<=30;i++){
+    float angle=Mathf.Lerp(0,360,(float)i/30)*Mathf.Deg2Rad;
+    float u=x+r*(float)Math.Cos(angle),v=y+r*(float)Math.Sin(angle);
+    if(i>0)reference.Line(px,py,u,v,color,width,0);
+    px=u;py=v;
+   }
+   reference.End();
+   if(current.quads.Count!=30)throw new Exception("circle resolution");
+   for(int j=0;j<30;j++){
+    var a=current.quads[j];var b=reference.quads[j];
+    if(a.A!=b.A||a.B!=b.B||a.C!=b.C||a.D!=b.D||a.Ink!=b.Ink||a.Caps!=b.Caps)
+      throw new Exception("moving circle geometry");
+   }
+  }
+  if(Mathf.trig!=calls)throw new Exception("recomputed circle samples");
+  Console.WriteLine("10000 moving circles matched original vertices; zero circle sin/cos calls after warm-up");
+ }
  public static Color Green=new Color(),Edge=new Color(),Dim=new Color();
  static void Moving(Panel p,int frame,float r){
   float a=frame*Mathf.Deg2Rad,x=320+Mathf.Sin(a)*r*.6f,y=320-Mathf.Cos(a)*r*.6f;
@@ -77,6 +106,7 @@ class Panel {
  End();
  }
  public static void Check(){
+ CircleCheck();
  GridCheck();
  PageTest.Check();
  var p=new Panel();

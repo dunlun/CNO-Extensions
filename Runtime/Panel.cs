@@ -129,9 +129,26 @@ namespace CnoExtensions
             Write(new Quad { A=a+n, B=b+n, C=b-n, D=a-n, Ink=ink, Caps=caps });
         }
 
+        // Moving missile rings miss the per-position cache. Share their 12°
+        // samples across pages, preserving the original last endpoint and winding.
+        static class SmallCircle
+        {
+            public const int Steps=30;
+            public static readonly Vector2[] Points=Build();
+            static Vector2[] Build(){
+                var points=new Vector2[Steps+1];
+                for(int i=0;i<=Steps;i++){
+                    float a=Mathf.Lerp(0,360,(float)i/Steps)*Mathf.Deg2Rad;
+                    points[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                }
+                return points;
+            }
+        }
+
         public void Arc(float cx, float cy, float r, float start, float end, Color ink, float thickness)
         {
-            int steps = Mathf.CeilToInt(Mathf.Abs(end-start) / (r > 60 ? 2f : 12f));
+            bool smallCircle=r<=60 && start==0 && end==360;
+            int steps = smallCircle?SmallCircle.Steps:Mathf.CeilToInt(Mathf.Abs(end-start) / (r > 60 ? 2f : 12f));
             if(steps<=0)return;
             // Reuse an unchanged span only at its original mesh offset.
             if(arcIndex<arcs.Count){
@@ -143,6 +160,16 @@ namespace CnoExtensions
             }else arcs.Add(new ArcRun());
             arcs[arcIndex++]=new ArcRun{First=written,Count=steps,X=cx,Y=cy,Radius=r,
                 Start=start,End=end,Ink=ink,Width=thickness};
+            if(smallCircle){
+                var points=SmallCircle.Points;
+                float px=cx+r*points[0].x,py=cy+r*points[0].y;
+                for(int i=1;i<points.Length;i++){
+                    float u=cx+r*points[i].x,v=cy+r*points[i].y;
+                    Line(px,py,u,v,ink,thickness,0);
+                    px=u;py=v;
+                }
+                return;
+            }
             float x = 0, y = 0;
             for (int i=0; i<=steps; i++)
             {
