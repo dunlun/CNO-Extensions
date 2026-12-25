@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.35 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.36 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.35]
-       Development build 0.5.0.35 ready
+       Loading [CNO Extensions 0.5.0.36]
+       Development build 0.5.0.36 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,6 +50,10 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
+  - KR-67: cycle each weapon twice, then switch rapidly. On first use
+    the icon may be blank briefly while it loads. Check that the name,
+    ammo and selected stations update immediately and the correct icon
+    appears. Repeat after changing aircraft or toggling overlays.
   - Helicopters: check stores after respawn or equipment replacement.
     No old ammunition or duplicated overlays should remain.
   - With two TSDs, zoom one while turning and climbing. Check smooth

@@ -40,6 +40,10 @@ try{
     if($LASTEXITCODE){throw 'Frame timing test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'Frame timing tests failed'}
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\WeaponIcon.cs" "$PSScriptRoot\WeaponIconTest.cs"
+    if($LASTEXITCODE){throw 'Weapon icon test compilation failed'}
+    & $out
+    if($LASTEXITCODE){throw 'Weapon icon tests failed'}
 }finally{
     if(Test-Path $sample){Remove-Item -LiteralPath $sample}
     if(Test-Path $out){Remove-Item -LiteralPath $out}

@@ -141,6 +141,12 @@ With FrameSummary enabled, `spikes_2ms` counts measured LateUpdate calls taking 
 
 To repeat the SAH-46 test in Inverno free flight, keep the 40 km TSD visible. Fly 60 seconds with RWR, 60 seconds with another right page, then 60 seconds with RWR again. Keep focus and normal time scale throughout.
 
+### 0.5.0.36: weapon icon readback
+
+The 0.5.0.35 KR-67 recording covered 18,531 intervals in 194.79 seconds (95.13 FPS, 18.34 µs mean plugin time). Four plugin calls reached 2 ms. Stores dominated both affected windows' peaks (5.09 of 5.20 ms and 2.89 of 3.00 ms). The following intervals were 10.78 and 8.96 ms. These timings do not identify the individual operation or explain the 13 intervals over 33.33 ms.
+
+On supported hardware, a first-use icon now requests asynchronous GPU readback, converts the pixels on a worker and uploads the result during a later stores refresh. Only one conversion per stores panel can be pending. Until ready, an uncached icon stays blank. Unsupported hardware retains synchronous conversion. The callback and worker are outside the LateUpdate timing; compare frame intervals as well as stores peaks. Repeat the KR-67 selection sequence with fresh and cached icons.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

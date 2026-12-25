@@ -14,9 +14,9 @@ $sessions=@(foreach($file in ($paths | Sort-Object LastWriteTime -Descending)){
     $hash=(Get-FileHash -LiteralPath $file.FullName).Hash
     if($seen[$hash]){continue}
     $seen[$hash]=$true
-    # Export only version and numerical summary records, never raw logs.
+    # Allow numeric fields and a bounded stage identifier, never raw logs.
     $records=@(foreach($line in [IO.File]::ReadLines($file.FullName)){
-            if($line -match '^\[Info\s*:\s*CNO Extensions\]\s+(Development build [0-9.]+|Portal |Perf [A-Za-z0-9/-]+ (?:[A-Za-z0-9_]+=-?[0-9.]+(?:km)?\s*)+$)'){
+        if($line -match '^\[Info\s*:\s*CNO Extensions\]\s+(Development build [0-9.]+|Portal |Perf [A-Za-z0-9/-]+ (?:(?:[A-Za-z0-9_]+=-?[0-9.]+(?:km)?|peak_stage=[a-z_]{1,32})(?:\s+|$))+$)'){
             $Matches[1]
         }
     })
