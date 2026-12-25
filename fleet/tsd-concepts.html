@@ -23,7 +23,7 @@ section.zoom{display:block;max-width:850px;margin:auto}
 </style>
 <main>
 <header><div><small>CNO EXTENSIONS &nbsp; / &nbsp; FS-12 COCKPIT STUDIES</small><h1>Advanced TSD</h1></div>
-<label>Layouts<select id="layouts"><option>04–09 · New</option><option>01–03 · Original</option><option>All nine</option></select></label></header>
+<label>Layouts<select id="layouts"><option>09A–F · Wide maps</option><option>09 + six variants</option><option>09 · Original wide map</option><option>01–09 · Original studies</option></select></label></header>
 <nav>
 <label>Orientation<select id="orientation"><option>Heading up</option><option>North up</option></select></label>
 <div class="buttons" role="group" aria-label="Range in kilometers">Range km</div>
@@ -56,13 +56,19 @@ const designs=[
  ['Vertical profile','The lower strip plots altitude against horizontal range. Compare your aircraft with the selected target. Missing altitude data hides the target in the strip.'],
  ['Forward view','Your aircraft sits aft of center to show more airspace ahead. The selected range runs from your aircraft to the forward edge. Try turning in North up.'],
  ['Course deviation','The cyan course arrow follows the runway. The movable bar shows the centerline relative to you, at 0.5 km per dot. Try On centerline at 060°.'],
- ['Wide map','A full-width map keeps the flight and target data in narrow strips. The dashed outer circle marks the selected range.']
+ ['Wide map','A full-width map keeps the flight and target data in narrow strips. The dashed outer circle marks the selected range.'],
+ ['Heading tape','The heading tape stays centered on your nose even in North up. Amber and cyan pointers show the target and base within 60° either side.'],
+ ['Open corners','The map fills the space between the header and bottom edge. Four corner readouts leave the center clear.'],
+ ['Intercept','Follow the amber line to the selected track. The dashed line projects 60 seconds of relative motion when velocity is available.'],
+ ['Altitude strip','Compare your altitude with the selected track below the map. The horizontal axis uses the selected range.'],
+ ['Return to base','The cyan line leads to base. The dashed runway extension and 5 km ticks help line up an approach. Try 060° on centerline.'],
+ ['Clear map','Only the half-range ring and edge scale remain. The bottom strip switches to fuel and base information when you deselect the target.']
 ]
 let range=40,focusIndex=-1,queued=false
 function focusCard(i){
  focusIndex=i;grid.classList.toggle('zoom',i>=0)
  Array.from(grid.children).forEach((a,j)=>{
-   a.hidden=i>=0?i!==j:el('layouts').selectedIndex===(j<3?0:1)
+   a.hidden=i>=0?i!==j:[j<9,j<8,j!==8,j>8][el('layouts').selectedIndex]
    a.querySelector('button').textContent=i===j?'Compare':'Enlarge'
  })
  render()
@@ -70,7 +76,8 @@ function focusCard(i){
 el('layouts').onchange=()=>focusCard(-1)
 designs.forEach(([title,desc],i)=>{
  const a=document.createElement('article')
- a.innerHTML=`<div class="title"><h2><b>0${i+1}</b>${title}</h2><button>Enlarge</button></div><div></div><p>${desc}</p>`
+ const code=i<9?'0'+(i+1):'09'+'ABCDEF'[i-9]
+ a.innerHTML=`<div class="title"><h2><b>${code}</b>${title}</h2><button>Enlarge</button></div><div></div><p>${desc}</p>`
  a.querySelector('button').onclick=()=>focusCard(i===focusIndex?-1:i)
  grid.append(a)
 })
@@ -82,11 +89,12 @@ for(const distance of ranges){
 }
 // One synthetic relief texture shared by all layouts. Coordinates are east and south.
 const terrain=document.createElement('canvas')
-terrain.width=terrain.height=1400
+const terrainScale=4
+terrain.width=terrain.height=1920
 {
- const c=terrain.getContext('2d'),image=c.createImageData(1400,1400),d=image.data
- for(let j=0,k=0;j<1400;j++)for(let i=0;i<1400;i++,k+=4){
-   const x=(i-700)/8.5,y=(j-700)/8.5
+ const c=terrain.getContext('2d'),image=c.createImageData(terrain.width,terrain.height),d=image.data
+ for(let j=0,k=0;j<terrain.height;j++)for(let i=0;i<terrain.width;i++,k+=4){
+   const x=(i-terrain.width/2)/terrainScale,y=(j-terrain.height/2)/terrainScale
    const coast=x+12+6*Math.sin(y*.19)+2*Math.cos(y*.55)+1.4*Math.sin(x*.45+y*.68)
    const z=Math.sin(x*.22+y*.12)+Math.cos(y*.34-x*.13)+.44*Math.sin(x*.76+y*.36)+.24*Math.cos(y*1.1-x*.58)
    const land=coast+z>0,shade=land?34+5*z+(Math.abs(z*4-Math.round(z*4))<.055?8:0):19
@@ -127,7 +135,7 @@ function draw(mode,s){
    arc(cx,cy,outer,bright,1,sign<0?102:-78,sign<0?258:78)
  }
  g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip()
- at(0,0,-up,()=>{const size=terrain.width*scale/8.5;g.drawImage(terrain,-size/2,-size/2,size,size)})
+ at(0,0,-up,()=>{const size=terrain.width*scale/terrainScale;g.drawImage(terrain,-size/2,-size/2,size,size)})
  for(let j=1;j<=4;j++)arc(0,0,r*j/4,'#28634f',.7)
  for(let a=0;a<360;a+=30){
    const [x,y]=polar(a,r)

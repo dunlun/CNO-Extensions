@@ -2,8 +2,11 @@
 function drawStudy(mode,s,tools,polar,at){
  const {g,line,arc,box,text,path,band}=tools
  const {heading,up,brg,base,exact,located}=s
- const rose=mode===3,motion=mode===4,profile=mode===5,forward=mode===6,course=mode===7,wide=mode===8
- const cx=210,cy=profile?129:wide?170:166,r=profile?99:wide?113:130
+ const rose=mode===3,motion=mode===4||mode===11,profile=mode===5,forward=mode===6,course=mode===7,wide=mode>=8
+ const tape=mode===9,corners=mode===10,intercept=mode===11,vertical=mode===12,home=mode===13,clear=mode===14
+ const top=corners||clear?26:tape?58:49,bottom=corners?316:vertical?229:intercept||home?273:290
+ const half=(bottom-top)/2
+ const cx=210,cy=profile?129:wide?top+half:166,r=profile?99:wide?half-7.5:130
  const offset=forward?56:0,scale=(r+offset)/range
  const [ox,oy]=polar(heading,-offset)
  const [tx,ty]=polar(348,19.2),[ax,ay]=polar(heading,.15),[vx,vy]=polar(168,.085)
@@ -19,12 +22,12 @@ function drawStudy(mode,s,tools,polar,at){
  // Intersect a bearing from the offset aircraft with the circular map edge.
  function edgeDistance(a){
    const [u,v]=polar(a,1),dot=ox*u+oy*v
-   if(wide)return Math.min(206/Math.abs(u),120/Math.abs(v))
+   if(wide)return Math.min(206/Math.abs(u),half/Math.abs(v))
    return Math.sqrt(r*r-ox*ox-oy*oy+dot*dot)-dot
  }
  function marker(a,km,ink,draw){
    const limit=edgeDistance(a),off=km*scale>limit+.001
-   const [x,y]=polar(a,Math.min(km*scale,limit-(rose?23:11)))
+   const [x,y]=polar(a,Math.min(km*scale,limit-(rose?23:wide?16:11)))
    if(off)at(x,y,a-up,()=>path('M-6 3L0 -5L6 3',ink,null,2))
    else at(x,y,0,draw)
  }
@@ -46,15 +49,15 @@ function drawStudy(mode,s,tools,polar,at){
    }
  }
  g.save();g.translate(cx,cy);g.beginPath()
- if(wide)g.rect(-206,-121,412,241)
+ if(wide)g.rect(-206,-half,412,2*half)
  else g.arc(0,0,r,0,Math.PI*2)
  g.clip()
  at(ox,oy,-up,()=>{
-   const size=terrain.width*scale/8.5
+   const size=terrain.width*scale/terrainScale
    g.drawImage(terrain,-size/2,-size/2,size,size)
  })
  if(course)box(-r,-r,r*2,r*2,'#02110c99')
- if(wide){
+ if(wide&&!clear&&!corners){
    at(0,0,-up,()=>{
      for(let i=-5;i<=5;i++){
        line(i*r/2,-260,i*r/2,260,'#254e43',.65)
@@ -63,7 +66,8 @@ function drawStudy(mode,s,tools,polar,at){
    })
    dash(()=>arc(0,0,r,dim,1))
  }
- if(!course)for(let j=1;j<=3;j++)arc(ox,oy,(r+offset)*j/4,'#326952',.8)
+ if(!course)for(let j=1;j<=3;j++)if(!(clear||corners)||j===2)arc(ox,oy,(r+offset)*j/4,'#326952',.8)
+ if(corners)dash(()=>arc(0,0,r,dim,1))
  if(rose||course){
    for(let a=0;a<360;a+=5){
      const major=a%30===0
@@ -93,6 +97,14 @@ function drawStudy(mode,s,tools,polar,at){
    })
  }
  if(base<3){
+   if(home){
+     const [x,y]=polar(brg,12.4*scale)
+     line(0,0,x,y,cyan,1.3)
+     if(runway)at(x,y,60-up,()=>{
+       dash(()=>line(0,0,0,35*scale,cyan,1.4))
+       for(let n=1;n<=7;n++)line(-4,n*5*scale,4,n*5*scale,cyan,1.3)
+     })
+   }
    if(course&&runway){
      // Cyan bar is displaced toward the runway centerline, 0.5 km per dot.
      at(0,0,60-up,()=>{
@@ -113,11 +125,15 @@ function drawStudy(mode,s,tools,polar,at){
  }
  for(const [a,d,friend] of [[238,24,true],[297,13,true],[126,28,false],[174,16,false],[85,36,true]]){
    const [x,y]=polar(a,d*scale)
-   if(wide?(Math.abs(x)>196||Math.abs(y)>111):d*scale>edgeDistance(a)-(rose||course?27:9))continue
+   if(wide?(Math.abs(x)>196||Math.abs(y)>half-9):d*scale>edgeDistance(a)-(rose||course?27:9))continue
    at(x,y,0,()=>friend?arc(0,0,4,cyan,1.7):path('M0 -6L5 0L0 6L-5 0Z',red,null,1.6))
  }
  if(located){
-   if(motion&&exact&&range>=19.2){
+   if(intercept){
+     const [x,y]=polar(348,Math.min(19.2*scale,edgeDistance(348)-16))
+     line(0,0,x,y,amber,1.1)
+   }
+   if(motion&&exact&&19.2*scale<=edgeDistance(348)-16){
      const x=tx*scale,y=ty*scale,u=x+dx*60*scale,v=y+dy*60*scale
      dash(()=>line(x,y,u,v,amber,1.7))
      arc(u,v,4,amber,1.7)
@@ -138,13 +154,70 @@ function drawStudy(mode,s,tools,polar,at){
  }
  at(0,0,heading-up,()=>path('M0 -11L3 -2L11 3L11 5L2 3L2 8L5 10H-5L-2 8V3L-11 5V3L-3 -2Z',green,green,.7))
  g.restore();g.restore()
- if(wide){
-   band(4,416,46);band(4,416,292)
-   const top=['HDG '+fmt(heading),'282 KT','12 450 FT','FUEL 68%',range+' KM']
-   top.forEach((v,i)=>text(42+84*i,33,v,11,i===4?cyan:green))
-   ;[s.id,'BRG '+primary,s.rng,'VC '+s.vc,'ALT '+s.alt].forEach((v,i)=>text(42+84*i,306,v,11,i<3?amber:dim))
+ function row(y,values,size=11,ink=green){
+   values.forEach((v,i)=>text((i+.5)*420/values.length,y,v,size,Array.isArray(ink)?ink[i]:ink,'center',420/values.length-7))
+ }
+ const flight=['HDG '+fmt(heading),'282 KT','12 450 FT','FUEL 68%',range+' KM']
+ const target=[s.id,'BRG '+primary,s.rng,'VC '+s.vc,'ALT '+s.alt]
+ const colors=[amber,amber,amber,dim,dim]
+ if(corners){
+   band(4,416,23)
+   for(const [x,y,first,second,ink] of [
+     [9,31,fmt(heading),'282 KT',green],[411,31,range+' KM','12 450 FT',green],
+     [9,278,s.id,s.rng,amber],[411,278,'BRG '+primary,'VC '+s.vc,amber]
+   ]){
+     const sign=x<210?1:-1,align=sign===1?'left':'right'
+     line(x,y,x+sign*62,y,ink,1.3);line(x,y,x,y+31,ink,1.3)
+     text(x+sign*5,y+10,first,13,ink,align,65)
+     text(x+sign*5,y+25,second,11,dim,align,65)
+   }
    return
  }
+ if(tape){
+   band(4,416,55);band(4,416,292)
+   for(let d=-60;d<=60;d++){
+     const a=(heading+d+360)%360,x=210+d*2.35
+     if(a%5)continue
+     line(x,51,x,a%15?47:43,dim)
+     if(!(a%15)&&Math.abs(d)>13)text(x,36,fmt(a).slice(0,3),10,dim)
+   }
+   for(const [a,ink,ok] of [[348,amber,located],[brg,cyan,base<3]]){
+     const d=(a-heading+540)%360-180
+     if(ok&&Math.abs(d)<=60)at(210+d*2.35,48,0,()=>path('M-4 3L0 -4L4 3Z',ink,ink))
+   }
+   box(186,24,48,18,green,false);text(210,33,fmt(heading),14)
+   text(32,38,'282 KT',11);text(387,38,range+' KM',11)
+   row(306,[s.id,s.rng,'VC '+s.vc,'12 450 FT','FUEL 68%'],11,[amber,amber,amber,green,green])
+   return
+ }
+ if(clear){
+   band(4,416,23);band(4,416,292)
+   line(14,278,14+r/2,278,green,1.5)
+   for(const x of [14,14+r/2])line(x,273,x,281,green,1.5)
+   text(14,266,range/2+' KM',10,green,'left')
+   text(407,39,range+' KM',12,green,'right')
+   text(14,39,fmt(heading),12,green,'left')
+   if(s.quality===3)row(306,['282 KT','12 450 FT','FUEL 68%','BASE '+baseBearing,'ETE '+s.ete])
+   else row(306,target,11,colors)
+   return
+ }
+ if(intercept||home||vertical){
+   band(4,416,46)
+   row(33,vertical?[fmt(heading),'12 450 FT',s.id,s.rng,range+' KM']:flight,11,vertical?[green,green,amber,amber,green]:green)
+   if(!vertical){
+     band(4,416,276)
+     const names=home?['BASE BRG','DIST KM','ETE','RWY CRS','TURN']:['TARGET','BRG','RANGE','VC KT','CPA KM']
+     const values=home?[baseBearing,base<3?'12.4':'--',s.ete,runway?'060°':'--',runway?turn(60-heading):'--']:
+       [s.id,primary,s.rng,s.vc,exact?miss.toFixed(1):'--']
+     row(288,names,9,dim);row(306,values,14,home?cyan:amber)
+     return
+   }
+ }else if(wide){
+   band(4,416,46);band(4,416,292)
+   row(33,flight,11,[green,green,green,green,cyan]);row(306,target,11,colors)
+   return
+ }
+ if(!vertical){
  arc(cx,cy,r,green,1.5)
  field(false,0,'HDG',fmt(heading));field(false,1,'IAS KT','282')
  field(false,2,'ALT FT','12 450');field(false,3,'FUEL','68%')
@@ -152,6 +225,9 @@ function drawStudy(mode,s,tools,polar,at){
  if(profile){
    field(true,1,'TARGET',s.id,amber);field(true,2,'TGT FT',s.alt,amber)
    field(true,3,'DELTA FT',exact?'−4 050':'--',amber)
+ }
+ }
+ if(profile||vertical){
    band(4,416,232)
    text(10,242,'FT',8,dim,'left')
    text(410,246,'RANGE KM',9,dim,'right')
