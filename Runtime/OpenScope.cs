@@ -12,12 +12,12 @@ namespace CnoExtensions
         public readonly float Half,Cell,Search,Lock,Guide,Size;
         public ScopeHeader(float width){
             float center=width*.5f;
-            Half=Math.Min(51,Math.Max(34,center-144));
-            Cell=(center-Half-60)*.5f;
-            Search=55+Cell*.5f;
+            Half=Math.Min(80,Math.Max(26,center-130));
+            Cell=(center-Half-54)*.5f;
+            Search=52+Cell*.5f;
             Lock=Search+Cell;
             Guide=(center+Half+width-59)*.5f;
-            Size=Math.Min(11,(Cell-3)/4.3f);
+            Size=Math.Min(11,(Cell-3)/4.1f);
         }
     }
 

@@ -497,7 +497,7 @@ namespace CnoExtensions
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert || (rwr && frames && flight.Enhanced))
-                Banner(flight.MissileAlert,flight.Flash,rwr && WideHeader(flight));
+                Banner(flight.MissileAlert,flight.Flash);
             ui.End();
         }
 
@@ -505,12 +505,16 @@ namespace CnoExtensions
             return flight.Enhanced && !compact && !rotor && w>=350;
         }
 
-        void Banner(bool alert,bool flash,bool wide)
+        // Both pages reserve the same warning footprint on a given display.
+        float BannerHalf {
+            get {return !compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
+        }
+        void Banner(bool alert,bool flash)
         {
             // Reserve the gap between the two header readouts. The wide
             // scope starts at y=18; compact pages have a divider at y=25.
-            float half=wide?new ScopeHeader(w).Half:Mathf.Clamp(w*.22f-32,26,51);
-            float slope=Mathf.Min(11,half*.21f),cap=half-slope;
+            float half=BannerHalf;
+            float slope=half*.21f,cap=half-slope;
             if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,17,
                              flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
             ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
@@ -529,14 +533,19 @@ namespace CnoExtensions
         static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
         static string Bearing(float n) { return FlightSample.Bearing(n); }
 
+        void HeaderPair(string left,string right,Color leftInk,Color rightInk){
+            float offset=!compact && !rotor && w>=350?(w*.5f+BannerHalf-58)*.5f:w*.22f;
+            ui.Center(cx-offset,12,60,10,left,leftInk);
+            ui.Center(cx+offset,12,60,10,right,rightInk);
+        }
+
         void Tactical(Aircraft ac, FlightSample f)
         {
             Vector3 forward=ac.transform.forward;
             float alt = ac.GlobalPosition().y;
             // Equivalent airspeed from the local air density, in knots.
             string knots=ac.rb?F(IndicatedKnots(ac),"0"):"--";
-            ui.Center(w*.28f,12,60,10,"G "+F(f.Load,"+0.0;-0.0;0.0"),Panel.Green);
-            ui.Center(w*.72f,12,60,10,"MAX "+F(f.Peak,"0.0"),Panel.Dim);
+            HeaderPair("G "+F(f.Load,"+0.0;-0.0;0.0"),"MAX "+F(f.Peak,"0.0"),Panel.Green,Panel.Dim);
             string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
             string mach="M "+F(ac.speed/LevelInfo.GetSpeedOfSound(alt),"0.00");
             Color fuel = f.Fuel < .15f ? G.Amber : Panel.Green;
@@ -652,8 +661,7 @@ namespace CnoExtensions
                 ui.Center(header.Guide,12,header.Cell*2-6,size,flight.GuideText,
                           flight.Guidance>0?G.Missile:Panel.Green);
             }else{
-                ui.Center(w*.28f,12,60,10,flight.TrackText,tracks>0?G.Amber:Panel.Dim);
-                ui.Center(w*.72f,12,60,10,flight.SourceText,Panel.Green);
+                HeaderPair(flight.TrackText,flight.SourceText,tracks>0?G.Amber:Panel.Dim,Panel.Green);
             }
             if(rotor){
                 RotorReceiver(ac,main,kind,ink,flight);

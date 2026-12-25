@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.14 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.15 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+TSD and cockpit RWR share the same missile warning dimensions on each display. Wide panels reserve up to 160 page units for the warning and keep the counters outside its sloped edges.
 
 Cockpit TSD and RWR missile warnings fill the sloped frame through both flash phases. The enhanced cockpit RWR retains the green brackets between warnings when frames are enabled. The 09B wide map itself remains a browser preview.
 

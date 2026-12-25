@@ -55,7 +55,12 @@ function pen(w,h){
     }
     if(alert)text(cx,(top+bottom)/2,'MISSILE',15,phase?'white':'#ff5959','center',half*1.2)
   }
-  return {canvas,g,line,arc,box,text,path,band,caution}
+  function warningHeader(alert,phase=true){
+    const half=alert?80:64
+    for(const side of [-1,1])band(210+side*206,210+side*half,23,-side)
+    caution(210,half,2,23,alert,phase)
+  }
+  return {canvas,g,line,arc,box,text,path,band,caution,warningHeader}
 }
 const cmNames=['FLARE','ECM','CHAFF','DECOY']
 function selectedSide(g,x,y,r,top,bottom,right){

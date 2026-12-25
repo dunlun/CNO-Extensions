@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.14 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.15 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.14]
-       Development build 0.5.0.14 ready
+       Loading [CNO Extensions 0.5.0.15]
+       Development build 0.5.0.15 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Switch between TSD and RWR during a missile warning. The banner
+    should stay the same size and position on the same display.
   - Check both flash phases of the TSD and RWR missile banner. Red should
     reach the sloping edges. Check label clearance on compact displays,
     the camera popup and copilot RWR. Confirm the warning clears.

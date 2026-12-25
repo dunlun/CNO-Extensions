@@ -24,7 +24,7 @@ canvas{display:block;width:100%;height:auto}
 p,footer{color:#a7bbc2;line-height:1.55}
 p{margin:14px 16px 18px;font-size:14px}
 footer{margin-top:22px;font-size:14px;gap:8px 22px}
-section.zoom{display:block;max-width:860px;margin:auto}
+section.zoom{display:block;max-width:850px;margin:auto}
 @media(max-width:980px){section{grid-template-columns:1fr;max-width:650px;margin:auto}}
 </style>
 <main>
@@ -123,21 +123,20 @@ function contacts(scene,bearing,tier){
 }
 function draw(variant,rows,alert,phase){
  const i=missiles?0:variant,cue=missiles?variant:i===0?3:0
- const {canvas,g,line,arc,box,text,path,band,caution}=pen(420,320)
+ const {canvas,g,line,arc,box,text,path,band,warningHeader}=pen(420,320)
  const off=el('receiver').selectedIndex===2
  const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=primary?ink[primary.state]:dim
  const counts=[0,1,2].map(n=>rows.filter(t=>t.state===n).length)
   box(5,4.5,46,15,bright,false);text(28,12,'RWR',10)
-  text(79.75,12,'SRCH '+(off?'--':counts[0]),10.8)
-  text(129.25,12,'LOCK '+(off?'--':counts[1]),10.8,counts[1]?amber:green)
-  text(311,12,'GUIDE '+(off?'--':counts[2]),10.8,counts[2]?red:green)
+  text(71,12,'SRCH '+(off?'--':counts[0]),8.5,green,'center',35)
+  text(109,12,'LOCK '+(off?'--':counts[1]),8.5,counts[1]?amber:green,'center',35)
+  text(325.5,12,'GUIDE '+(off?'--':counts[2]),9,counts[2]?red:green)
   if(!off){
     const status=alert?red:counts[1]?amber:green
     box(361,5,54,14,status,false)
     text(388,12,alert?'LAUNCH':counts[1]?'TRACK':counts[0]?'SEARCH':'CLEAR',9,status)
   }
- band(4,159,24);band(416,261,24,-1)
- caution(210,51,2,24,alert,phase)
+ warningHeader(alert,phase)
  const cx=210,cy=174,r=132,outer=139
  selectedSide(g,cx,cy,outer,177,238,414)
  for(const sign of [-1,1]){

@@ -160,12 +160,7 @@ function drawStudy(mode,s,tools,polar,at){
  const colors=[amber,amber,amber,dim,dim]
  if(corners){
    // Leave the orientation or missile annunciator clear inside the raised header.
-   const span=s.alert?80:64
-   for(const side of [-1,1]){
-     const x=cx+side*span
-     band(cx+side*206,x,23,-side)
-   }
-   tools.caution(cx,span,2,23,s.alert)
+   tools.warningHeader(s.alert)
    for(const [i,label] of ['N','E','S','W'].entries()){
      const [u,v]=polar(i*90,1)
      line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),rimInk,1.6)
