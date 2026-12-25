@@ -116,6 +116,15 @@ namespace CnoExtensions
                 var terrain=clip.Find("TerrainRot/Terrain").GetComponent<Image>();
                 if(terrain){
                     terrainDetail=new TerrainDetail(terrain);
+                    var fill=root.Find("View/Effects/Coverage/Fill");
+                    if(fill){
+                        var renderer=fill.GetComponent<CanvasRenderer>();
+                        if(renderer){
+                            float alpha=renderer.GetAlpha();
+                            renderer.SetAlpha(alpha*.8f);
+                            restore.Add(delegate{if(renderer)renderer.SetAlpha(alpha);});
+                        }
+                    }
                     nativeMapRadius=native;
                     restore.Add(terrainDetail.Dispose);
                 }

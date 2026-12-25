@@ -23,7 +23,23 @@ namespace UnityEngine {
         public override bool Equals(object b){return b is Vector2 && this==(Vector2)b;}
     }
     class RectTransform {public GameObject gameObject=new GameObject();public Vector2 anchoredPosition;}
-    class Sprite:Object {public Texture texture=new Texture();}
+    class Sprite:Object {public Texture2D texture=new Texture2D(4096,4096,TextureFormat.DXT1,false,false);}
+    enum ColorSpace {Linear,Gamma}
+    static class QualitySettings {public static ColorSpace activeColorSpace=ColorSpace.Linear;}
+    namespace Rendering {enum CopyTextureSupport {Basic=1}}
+    static class SystemInfo {public static Rendering.CopyTextureSupport copyTextureSupport=Rendering.CopyTextureSupport.Basic;}
+    enum TextureFormat {DXT1}
+    class Texture2D:Texture {
+        public bool isDataSRGB;
+        public int mipmapCount=1;
+        public TextureFormat format;
+        public TextureWrapMode wrapMode;
+        public FilterMode filterMode;
+        public Texture2D(int w,int h,TextureFormat f,bool mip,bool linear){
+            width=w;height=h;format=f;isDataSRGB=!linear;
+        }
+        public void Apply(bool mip,bool release){}
+    }
     struct Color32 {public byte alpha; public Color32(byte r,byte g,byte b,byte a){alpha=a;}}
     enum RenderTextureFormat {ARGB32}
     enum FilterMode {Bilinear,Trilinear}
@@ -48,12 +64,18 @@ namespace UnityEngine {
         public static void ReleaseTemporary(RenderTexture t){temps--;}
     }
     static class Graphics {
+        public static int copies;
+        public static void CopyTexture(Texture2D src,Texture2D dst){
+            if(!src.isDataSRGB || dst.isDataSRGB || src.width!=dst.width || src.height!=dst.height)
+                throw new Exception("gamma copy");
+            copies++;
+        }
         public static void Blit(Texture a,RenderTexture b){
             if(a.width!=2*b.width||a.height!=2*b.height)throw new Exception("downsample");
             RenderTexture.active=b;
         }
     }
-    static class Debug {public static void LogWarning(string message){}}
+    static class Debug {public static void Log(string message){} public static void LogWarning(string message){}}
 }
 class Aircraft:UnityEngine.Object {
     public float x=300,z=-200;
@@ -152,6 +174,30 @@ class TerrainDetailTest {
         overlay=new CnoExtensions.TerrainDetail(original);
         overlay.Refresh();overlay.Dispose();
         Check(!original.enabled && G.created==1,"disabled source");
+        original.enabled=true;
+        overlay=new CnoExtensions.TerrainDetail(original);
+        CnoExtensions.TerrainFilter.Brightness=1;
+        overlay.Refresh();
+        var bottom=G.child;
+        CnoExtensions.TerrainFilter.Brightness=1.5f;
+        overlay.Refresh();
+        var top=G.child;
+        double a=top.color.alpha/255.0,b=bottom.color.alpha/255.0*(1-a);
+        Check(Math.Abs(a+b-222.0/255)<.003 && Math.Abs((a*.5+b*.214041)/(.214041*222/255)-1.5)<.01,"midtone lift");
+        int builds=RenderTexture.mips;
+        start=GC.GetAllocatedBytesForCurrentThread();
+        for(int i=0;i<10000;i++){overlay.Refresh();ac.x++;overlay.Move(ac,.5f);}
+        bytes=GC.GetAllocatedBytesForCurrentThread()-start;
+        Check(bytes==0 && top.writes==1 && bottom.writes==1,"gamma steady state");
+        CnoExtensions.TerrainFilter.Brightness=1;
+        overlay.Refresh();
+        Check(!top.enabled && bottom.color.alpha==222,"original brightness");
+        CnoExtensions.TerrainFilter.Brightness=2;
+        overlay.Refresh(5);
+        overlay.Refresh(40);
+        Check(top.enabled && Graphics.copies==1 && RenderTexture.mips==builds,"cache reuse");
+        overlay.Dispose();
+        Check(top.gameObject.destroyed && bottom.gameObject.destroyed,"gamma cleanup");
         CnoExtensions.TerrainFilter.Release();
         Console.WriteLine("Terrain: brightness, motion, mip reuse, zoom, map changes and fallback passed; 10000 moving updates, zero mock allocations");
     }

@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.21")]
+[assembly: AssemblyVersion("0.5.0.22")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.21")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.22")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -30,6 +30,7 @@ namespace CnoExtensions
         ConfigEntry<bool> cameraRwrSetting;
         ConfigEntry<bool> enhancedSetting;
         ConfigEntry<bool> mapSetting,detailSetting;
+        ConfigEntry<float> brightnessSetting;
         bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
         bool contactFailure;
@@ -71,11 +72,14 @@ namespace CnoExtensions
             enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
             mapSetting=Config.Bind("Display","WideTSD",true,"09B heading-up tactical map. Rotorcraft retain hover instruments. Uses CNO-EVIL's TSD terrain setting.");
             detailSetting=Config.Bind("Display","HighResolutionTSD",true,"Use the active map's original terrain image on the wide TSD. Disable to use CNO-EVIL's processed relief.");
+            brightnessSetting=Config.Bind("Display","MapBrightness",1.5f,new ConfigDescription(
+                "Terrain midtone multiplier on high-resolution TSDs. 1 = original, 1.5 = 50% lift.",
+                new AcceptableValueRange<float>(1f,2f)));
             droneSetting=Config.Bind("Display","Q4DRWR",true,"Lower-right Clear Glass receiver for the vanilla Q-4D only.");
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Development build 0.5.0.21 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Development build 0.5.0.22 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -208,6 +212,7 @@ namespace CnoExtensions
                 float now = Time.unscaledTime;
                 if (now < nextUpdate) return;
                 nextUpdate = now + .1f;
+                TerrainFilter.Brightness=brightnessSetting.Value;
                 if(!iconSetting.Value || PlayerSettings.hudWeapons!=0){icons.Reset();appliedIcon=null;}
                 Aircraft ac;
                 if (paused || !enabledSetting.Value || !GameManager.GetLocalAircraft(out ac) ||

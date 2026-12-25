@@ -4,26 +4,71 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 
 namespace CnoExtensions
 {
-    // One filtered texture shared by all pages for the current flight. The
-    // three stock map sprites each cover their entire grayscale texture.
+    // Sample the same compressed bytes with and without sRGB decoding.
+    // Their weighted sum lifts shadows while preserving black and white.
     static class TerrainFilter
     {
-        static Texture source;
-        static RenderTexture filtered;
-        static bool failed;
+        public static float Brightness=1f;
+        static readonly TerrainPyramid normal=new TerrainPyramid(),lift=new TerrainPyramid();
+        static Texture2D source,linear;
+        static bool attempted;
 
         public static void Release(){
+            normal.Release();
+            lift.Release();
+            if(linear)Object.Destroy(linear);
+            source=linear=null;
+            attempted=false;
+        }
+
+        public static Texture Get(Texture2D input,float range){
+            if(source!=input){Release();source=input;}
+            return normal.Get(input,range);
+        }
+
+        public static Texture Lift(float range){
+            if(!(Brightness>1))return null;
+            if(!attempted){
+                attempted=true;
+                if(QualitySettings.activeColorSpace!=ColorSpace.Linear || !source.isDataSRGB ||
+                   source.format!=TextureFormat.DXT1 || source.mipmapCount!=1 ||
+                   (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic)==0){
+                    Debug.LogWarning("CNO Extensions: terrain tint fallback ("+QualitySettings.activeColorSpace+
+                        ", "+source.format+", sRGB="+source.isDataSRGB+", mips="+source.mipmapCount+").");
+                    return null;
+                }
+                try{
+                    linear=new Texture2D(source.width,source.height,source.format,false,true);
+                    linear.wrapMode=TextureWrapMode.Clamp;
+                    linear.filterMode=FilterMode.Bilinear;
+                    linear.Apply(false,true);
+                    Graphics.CopyTexture(source,linear);
+                    Debug.Log("CNO Extensions: TSD gamma lift enabled for "+source.width+"x"+source.height);
+                }catch(System.Exception ex){
+                    if(linear)Object.Destroy(linear);
+                    linear=null;
+                    Debug.LogWarning("CNO Extensions: terrain tint fallback. "+ex.Message);
+                }
+            }
+            return linear?lift.Get(linear,range):null;
+        }
+    }
+
+    sealed class TerrainPyramid
+    {
+        RenderTexture filtered;
+        bool failed;
+
+        public void Release(){
             if(filtered){
                 filtered.Release();
                 Object.Destroy(filtered);
             }
             filtered=null;
-            source=null;
             failed=false;
         }
 
-        public static Texture Get(Texture input,float range){
-            if(source!=input){Release();source=input;}
+        public Texture Get(Texture input,float range){
             // At 5 km the original supplies about one texel per FS-12 display
             // pixel at render scale 2. Keep that detail for close inspection.
             if(range<=5 || failed)return input;
@@ -54,7 +99,6 @@ namespace CnoExtensions
                 return filtered;
             }catch(System.Exception ex){
                 Release();
-                source=input;
                 failed=true;
                 Debug.LogWarning("CNO Extensions: using direct terrain texture. "+ex.Message);
                 return input;
@@ -68,7 +112,9 @@ namespace CnoExtensions
     sealed class TerrainDetail
     {
         readonly Image original;
-        RawImage detail;
+        RawImage detail,shadows;
+        float applied;
+        bool blended;
         bool substituted;
 
         public TerrainDetail(Image terrain){original=terrain;}
@@ -88,11 +134,34 @@ namespace CnoExtensions
             if(!detail){
                 var rect=G.Stretch("CNOX_TerrainDetail",original.transform,0);
                 detail=rect.gameObject.AddComponent<RawImage>();
-                detail.color=new Color32(54,199,123,222);
+                applied=0;
                 detail.raycastTarget=false;
             }
             var texture=TerrainFilter.Get(source.texture,range);
             if(detail.texture!=texture)detail.texture=texture;
+            var lift=TerrainFilter.Lift(range);
+            if(lift){
+                if(!shadows){
+                    shadows=G.Stretch("CNOX_TerrainLift",original.transform,0).gameObject.AddComponent<RawImage>();
+                    shadows.raycastTarget=false;
+                    applied=0;
+                }
+                if(shadows.texture!=lift)shadows.texture=lift;
+                if(!shadows.enabled)shadows.enabled=true;
+            }else if(shadows && shadows.enabled)shadows.enabled=false;
+            float brightness=TerrainFilter.Brightness;
+            if(applied!=brightness || blended!=(lift!=null)){
+                applied=brightness;
+                blended=lift!=null;
+                // sRGB 0.5 decodes to 0.214041. Account for source-over
+                // blending so total opacity stays at 222/255.
+                float weight=blended?(brightness-1)*.214041f/(.5f-.214041f):0;
+                float alpha=222f/255;
+                if(blended)shadows.color=new Color32(54,199,123,(byte)(222*weight+.5f));
+                float gain=blended?1:System.Math.Min(1.28f,brightness);
+                detail.color=new Color32((byte)(54*gain),(byte)(199*gain),(byte)(123*gain),
+                    (byte)(222*(1-weight)/(1-alpha*weight)+.5f));
+            }
             if(!detail.enabled)detail.enabled=true;
             if(original.enabled)original.enabled=false;
             substituted=true;
@@ -109,6 +178,7 @@ namespace CnoExtensions
         }
 
         void Restore(){
+            if(shadows && shadows.enabled)shadows.enabled=false;
             if(detail && detail.enabled)detail.enabled=false;
             if(substituted && original)original.enabled=true;
             substituted=false;
@@ -117,6 +187,8 @@ namespace CnoExtensions
         public void Dispose(){
             Restore();
             if(detail)Object.Destroy(detail.gameObject);
+            if(shadows)Object.Destroy(shadows.gameObject);
+            shadows=null;
             detail=null;
         }
     }

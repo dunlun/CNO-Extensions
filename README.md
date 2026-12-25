@@ -1,8 +1,10 @@
 # CNO Extensions
 
-**0.5.0.21 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.22 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
-`HighResolutionTSD = true` uses the active map's terrain texture with a green tint. The terrain follows the aircraft each frame and uses CNO's rotation, visibility and zoom. The 5 km view samples the original directly. At longer ranges, trilinear filtering uses a mipmapped texture shared between displays (up to 21.3 MiB retained for the stock maps, plus a temporary downsampling buffer of up to 64 MiB during creation). Terrain opacity increased from 185 to 222 out of 255. Set the option to `false` for CNO's original relief and update cadence.
+`HighResolutionTSD = true` uses the active map's terrain with a green tint, per-frame movement, full detail at 5 km and trilinear filtering at longer ranges. The coverage fill is 20% lighter in opacity. Disable this option to restore CNO's relief and update cadence.
+
+`MapBrightness = 1.5` in `[Display]` targets a 50% lift at mid-gray while preserving black and white. Range: 1 (previous terrain) to 2. Linear rendering with stock sRGB DXT1 maps uses an extra blended layer. Other formats use a smaller tint adjustment. The shared terrain cache uses up to 74.7 MiB on Inverno plus a temporary buffer of up to 64 MiB. Starting at 1 skips the extra layer and limits retained textures to 21.3 MiB.
 
 The fixed-wing 09B and RWR headers share a thin green divider that also forms the bottom of the center bracket. Wide RWR pages center each data group between separators and use the map's ring center and radius where space permits. Compact and rotorcraft scopes keep their dedicated dimensions.
 
