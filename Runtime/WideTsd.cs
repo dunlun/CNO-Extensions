@@ -11,7 +11,9 @@ namespace CnoExtensions
     // remain the native plan page's responsibility, including non-square maps.
     struct MapLayout
     {
+        public const float HeaderBottom=22;
         public readonly float Center,Radius,Rail,Scale,Near,Far;
+        public readonly float ReceiverRadius;
         public MapLayout(float width,float height){
             Scale=Math.Min(1,width/380);
             Center=(height+20)*.5f;
@@ -20,6 +22,8 @@ namespace CnoExtensions
             float span=width*.5f-76*Scale;
             Rail=(float)Math.Sqrt(Math.Max(span*span+Near*Near,Far*Far+400));
             Radius=Math.Min(Math.Min(width*.5f-10,Center-32.5f),Rail-12);
+            // The narrow EW-25 display still needs room for its side columns.
+            ReceiverRadius=Math.Min(Radius,width*.5f-72);
         }
         public float Reach(float dy){
             return (float)Math.Sqrt(Math.Max(0,Rail*Rail-dy*dy));
@@ -167,12 +171,7 @@ namespace CnoExtensions
 
         void DrawMap(Aircraft ac,FlightSample f,bool frames){
             HeaderPair("G "+F(f.Load,"+0.0;-0.0;0.0"),"MAX "+F(f.Peak,"0.0"),Panel.Green,Panel.Dim);
-            if(!f.MissileAlert)ui.Center(cx,9.5f,BannerHalf*1.22f,Mathf.Min(11,BannerHalf*.26f),"HDG UP",Cyan);
-            if(frames)for(int side=-1;side<=1;side+=2){
-                float end=cx+side*BannerHalf;
-                ui.Line(cx+side*(cx-4),22,end,22,Panel.Curve,1.5f);
-                ui.Line(end,22,end,17,Panel.Curve,1.5f);
-            }
+            if(!f.MissileAlert)ui.Center(cx,12,BannerHalf*1.22f,Mathf.Min(11,BannerHalf*.26f),"HDG UP",Cyan);
             Vector3 nose=ac.transform.forward;
             string heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
             int ft=Mathf.RoundToInt(ac.GlobalPosition().y*3.28084f);

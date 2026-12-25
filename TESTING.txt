@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.16 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.17 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.16]
-       Development build 0.5.0.16 ready
+       Loading [CNO Extensions 0.5.0.17]
+       Development build 0.5.0.17 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - On FS-12 compare the tops and bottoms of the dashed TSD and solid
+    RWR rings. Both headers should run level across the center bracket,
+    with a gap above the 12 o'clock tick during and after a warning.
   - Look for (09B) on fixed-wing TSD attachment. Check Heartland, Ignus
     Archipelago and Inverno. Turn and change range near a coastline.
     Compare bearings and contacts with the original using Left Ctrl + F10.

@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.16 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.17 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+The fixed-wing 09B and RWR headers share a continuous baseline. Wide RWR pages use the map's ring center and radius, reducing the radius further where needed to fit the side readouts. Compact and rotorcraft scopes keep their dedicated dimensions.
 
 `WideTSD = true` enables the 09B Open Corners layout on fixed-wing TSD pages. The heading-up map reuses CNO-EVIL's terrain sprite, projection, contacts, compass and sensor effects. The active map supplies both dimensions, including the 2:1 Ignus Archipelago. `PortalMFDTsdTerrain` controls the terrain layer. The lower corners reuse the native target card's identification, bearing and range; VC is horizontal closure in knots when a live located track supplies velocity. Rotorcraft retain their hover instruments and gain a wider terrain viewport. Set `WideTSD = false` to restore the previous layout.
 

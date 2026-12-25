@@ -145,12 +145,21 @@ namespace CnoExtensions{
   Console.WriteLine("5760 stroke geometry and alpha checks passed");
  }
  static void MapTest(){
+  var fs=new MapLayout(421.4847f,296);
+  Check(fs.Center==158 && fs.Radius==125.5f && fs.ReceiverRadius==fs.Radius,"FS-12 ring alignment");
   int layouts=0;
   foreach(float aspect in new float[]{.79f,1,1.23f,1.4f,1.41f,1.42f,1.57f,1.6f,1.7f})
    for(int height=220;height<=480;height++){
     float width=height*aspect;
     if(width<220)continue;
     var m=new MapLayout(width,height);
+    if(aspect>=1.2f){
+     float outer=m.ReceiverRadius+Math.Min(9,m.ReceiverRadius*.07f);
+     float reach=outer*(float)Math.Sin(76*Math.PI/180);
+     Check(m.ReceiverRadius<=m.Radius && m.Center-m.ReceiverRadius>=MapLayout.HeaderBottom+10 &&
+           m.Center-reach>MapLayout.HeaderBottom+3.5f && m.Center+reach<height &&
+           width/2-outer>=60,"wide RWR header and rail clearance");
+    }
     Check(m.Radius>0 && m.Radius+4<Math.Min(m.Center-26,height-4-m.Center) &&
           m.Radius+4<width/2-4 && m.Rail>=m.Radius+11.99f,"TSD ring bounds");
     for(int j=0;j<=8;j++){

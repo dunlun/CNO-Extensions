@@ -258,6 +258,7 @@ namespace CnoExtensions
         readonly float w, h, cx, cy, radius, outer, column, xL, xR;
         static readonly string[] Names = { "FLARE", "ECM", "CHAFF", "DECOY" };
         static readonly float[] Rows = { .09f,.29f,.497f,.703f };
+        static readonly float[] ReceiverRows = { .29f,.497f,.703f };
         static readonly float[] CompactRows = { .245f,.399f,.553f,.707f };
         readonly Transform targetCard;
         readonly bool compact;
@@ -312,6 +313,11 @@ namespace CnoExtensions
             float native = Mathf.Min(page.Width,page.Height)/2 - G.ScopeInset;
             // Preserve a readable strip beside the circle on the tall CI-22.
             radius = compact?Mathf.Min(h*.297f,(cx-57)/1.07f):Mathf.Min(native,cx-72);
+            if(!rotor && !compact && page is PortalPageRwr){
+                var layout=new MapLayout(w,h);
+                cy=layout.Center;
+                radius=layout.ReceiverRadius;
+            }
             outer = radius + Mathf.Min(9, radius * .07f);
             if(rotor){
                 bool r=page is PortalPageRwr;
@@ -499,6 +505,8 @@ namespace CnoExtensions
         {
             bool rwr = Page is PortalPageRwr;
             ui.Begin();
+            if(frames && !rotor && (wideTerrain || rwr))
+                HeaderDivider(flight.MissileAlert || wideTerrain || flight.Enhanced);
             if(wideTerrain && !rotor){
                 DrawMap(ac,flight,frames);
                 if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash);
@@ -510,7 +518,7 @@ namespace CnoExtensions
             {
                 if(compact)
                 {
-                    for(int row=0;row<2;row++)
+                    for(int row=rwr?1:0;row<2;row++)
                     {
                         float y=row==0?27f:h*.81f;
                         ui.Fill(4,y-2,w-8,4,Panel.Edge);
@@ -519,7 +527,10 @@ namespace CnoExtensions
                     }
                     Rail(-1,CompactRows);Rail(1,CompactRows);
                 }
-                else {Rail(-1,Rows);Rail(1,Rows);}
+                else {
+                    var rows=rwr?ReceiverRows:Rows;
+                    Rail(-1,rows);Rail(1,rows);
+                }
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert || (rwr && frames && flight.Enhanced))
@@ -535,25 +546,39 @@ namespace CnoExtensions
         float BannerHalf {
             get {return !compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
         }
-        void Banner(bool alert,bool flash)
-        {
-            // Reserve the gap between the two header readouts. The wide
-            // scope starts at y=18; compact pages have a divider at y=25.
-            float half=BannerHalf;
-            float slope=half*.21f,cap=half-slope;
-            if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,17,
-                             flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
-            ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
-            ui.Line(cx-half,17,cx+half,17,Panel.Curve,1.3f);
-            Color stripe=alert?(flash?(Color)new Color32(255,100,100,255):AlertRed):Panel.Green;
+        void HeaderDivider(bool bracket){
+            float y=MapLayout.HeaderBottom;
             for(int side=-1;side<=1;side+=2){
-                ui.Line(cx+side*cap,2,cx+side*half,17,Panel.Curve,1.3f);
-                for(int i=0;i<2;i++){
-                    float x=cx+side*(half*(.92f-i*.09f)-slope*.15f);
-                    ui.Line(x,14.75f,x-side*slope*.7f,4.25f,stripe,1.45f);
+                float edge=cx+side*(cx-4),end=cx+side*(bracket?BannerHalf:0);
+                ui.Fill(Mathf.Min(edge,end),y,Mathf.Abs(edge-end),3.5f,new Color32(12,66,45,255));
+                ui.Line(edge,y,end,y,Panel.Curve,1.3f);
+                ui.Line(edge,y+3.5f,end,y+3.5f,Panel.Edge,1);
+                for(int i=0;i<3;i++){
+                    float x=edge-side*(4+i*6);
+                    ui.Line(x,y+3.5f,x-side*3,y,Panel.Green,1.45f);
                 }
             }
-            if(alert)ui.Center(cx,9.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
+        }
+        void Banner(bool alert,bool flash)
+        {
+            // The sloping edges meet the side dividers at the same baseline.
+            float bottom=!rotor && (wideTerrain || Page is PortalPageRwr)?MapLayout.HeaderBottom:17;
+            float inset=(bottom-2)*.15f;
+            float half=BannerHalf;
+            float slope=half*.21f,cap=half-slope;
+            if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,bottom,
+                             flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
+            ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
+            ui.Line(cx-half,bottom,cx+half,bottom,Panel.Curve,1.3f);
+            Color stripe=alert?(flash?(Color)new Color32(255,100,100,255):AlertRed):Panel.Green;
+            for(int side=-1;side<=1;side+=2){
+                ui.Line(cx+side*cap,2,cx+side*half,bottom,Panel.Curve,1.3f);
+                for(int i=0;i<2;i++){
+                    float x=cx+side*(half*(.92f-i*.09f)-slope*.15f);
+                    ui.Line(x,bottom-inset,x-side*slope*.7f,2+inset,stripe,1.45f);
+                }
+            }
+            if(alert)ui.Center(cx,(bottom+2)*.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
         }
 
         static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }

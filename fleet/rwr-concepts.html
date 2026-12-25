@@ -137,13 +137,14 @@ function draw(variant,rows,alert,phase){
     text(388,12,alert?'LAUNCH':counts[1]?'TRACK':counts[0]?'SEARCH':'CLEAR',9,status)
   }
  warningHeader(alert,phase)
- const cx=210,cy=174,r=132,outer=139
+ const cx=210,cy=170,r=137.5,outer=r+9
  selectedSide(g,cx,cy,outer,177,238,414)
  for(const sign of [-1,1]){
    for(const y of [45,110,175,240,305])
      band(cx+sign*204,cx+sign*Math.sqrt(outer**2-(y-cy)**2),y,-sign)
  }
- arc(cx,cy,outer,bright);arc(cx,cy,r,green,1.6);arc(cx,cy,66,'#194133')
+ for(const a of [0,180])arc(cx,cy,outer,bright,1,a-76,a+76)
+ arc(cx,cy,r,green,1.6);arc(cx,cy,r/2,'#194133')
  if(off)text(cx,cy-r*.24,'RWR OFF',16,amber)
  const left=[['PRIMARY',primary?primary.id:'--'],['STATE',primary?['SEARCH','LOCK','GUIDE'][primary.state]:'--'],['REL BRG',primary?el('bearing').value.padStart(3,'0')+'°':'--'],['MODE','MAN']]
  const right=[['FLARE','48'],['ECM','82%'],['CHAFF','24'],['DECOY','2']]
@@ -155,10 +156,11 @@ function draw(variant,rows,alert,phase){
    line(7,y+9,cx-dx,y+9);line(cx+dx,y+9,414,y+9,j===2?dark:edge)
  }
  g.translate(cx,cy)
+ g.scale(r/132,r/132)
  for(let j=0;j<12;j++){
    g.save();g.rotate(j*Math.PI/6)
-   if(j===3||j===9){for(const k of [-1,1])line(k*7,-r,k*6,12-r,green,1.8)}
-   else line(0,-r,0,(j%3?5:10)-r,dim)
+   if(j===3||j===9){for(const k of [-1,1])line(k*7,-132,k*6,-120,green,1.8)}
+   else line(0,-132,0,(j%3?5:10)-132,dim)
    g.restore()
  }
  line(-7,0,7,0,green);line(0,-7,0,7,green)

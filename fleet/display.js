@@ -57,8 +57,8 @@ function pen(w,h){
   }
   function warningHeader(alert,phase=true){
     const half=alert?80:64
-    for(const side of [-1,1])band(210+side*206,210+side*half,23,-side)
-    caution(210,half,2,23,alert,phase)
+    for(const side of [-1,1])band(210+side*206,210+side*half,24,-side)
+    caution(210,half,2,22,alert,phase)
   }
   return {canvas,g,line,arc,box,text,path,band,caution,warningHeader}
 }
