@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.29 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.30 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.29]
-       Development build 0.5.0.29 ready
+       Loading [CNO Extensions 0.5.0.30]
+       Development build 0.5.0.30 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - SFB-81, C-75, AB-4: check the right-seat RWR on first appearance,
+    during a warning and after switching windows. If it flickers or freezes,
+    close the game and compare with LimitCopilotRendering = false.
   - UH-90: compare FWD and AFT labels with different loads, then drop
     one and rearm. VL-49: compare both outer TSD cargo totals.
   - SFB-81: if mixed inner racks are available, verify the combined

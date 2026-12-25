@@ -20,6 +20,7 @@ namespace CnoExtensions
         Material extra;
         GameObject rig;
         RenderTexture target;
+        CopilotRender render;
         PortalPage page;
         Instruments overlay;
         public Transform DisplayRoot { get { return rig ? rig.transform : null; } }
@@ -47,7 +48,7 @@ namespace CnoExtensions
             Require(sm>=0,"screen texture was not identified");
             CopyGeometry();
             SplitGlass(sm,uv,host.Aircraft);
-            CreatePage(host,uv);
+            CreatePage(host,uv,model);
             extra=new Material(materials[sm]);
             foreach(int key in extra.GetTexturePropertyNameIDs())if(extra.GetTexture(key)==texture)extra.SetTexture(key,target);
             var combined=new Material[materials.Length+1];
@@ -119,7 +120,7 @@ namespace CnoExtensions
             copy.bounds=original.bounds;
         }
 
-        void CreatePage(TacScreenPortalMFD host,Rect uv)
+        void CreatePage(TacScreenPortalMFD host,Rect uv,int model)
         {
             target=new RenderTexture(1024,512,24,RenderTextureFormat.ARGB32);
             target.name="CNOX_Copilot";target.wrapMode=TextureWrapMode.Clamp;
@@ -147,12 +148,14 @@ namespace CnoExtensions
             page.SetVisible(true);page.OnShow();
             G.Chip("Title",area,new Vector2(0,1),new Vector2(30,-14),new Vector2(46,15),
                 "RWR",9.5f,G.ChipGreenBg,G.MidGreen,G.PhosphorGreen,host.Font);
-            overlay=new Instruments(host,page);
-            camera.enabled=true;
+            overlay=new Instruments(host,page,model);
+            render=new CopilotRender(camera,target);
         }
-        public void Refresh(Aircraft ac,FlightSample sample,bool frames){
+        public void Frame(){render.Frame();}
+        public void Refresh(Aircraft ac,FlightSample sample,bool frames,bool limit){
             Require(filter && filter.sharedMesh==copy && rig && overlay.Valid,"copilot screen changed");
             page.Tick(Time.time);page.FrameTick();overlay.Refresh(ac,sample,frames);
+            render.Request(limit);
         }
         public void Dispose(){
             if(applied){

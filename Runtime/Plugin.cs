@@ -11,16 +11,16 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.29")]
+[assembly: AssemblyVersion("0.5.0.30")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.29")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.30")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting, fontSetting;
+        ConfigEntry<bool> enabledSetting, storesSetting, framesSetting, gaugesSetting, crewSetting, crewLimit, fontSetting;
         readonly CockpitType lettering=new CockpitType();
         readonly HmdIcons icons=new HmdIcons();
         readonly HmdContacts contacts=new HmdContacts();
@@ -72,6 +72,7 @@ namespace CnoExtensions
             enabledSetting = Config.Bind("Display", "Enabled", true, "Show cockpit overlays on supported vanilla PortalMFD profiles.");
             gaugesSetting = Config.Bind("Display", "Gauges", true, "Restyle engine, status, propeller and nozzle instruments.");
             crewSetting = Config.Bind("Display", "CopilotRWR", true, "Experimental separate right-seat RWR on AB-4, SFB-81 and C-75. Disable to mirror.");
+            crewLimit = Config.Bind("Display", "LimitCopilotRendering", true, "Render the independent copilot RWR on display updates. Disable for continuous camera rendering.");
             storesSetting = Config.Bind("Display", "Stores", true, "Replace the cockpit stores readout.");
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
@@ -89,7 +90,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.5.0.29 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.5.0.30 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -196,6 +197,7 @@ namespace CnoExtensions
             long begin=perf!=null?Clock.GetTimestamp():0;
             float previous=nextUpdate;
             UpdateDisplays();
+            if(crew!=null)crew.Frame();
             try{
                 for(int i=0;i<views.Length;i++)
                     if(views[i]!=null)views[i].MoveTerrain(aircraft);
@@ -354,7 +356,8 @@ namespace CnoExtensions
                     try{collect=HmdContacts.Visible(ac);}
                     catch(Exception e){ContactError(e);}
                 }
-                bool needsScope=(eots!=null && cameraRwrSetting.Value) || (model>=8 && model<=10 && crewSetting.Value);
+                bool needsScope=(eots!=null && cameraRwrSetting.Value && !cameraRwrFailed) ||
+                    (model>=8 && model<=10 && crewSetting.Value && (!crewTried || crew!=null));
                 for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
                 flight.Enhanced=enhancedSetting.Value && needsScope;
                 flight.Sample(ac,collect);
@@ -381,9 +384,10 @@ namespace CnoExtensions
                             crewTried=true;
                             crew=new Copilot();
                             crew.Attach(portal,model);
+                            nextFontScan=0;
                             Logger.LogInfo("Separate copilot RWR attached.");
                         }
-                        if(crew!=null)crew.Refresh(ac,flight,framesSetting.Value);
+                        if(crew!=null)crew.Refresh(ac,flight,framesSetting.Value,crewLimit.Value);
                     }catch(Exception ex){
                         if(crew!=null)crew.Dispose();
                         crew=null;

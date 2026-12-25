@@ -28,6 +28,10 @@ try{
     if($LASTEXITCODE){throw 'Camera RWR test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'Camera RWR tests failed'}
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\CopilotRender.cs" "$PSScriptRoot\CopilotRenderTest.cs"
+    if($LASTEXITCODE){throw 'Copilot render test compilation failed'}
+    & $out
+    if($LASTEXITCODE){throw 'Copilot render tests failed'}
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\TerrainDetail.cs" "$PSScriptRoot\TerrainDetailTest.cs"
     if($LASTEXITCODE){throw 'Terrain test compilation failed'}
     & $out
