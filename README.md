@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.5.0.36 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.37 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
 Local tester build for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
@@ -48,7 +48,9 @@ Set `EnhancedRWR = false` to restore the previous cockpit scope. The standalone 
 
 With `CockpitFont` enabled, the four native system indicators use centered, single-line Chakra labels sized to their individual button faces. The game retains control of their states and warning colors.
 
-The vanilla Q-4D Hammerhead has a standalone lower-right Clear Glass RWR (420 px diameter, 36 px inset at 1440p). It follows the local drone in cockpit, chase and orbit views, and hides on the full map. `Q4DRWR = false` disables it. It reads CNO-EVIL's receiver and missile warnings without adding sensors. Signal strength sets radial placement for emitters; this is not a range scale. `RWR OFF` means receiver data is unavailable. The fourteen cockpit profiles are unchanged.
+The vanilla Q-4D Hammerhead has a standalone lower-right Clear Glass RWR (420 px diameter, 36 px inset at 1440p). It follows the local drone in cockpit, chase and orbit views, and hides on the full map. `Q4DRWR = false` disables it. It reads CNO-EVIL's receiver and missile warnings without adding sensors. Signal strength sets radial placement for emitters; this is not a range scale. `RWR OFF` means receiver data is unavailable.
+
+The Q-4D draws continuous lock, guidance and missile lines behind the symbols. Located aircraft with high identification use the same numeric codes as the cockpit when the receiver permits classification. The red banner includes the full detected missile count, including grouped returns. Guidance alone shows `MISSILE` without a number. The VL-49 RWR temporarily replaces `SRC` with `MSL` while missiles are detected.
 
 HMD contact strokes use a one-screen-pixel opacity transition at the edges. At 1440p the hooks and normal rays are 2 pixels wide, with 2.5-pixel critical rays. Low resolutions have a minimum width for readability. Cockpit meshes and game graphics settings are unchanged.
 

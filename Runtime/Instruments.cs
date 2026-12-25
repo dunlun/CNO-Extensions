@@ -76,14 +76,22 @@ namespace CnoExtensions
             int n=Mathf.RoundToInt(Mathf.Repeat(angle,360f))%360;
             return bearings[n]??(bearings[n]=n.ToString("000",CultureInfo.InvariantCulture)+"°");
         }
+        public float Signal {
+            get{
+                if(Primary==null)return -1;
+                float strength=Primary.SignalStrength01;
+                return float.IsNaN(strength)||float.IsInfinity(strength)?-1:Mathf.Clamp01(strength);
+            }
+        }
         public string SignalText {
             get{
-                if(Primary==null || float.IsNaN(Primary.SignalStrength01))return "--";
-                int n=(int)Math.Round(Mathf.Clamp01(Primary.SignalStrength01)*100,MidpointRounding.AwayFromZero);
+                float strength=Signal;
+                if(strength<0)return "--";
+                int n=(int)Math.Round(strength*100,MidpointRounding.AwayFromZero);
                 return percentages[n]??(percentages[n]=n.ToString(CultureInfo.InvariantCulture)+"%");
             }
         }
-        Readout search,locked,guide,track,source,air,sam,other,missile;
+        Readout search,locked,guide,track,source,air,sam,other,missile,warningCount;
         public string SearchText {get{return search.Show("SRCH ",HasReceiver?Searches:-1);}}
         public string LockText {get{return locked.Show("LOCK ",HasReceiver?Locks:-1);}}
         public string GuideText {get{return guide.Show("GUIDE ",HasReceiver?Guidance:-1);}}
@@ -93,6 +101,7 @@ namespace CnoExtensions
         public string SamText {get{return sam.Show("SAM ",HasReceiver?Sam:-1);}}
         public string OtherText {get{return other.Show("OTH ",HasReceiver?Other:-1);}}
         public string MissileText {get{return missile.Show("MSL ",HasReceiver?Missiles:-1);}}
+        public string MissileWarningText {get{return Missiles>0?warningCount.Show("MISSILE ",Missiles):"MISSILE";}}
 
         readonly int[] quantities=new int[4];
         readonly Readout[] values=new Readout[4],named=new Readout[4];
@@ -199,7 +208,8 @@ namespace CnoExtensions
                         }else Missiles++;
                         incoming=true;
                         if(drone!=null)drone.Ping(t,"M");
-                        if(enhanced)Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
+                        if(enhanced && !float.IsInfinity(t.SignalStrength01))
+                            Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
                         continue;
                     }
                     string label="UNK";
@@ -737,7 +747,11 @@ namespace CnoExtensions
                 ui.Center(header.Guide,12,header.Cell*2-6,size,flight.GuideText,
                           flight.Guidance>0?G.Missile:Panel.Green);
             }else{
-                HeaderPair(flight.TrackText,flight.SourceText,tracks>0?G.Amber:Panel.Dim,Panel.Green);
+                // The VL-49 has no lower contacts row. Keep the warning bracket
+                // clear and use the source counter for the full missile total.
+                bool showMissiles=model==Fleet.Tarantula && missile>0;
+                HeaderPair(flight.TrackText,showMissiles?flight.MissileText:flight.SourceText,
+                    tracks>0?G.Amber:Panel.Dim,showMissiles?G.Missile:Panel.Green);
             }
             if(rotor){
                 RotorReceiver(ac,main,kind,ink,flight);
@@ -754,7 +768,7 @@ namespace CnoExtensions
                           flight.Guidance>0?G.Missile:Panel.Green);
                 Side(false,0,"PRIMARY",kind,ink);
                 Side(false,1,"STATE",main==null?"--":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
-                float strength=main==null?0:Mathf.Clamp01(main.SignalStrength01);
+                float strength=Mathf.Max(0,flight.Signal);
                 Side(false,2,"SIGNAL",flight.SignalText,ink);
                 Gauge(xL,h*.63f+15,strength,ink);
                 Side(true,0,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
@@ -770,7 +784,7 @@ namespace CnoExtensions
             float primaryRow=ReceiverRow(0,main==null?16:28);
             Block(xL,primaryRow,"PRIMARY",kind,ink);
             ui.Text(xL,h*primaryRow+28,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
-            float power=main==null?0:Mathf.Clamp01(main.SignalStrength01);
+            float power=Mathf.Max(0,flight.Signal);
             float signalRow=ReceiverRow(1,30);
             Block(xL,signalRow,"SIGNAL",flight.SignalText,ink);
             Gauge(xL,h*signalRow+29,power,ink);

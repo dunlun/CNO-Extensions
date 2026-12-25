@@ -161,6 +161,10 @@ The report groups enabled windows by build across recordings. A layout is a dist
 2. On VL-49, CNO-EVIL 1.1.9 exposes Left and Center. The two outer screens mirror Left. Hold the outer TSD and center RWR for 30 seconds at 40 km, then at 5 km, then back at 40 km. Check both outer maps and toggle outer stores. Cycle the center page and restore RWR. Layout 65 is Left TSD plus Center RWR.
 3. Keep the game focused at normal time scale. Archive the log before restarting. A mirrored fallback can be intentional; check the configuration and attachment messages before diagnosing a failure.
 
+### 0.5.0.37: receiver display completion
+
+The Q-4D retains direction and return index for up to 16 displayed contacts, draws rays first and resolves aircraft codes only for visible classified aircraft. The mock verified 10,000 steady identified updates without managed allocations. A 101-missile replay retained three visible symbols and three rays across two opposing bearings, with all 101 in the warning count. The VL-49 uses the existing shared missile count. No additional receiver pass or network messages are involved.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.36 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.37 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.36]
-       Development build 0.5.0.36 ready
+       Loading [CNO Extensions 0.5.0.37]
+       Development build 0.5.0.37 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -162,6 +162,10 @@ Extended checklist by feature
     1440p. Check hard locks, missile alerts, full map, Left Ctrl + Home,
     respawn and switching to a crewed aircraft. RWR OFF means no receiver.
     Q4DRWR = false disables this overlay independently.
+    Check continuous rays behind symbols, aircraft codes only when
+    identification permits, and the total in both red warning phases.
+    On VL-49 the SRC field changes to MSL when missiles are detected.
+    Guidance alone should never invent a missile count.
   - Check the edges of diagonal HMD hooks and bearing lines against sky
     and terrain during a slow turn. Look for jagged steps, shimmer, gaps
     at the tips or breaks where lines cross dimmed areas.

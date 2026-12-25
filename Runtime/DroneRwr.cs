@@ -13,6 +13,8 @@ namespace CnoExtensions
     {
         readonly ScopeReturns returns=new ScopeReturns();
         readonly Vector2[] placed=new Vector2[16];
+        readonly int[] visible=new int[16];
+        readonly Vector2[] bearings=new Vector2[16];
         readonly MissileLayout layout=new MissileLayout();
         readonly EmitterOrder order=new EmitterOrder();
         static readonly Color Green=new Color32(131,255,171,255),Red=new Color32(255,99,89,255),
@@ -80,17 +82,18 @@ namespace CnoExtensions
 
         public void Begin(){returns.Clear();}
         public void Ping(RwrThreatEntry t,string label){
+            if(float.IsNaN(t.SignalStrength01) || float.IsInfinity(t.SignalStrength01))return;
             bool missile=label=="M";
             int priority=missile?4:t.State==RwrThreatState.MissileGuidance?3:t.State==RwrThreatState.Track?2:1;
             string id=missile?"M":label=="AIR"?"A":label=="SAM"?"S":label=="NAV"?"N":
-                      label=="AAA"?"G":label=="UNK"||label=="U"?"U":"R";
+                       label=="AAA"?"G":label=="RDR"?"R":"U";
             returns.Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id,
                         missile?null:t.EmitterUnit,t.SignalStrength01);
         }
         public void Warning(float bearing,float distance){
             returns.Add(bearing,36+94*distance,4,"M");
         }
-        internal void DrawContacts(Panel scope,bool alert){
+        internal void DrawContacts(Panel scope,bool alert,Aircraft owner=null){
             int n=0;
             layout.Clear();
             order.BeginRanking();
@@ -115,7 +118,21 @@ namespace CnoExtensions
                     if(overlap || (alert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
                     order.Remember(item.emitter);
                 }
-                placed[n++]=pos;
+                placed[n]=pos;
+                visible[n]=order[i];
+                bearings[n++]=dir;
+            }
+            // Draw the strongest rays last, beneath all transparent symbols.
+            for(int i=n-1;i>=0;i--){
+                var item=returns[visible[i]];
+                if(item.priority<2)continue;
+                Vector2 dir=bearings[i],start=placed[i]+dir*(item.priority==4?16:19);
+                scope.Line(Mid+start.x,Mid+start.y,Mid+dir.x*150,Mid+dir.y*150,
+                    item.priority>=3?Red:Amber,2.4f);
+            }
+            for(int i=0;i<n;i++){
+                var item=returns[visible[i]];
+                Vector2 pos=placed[i];
                 float x=Mid+pos.x,y=Mid+pos.y;
                 bool missile=item.priority==4,locked=item.priority>=2;
                 Color ink=item.priority>=3?Red:locked?Amber:item.id=="U"?Dim:Green;
@@ -125,23 +142,32 @@ namespace CnoExtensions
                         scope.Line(x,y-19,x+sign*18,y,ink,2.2f);
                         scope.Line(x,y+19,x+sign*18,y,ink,2.2f);
                     }
-                    scope.Line(x+dir.x*19,y+dir.y*19,Mid+dir.x*147,Mid+dir.y*147,ink,2.4f);
                 }
-                scope.Center(x,y,32,locked?20:23,item.id,ink);
+                string id=item.id=="A"?OpenScope.AircraftId(owner,item.emitter as Unit):item.id;
+                scope.Center(x,y,32,locked?20:23,id,ink);
             }
         }
-        public void Draw(FlightSample f,CockpitType lettering,bool useFont,string dll,ManualLogSource log){
+        public void Draw(Aircraft owner,FlightSample f,CockpitType lettering,bool useFont,string dll,ManualLogSource log){
             if(!canvas)Create(lettering,useFont,dll,log);
             Layout();
             if(scale<=0)return;
             scope.Begin(1/scale);
-            DrawContacts(scope,f.MissileAlert);
+            DrawContacts(scope,f.MissileAlert,owner);
             if(!f.HasReceiver || f.MissileAlert){
                 Color ink=f.HasReceiver?Red:Amber;
-                scope.Line(114,27,216,27,new Color32(4,16,15,255),26);
+                if(f.HasReceiver){
+                    scope.Band(114,216,14,104,226,40,
+                        f.Flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
+                    for(int side=-1;side<=1;side+=2){
+                        scope.Line(Mid+side*51,14,Mid+side*61,40,ink,2);
+                        scope.Line(Mid+side*48,19,Mid+side*54,35,ink,2);
+                    }
+                }else scope.Line(114,27,216,27,new Color32(4,16,15,255),26);
                 scope.Line(114,14,216,14,ink,2);
-                scope.Line(114,40,216,40,ink,2);
-                scope.Center(Mid,27,100,17,f.HasReceiver?"MISSILE":"RWR OFF",f.Flash?Color.white:ink);
+                float half=f.HasReceiver?61:51;
+                scope.Line(Mid-half,40,Mid+half,40,ink,2);
+                string label=f.HasReceiver?f.MissileWarningText:"RWR OFF";
+                scope.Center(Mid,27,100,Mathf.Min(17,145f/label.Length),label,f.Flash?Color.white:ink);
                 if(f.MissileAlert)scope.Arc(Mid,Mid,162,242,298,f.Flash?Red:(Color)new Color32(255,99,89,80),5);
             }
             scope.End();

@@ -115,7 +115,11 @@ namespace CnoExtensions
                 case "RDR":return "R";
                 default:return "U";
             }
-            Unit unit=entry.Threat.EmitterUnit;
+            return AircraftId(ac,entry.Threat.EmitterUnit);
+        }
+        // Only called after the receiver has supplied the AIR classification.
+        internal static string AircraftId(Aircraft ac,Unit unit){
+            if(!ac)return "A";
             var hq=ac.NetworkHQ;
             TriangulationTrack track;
             if(hq && unit is Aircraft && unit.definition && ThreatClassification.IsTrackedThreat(unit,hq) &&

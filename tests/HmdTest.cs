@@ -127,7 +127,7 @@ namespace CnoExtensions{
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
  if(cockpit){tx=(a+c)*.5f;ty=(b+d)*.5f;}
  if(cockpit&&w==4)ticks++;
- if(cockpit&&w==1.7f){rays++;rayStart=a;rayEnd=c;}
+  if(cockpit&&(w==1.7f||w==2.4f)){rays++;rayStart=a;rayEnd=c;}
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
@@ -534,7 +534,7 @@ namespace CnoExtensions{
   for(int j=0;j<101;j++)receiver.ActiveThreats.Add(new RwrThreatEntry{
    EmitterUnit=new Missile(),RelativeBearing=j==100?270:90,SignalStrength01=j==100?.1f:.9f});
   f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,true);
-  Check(f.Missiles==101 && p.text==3 && p.x<165,"Q-4D opposite missile");
+  Check(f.Missiles==101 && f.MissileWarningText=="MISSILE 101" && p.text==3 && p.rays==3 && p.x<165,"Q-4D opposite missile");
   Console.WriteLine("101 emitters: both scopes retain opposite bearing, HMD limit preserved, zero allocations after warm-up (mock renderer)");
  }
  static void ReceiverTest(){
@@ -580,7 +580,8 @@ namespace CnoExtensions{
   receiver.ActiveThreats.Add(new RwrThreatEntry{EmitterUnit=m,RelativeBearing=90,IsActiveSeeker=true});
   sample();Check(f.Missiles==1&&p.ticks==1&&p.x>200,"fresh seeker wins");
   f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,true);
-  Check(f.Missiles==1 && p.text==1 && p.x>165,"Q-4D seeker handoff");
+  Check(f.Missiles==1 && p.text==1 && p.x>165 && p.rays==1 &&
+    Math.Abs(p.rayStart-p.x-16)<.001 && Math.Abs(p.rayEnd-315)<.001,"Q-4D seeker handoff and bearing");
   long before=GC.GetAllocatedBytesForCurrentThread();
   for(int i=0;i<10000;i++){receiver.heard=i%2==0?m:null;sample();Check(f.Missiles==1 && p.text==1,"handoff total");}
   Check(GC.GetAllocatedBytesForCurrentThread()==before,"warning handoff allocations");
@@ -598,7 +599,7 @@ namespace CnoExtensions{
   MissileWarningModel.warnings=null;
   var guide=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.MissileGuidance};
   receiver.ActiveThreats.Add(guide);
-  Time.time=10;sample();Check(f.MissileAlert&&p.ticks==0&&f.Missiles==0,"guidance alone");
+  Time.time=10;sample();Check(f.MissileAlert&&p.ticks==0&&f.Missiles==0&&f.MissileWarningText=="MISSILE","guidance alone");
   Time.time=14.99f;sample();Check(f.MissileAlert,"guidance hold");
   Time.time=15;sample();Check(!f.MissileAlert,"continuous guidance does not retrigger");
   guide.State=RwrThreatState.Track;sample();
@@ -606,7 +607,30 @@ namespace CnoExtensions{
   Time.time=0;
   Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
  }
- static void RotorTest(){
+  static void DroneIdTest(){
+   var own=new Aircraft();
+   var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+   var track=new TriangulationTrack();
+   var air=new Aircraft{definition=new UnitDefinition(),track=track};
+   var t=new RwrThreatEntry{EmitterUnit=air,RelativeBearing=90,SignalStrength01=.64f,State=RwrThreatState.Track};
+   receiver.ActiveThreats.Add(t);
+   var f=new FlightSample();var drone=new DroneRwr();var p=new Panel{cockpit=true};
+   Action sample=()=>{f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,f.MissileAlert,own);};
+   sample();Check(p.label=="12" && p.rays==1,"identified drone contact");
+   track.located=false;sample();Check(p.label=="A","lost fix");
+   track.located=true;track.tier=IdentTier.Mid;sample();Check(p.label=="A","class only");
+   track.tier=IdentTier.High;receiver.CanClassifyThreats=false;sample();Check(p.label=="U","classification unavailable");
+   receiver.CanClassifyThreats=true;air.friend=true;sample();Check(p.label=="A","untracked emitter");
+   air.friend=false;t.State=RwrThreatState.Search;sample();Check(p.rays==0&&p.label=="12","search only");
+   long before=GC.GetAllocatedBytesForCurrentThread();
+   for(int i=0;i<10000;i++)sample();
+   Check(before==GC.GetAllocatedBytesForCurrentThread(),"Q-4D label allocations");
+   t.SignalStrength01=float.PositiveInfinity;sample();
+   Check(p.text==0 && f.SignalText=="--" && f.Signal<0,"invalid strength");
+   t.EmitterUnit=new Missile();sample();Check(f.Missiles==1 && f.MissileAlert && p.rays==0,"count without false direction");
+   Console.WriteLine("Q-4D identification, classification loss, rays and 10000 allocation-free label updates passed");
+  }
+  static void RotorTest(){
   var ac=new Aircraft{rb=new Body(),radarAlt=100};
   var m=new RotorMotion();
   ac.transform.forward=new Vector3(0,0,1);
@@ -665,7 +689,8 @@ namespace CnoExtensions{
   ReadoutTest();
   StabilityTest();
   EmitterTest();
-  MissileFeedTest();
+   MissileFeedTest();
+   DroneIdTest();
   ReceiverTest();
   ScopeTest();
  StrokeTest();
