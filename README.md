@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.5.0.38 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.38 test build** · [Download the tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
-Local tester build for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
+Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
 On the SFB-81, C-75 and AB-4, the independent copilot RWR reuses its last image between display updates. Set `[Display]` → `LimitCopilotRendering = false` for continuous camera rendering, or `CopilotRWR = false` to mirror the pilot screen.
 
