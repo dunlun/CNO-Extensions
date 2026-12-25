@@ -505,8 +505,6 @@ namespace CnoExtensions
         {
             bool rwr = Page is PortalPageRwr;
             ui.Begin();
-            if(frames && !rotor && (wideTerrain || rwr))
-                HeaderDivider(flight.MissileAlert || wideTerrain || flight.Enhanced);
             if(wideTerrain && !rotor){
                 DrawMap(ac,flight,frames);
                 if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash);
@@ -546,22 +544,9 @@ namespace CnoExtensions
         float BannerHalf {
             get {return !compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
         }
-        void HeaderDivider(bool bracket){
-            float y=MapLayout.HeaderBottom;
-            for(int side=-1;side<=1;side+=2){
-                float edge=cx+side*(cx-4),end=cx+side*(bracket?BannerHalf:0);
-                ui.Fill(Mathf.Min(edge,end),y,Mathf.Abs(edge-end),3.5f,new Color32(12,66,45,255));
-                ui.Line(edge,y,end,y,Panel.Curve,1.3f);
-                ui.Line(edge,y+3.5f,end,y+3.5f,Panel.Edge,1);
-                for(int i=0;i<3;i++){
-                    float x=edge-side*(4+i*6);
-                    ui.Line(x,y+3.5f,x-side*3,y,Panel.Green,1.45f);
-                }
-            }
-        }
         void Banner(bool alert,bool flash)
         {
-            // The sloping edges meet the side dividers at the same baseline.
+            // Keep the central bracket independent of the side readouts.
             float bottom=!rotor && (wideTerrain || Page is PortalPageRwr)?MapLayout.HeaderBottom:17;
             float inset=(bottom-2)*.15f;
             float half=BannerHalf;
@@ -585,7 +570,7 @@ namespace CnoExtensions
         static string Bearing(float n) { return FlightSample.Bearing(n); }
 
         void HeaderPair(string left,string right,Color leftInk,Color rightInk){
-            float offset=!compact && !rotor && w>=350?(w*.5f+BannerHalf-58)*.5f:w*.22f;
+            float offset=!compact && !rotor && w>=350?new ScopeHeader(w).SideOffset:w*.22f;
             ui.Center(cx-offset,12,60,10,left,leftInk);
             ui.Center(cx+offset,12,60,10,right,rightInk);
         }
@@ -742,12 +727,14 @@ namespace CnoExtensions
                 Countermeasures(ac,flight);
                 return;
             }
-            Block(xL,TopRow,"PRIMARY",kind,ink);
-            ui.Text(xL,h*TopRow+28,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
+            float primaryRow=ReceiverRow(0,main==null?16:28);
+            Block(xL,primaryRow,"PRIMARY",kind,ink);
+            ui.Text(xL,h*primaryRow+28,column,10,main==null?"":guide?"GUIDE":locked?"LOCK":"SEARCH",ink);
             float power=main==null?0:Mathf.Clamp01(main.SignalStrength01);
-            Block(xL,MiddleRow,"SIGNAL",flight.SignalText,ink);
-            Gauge(xL,h*MiddleRow+29,power,ink);
-            Block(xL,.57f,"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
+            float signalRow=ReceiverRow(1,30);
+            Block(xL,signalRow,"SIGNAL",flight.SignalText,ink);
+            Gauge(xL,h*signalRow+29,power,ink);
+            Block(xL,ReceiverRow(2,16),"REL BRG",main==null?"--":Bearing(main.RelativeBearing),ink);
             ui.Text(xL,h*BottomRow,column,9.5f,"CONTACTS",Panel.Dim);
             Underline(false,h*BottomRow+6);
             Contact(0,"AIR",flight.Reading(air),air>0?Panel.Green:Panel.Dim);
@@ -755,6 +742,13 @@ namespace CnoExtensions
             Contact(2,"OTH",flight.Reading(other),other>0?Panel.Green:Panel.Dim);
             Contact(3,"MSL",flight.Reading(missile),missile>0?G.Missile:Panel.Dim);
             Countermeasures(ac,flight);
+        }
+
+        // Center the visible group between separators, allowing for the
+        // optional primary state line and the signal strength gauge.
+        float ReceiverRow(int index,float span){
+            float top=index==0?MapLayout.HeaderBottom:h*ReceiverRows[index-1];
+            return (top+h*ReceiverRows[index]-span)/(2*h);
         }
 
         void Contact(int row,string name,string reading,Color ink)
@@ -799,9 +793,9 @@ namespace CnoExtensions
                 Side(true,1,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
                 Side(true,2,"CM SEL",active<0?"--":Names[active],Panel.Green);
             }else{
-                Block(xR,TopRow,"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
-                Block(xR,MiddleRow,"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
-                Block(xR,.57f,"CM SEL",active<0?"--":Names[active],Panel.Green);
+                Block(xR,ReceiverRow(0,16),"DECOY",cm[3]<0?"--":cm[3]==0?"OUT":"RDY",cm[3]==0?G.Amber:Panel.Green);
+                Block(xR,ReceiverRow(1,16),"MODE",CountermeasureProgram.Runs(ac)?"PRG":"MAN",Panel.Green);
+                Block(xR,ReceiverRow(2,16),"CM SEL",active<0?"--":Names[active],Panel.Green);
             }
             float width=compact?(w-12)/4:Mathf.Max(60,column+6);
             // Keep the last selection on the arc even on the narrow EW-25 glass.

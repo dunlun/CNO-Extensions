@@ -198,7 +198,7 @@ namespace CnoExtensions{
    float width=n*.1f;
     var header=new ScopeHeader(width);
     Check(header.Half==Math.Min(80,width*.5f-130),"09B warning width");
-    float offset=(width*.5f+header.Half-58)*.5f;
+    float offset=header.SideOffset;
     Check(offset-30>header.Half&&width*.5f-offset-30>59,"TSD side readouts");
    float half=(header.Cell-3)*.5f;
    Check(header.Search-half>51 && header.Search+half<header.Lock-half &&

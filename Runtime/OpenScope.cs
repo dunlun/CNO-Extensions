@@ -9,10 +9,13 @@ namespace CnoExtensions
     // Keep counters stationary when the central warning appears.
     struct ScopeHeader
     {
-        public readonly float Half,Cell,Search,Lock,Guide,Size;
+        public readonly float Half,Cell,Search,Lock,Guide,Size,SideOffset;
         public ScopeHeader(float width){
             float center=width*.5f;
             Half=Math.Min(80,Math.Max(26,center-130));
+            // Midpoint between the title/button margin and the sloped
+            // bracket at the text baseline (halfway down its 21% taper).
+            SideOffset=(center+Half*.895f-52)*.5f;
             Cell=(center-Half-54)*.5f;
             Search=52+Cell*.5f;
             Lock=Search+Cell;

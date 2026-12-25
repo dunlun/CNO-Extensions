@@ -36,6 +36,7 @@ namespace CnoExtensions
         readonly bool strip,portrait;
         readonly RectTransform background;
         readonly float split;
+        readonly float diagramScale=1;
         static readonly string[] Groups={"FWD","AFT","HTR","WNG"};
         // The combined inner racks and split inner racks are alternatives.
         static readonly string[] Darkreach={"weaponbay_LL","weaponbay_L","weaponbay_R","weaponbay_RR",
@@ -171,12 +172,18 @@ namespace CnoExtensions
                     // opaque image stays inside the frame and clear of switches.
                     float center=index==8?27:index==9?39:index==6?43:split*.47f-12;
                     float imageHeight=index==8?44:index==9?68:portrait?102:74;
-                    var image=G.At("Rear",background,new Vector2(.5f,.5f),
-                        new Vector2(0,h/2-center),new Vector2(270,imageHeight)).gameObject.AddComponent<RawImage>();
-                    image.raycastTarget=false;
-                    image.texture=Fleet.Atlas();
                     float fraction=index==8?.058f:index==9?.065f:.098f;
-                    image.uvRect=new Rect((index/5)*.5f+.0025f,(4-index%5)*.2f+.002f,.495f,2*fraction);
+                    var crop=new Rect((index/5)*.5f+.0025f,(4-index%5)*.2f+.002f,.495f,2*fraction);
+                    var atlas=Fleet.Atlas();
+                    // The FS-12 crop contains the entire rear projection. Fit
+                    // its pixel aspect and use the same transform for mounts.
+                    if(index==4 && atlas)
+                        diagramScale=Mathf.Min(1,imageHeight*atlas.width*crop.width/(270*atlas.height*crop.height));
+                    var image=G.At("Rear",background,new Vector2(.5f,.5f),
+                        new Vector2(0,h/2-center),new Vector2(270*diagramScale,imageHeight)).gameObject.AddComponent<RawImage>();
+                    image.raycastTarget=false;
+                    image.texture=atlas;
+                    image.uvRect=crop;
                 }
                 ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
                 if (app)
@@ -481,8 +488,9 @@ namespace CnoExtensions
             const float cx=142.5f;
             int n=points.Count;
             float pitch=Mathf.Min(38,176f/Mathf.Max(n,1));
-            bool stagger=pitch<15.5f;
-            float k=Mathf.Min(stagger?.59f:.84f,pitch*(stagger?2:1)/26f);
+            float spacing=pitch*diagramScale;
+            bool stagger=spacing<15.5f;
+            float k=Mathf.Min(stagger?.59f:.84f,spacing*(stagger?2:1)/(model==4?24f:26f));
             float y=model==6?55:split*.47f-12+(portrait?17:12);
             if(portrait)k*=1.22f;
             if (guns.Count>0)
@@ -490,12 +498,12 @@ namespace CnoExtensions
                 bool selected=false;
                 foreach (Weapon gun in guns) if (gun && current.Weapons.Contains(gun)) selected=true;
                 float offset=model==0?76:model==4||model==2?29:0;
-                Badge(cx-offset,portrait?20:16,portrait?1:.78f,"G",selected,false);
+                Badge(cx-offset*diagramScale,portrait?20:16,portrait?1:.78f,"G",selected,false);
             }
             for(int i=0;i<n;i++)
             {
-                float dx=(i-(n-1)*.5f)*pitch,x=cx+dx;
-                float py=y+(portrait?32:21)-Mathf.Abs(dx)*.055f;
+                float localX=(i-(n-1)*.5f)*pitch,x=cx+localX*diagramScale;
+                float py=y+(portrait?32:21)-Mathf.Abs(localX)*.055f;
                 float ly=stagger?split-36+(i%2)*18:py+(portrait?30:18);
                 int remaining=0;
                 bool active=false;
@@ -508,7 +516,7 @@ namespace CnoExtensions
                     if (count>0 && current.Weapons.Contains(item)) active=true;
                 }
                 Color col=active?Panel.Green:remaining>0?Panel.Dim:Panel.Edge;
-                float start=Mathf.Abs(dx)<12 ? y+Mathf.Sqrt(144-dx*dx) : y+2-Mathf.Abs(dx)*.023f;
+                float start=Mathf.Abs(localX)<12 ? y+Mathf.Sqrt(144-localX*localX) : y+2-Mathf.Abs(localX)*.023f;
                 ui.Line(x,start,x,py-3,col,1.4f);
                 if (remaining>0)
                 {
