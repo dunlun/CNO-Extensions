@@ -20,7 +20,7 @@ class CameraStateManager:Unit {
 }
 class DynamicMap { public static bool mapMaximized; }
 enum RwrThreatState {Search,Track,MissileGuidance}
-class RwrThreatEntry { public float RelativeBearing,SignalStrength01;public RwrThreatState State; }
+class RwrThreatEntry { public float RelativeBearing,SignalStrength01;public RwrThreatState State;public Unit EmitterUnit=null; }
 class Mathf {
  public static float Sqrt(float n){return (float)Math.Sqrt(n);}
  public static float Clamp01(float n){return Math.Max(0,Math.Min(1,n));}

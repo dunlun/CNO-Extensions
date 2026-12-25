@@ -36,6 +36,7 @@ namespace CnoExtensions
             guiding.Clear();previous.Clear();
             launchUntil=0;
             MissileAlert=Flash=false;
+            Picture.Forget();
             ClearReceiver();
             burn = Peak = nextNav = 0;
             Endurance = Ete = "--:--";
@@ -131,11 +132,12 @@ namespace CnoExtensions
             }else launchUntil=0;
             if(enhanced && HasReceiver){
                 string code=Picture.Resolve(ac,Contacts);
-                if(Contacts.Count>0){
-                    Primary=Contacts.Items[0].Threat;
-                    Kind=code??Contacts.Items[0].Label;
+                if(Picture.PrimaryIndex>=0){
+                    var primary=Contacts.Items[Picture.PrimaryIndex];
+                    Primary=primary.Threat;
+                    Kind=code??primary.Label;
                 }
-            }
+            }else Picture.Forget();
             var swap=previous;previous=guiding;guiding=swap;
             bool active=incoming || Time.time<launchUntil;
             if(active && !MissileAlert)flashStart=Time.unscaledTime;

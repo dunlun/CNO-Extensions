@@ -214,6 +214,43 @@ namespace CnoExtensions{
   scope.Clear();draw();Check(p.text==0,"stale returns");
   Console.WriteLine("Open scope: 360 missile bearings, identification, priority, crowding and reset passed");
  }
+ static void StabilityTest(){
+  foreach(bool isDrone in new[]{false,true}){
+   var own=new Aircraft();var f=new FlightSample{Enhanced=true};
+   var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+   var drone=isDrone?new DroneRwr():null;
+   var p=new Panel{cockpit=true};
+   var ship=new RwrThreatEntry{EmitterUnit=new Ship(),RelativeBearing=40,SignalStrength01=.51f,State=RwrThreatState.Search};
+   var air=new RwrThreatEntry{EmitterUnit=new Aircraft(),RelativeBearing=41,SignalStrength01=.5f,State=RwrThreatState.Search};
+   receiver.ActiveThreats.Add(ship);receiver.ActiveThreats.Add(air);
+   Action sample=()=>{
+    f.SampleWarning(own,true,drone);p.Begin();
+    if(isDrone)drone.DrawContacts(p,f.MissileAlert);
+    else f.Picture.Draw(p,200,200,132,f.Flash);
+   };
+   sample();Check(p.label=="N"&&p.text==1,"first signal");
+   for(int i=0;i<1000;i++){
+    air.SignalStrength01=i%2==0?.53f:.50f;
+    receiver.ActiveThreats.Reverse();sample();
+    Check(p.text==1&&p.label=="N","no equal-level chatter");
+    if(!isDrone){
+     Check(f.Primary==ship && f.Kind=="NAV","stable primary");
+     Check(f.Contacts.Items[0].Threat==(i%2==0?air:ship),"HMD order unmodified");
+    }
+   }
+   air.SignalStrength01=.56f;sample();Check(p.label=="A","stronger emitter wins");
+   ship.State=RwrThreatState.Track;sample();Check(p.label=="N","lock preempts search");
+   air.State=RwrThreatState.MissileGuidance;air.SignalStrength01=.49f;
+   sample();Check(p.label=="A","guidance preempts lock");
+   receiver.CanClassifyThreats=false;sample();Check(p.label=="U","classification loss");
+   receiver.CanClassifyThreats=true;receiver.ActiveThreats.Remove(air);
+   sample();Check(p.text==1&&p.label=="N","immediate replacement after loss");
+   receiver.isActiveAndEnabled=false;sample();Check(p.text==0,"clear retained identity");
+   receiver.isActiveAndEnabled=true;air.State=ship.State;air.SignalStrength01=.52f;
+   receiver.ActiveThreats.Add(air);sample();Check(p.label=="A","fresh ranking after recovery");
+  }
+  Console.WriteLine("2000 fluctuating cockpit/Q-4D samples: stable symbols, immediate escalation and loss, HMD priority unchanged");
+ }
  static void EmitterTest(){
   var own=new Aircraft();var f=new FlightSample{Enhanced=true};
   var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
@@ -306,6 +343,7 @@ namespace CnoExtensions{
   Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
  }
  public static void Main(){
+  StabilityTest();
   EmitterTest();
   MissileFeedTest();
   ReceiverTest();

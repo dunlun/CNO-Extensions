@@ -14,6 +14,7 @@ namespace CnoExtensions
         readonly ScopeReturns returns=new ScopeReturns();
         readonly Vector2[] placed=new Vector2[16];
         readonly MissileLayout layout=new MissileLayout();
+        readonly EmitterOrder order=new EmitterOrder();
         static readonly Color Green=new Color32(131,255,171,255),Red=new Color32(255,99,89,255),
             Amber=new Color32(255,202,96,255),Dim=new Color32(144,194,171,255);
         const float Mid=165;
@@ -30,7 +31,7 @@ namespace CnoExtensions
             return ac && !ac.disabled && CameraStateManager.i && CameraStateManager.i.followingUnit==ac &&
                 !DynamicMap.mapMaximized && (mode==CameraMode.cockpit || mode==CameraMode.chase || mode==CameraMode.orbit);
         }
-        public void Hide(){if(canvas && canvas.enabled)canvas.enabled=false;}
+        public void Hide(){order.Reset();if(canvas && canvas.enabled)canvas.enabled=false;}
         public void Release(){
             Hide();
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
@@ -83,7 +84,8 @@ namespace CnoExtensions
             int priority=missile?4:t.State==RwrThreatState.MissileGuidance?3:t.State==RwrThreatState.Track?2:1;
             string id=missile?"M":label=="AIR"?"A":label=="SAM"?"S":label=="NAV"?"N":
                       label=="AAA"?"G":label=="UNK"||label=="U"?"U":"R";
-            returns.Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id);
+            returns.Add(t.RelativeBearing,130-94*Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)),priority,id,
+                        missile?null:t.EmitterUnit,t.SignalStrength01);
         }
         public void Warning(float bearing,float distance){
             returns.Add(bearing,36+94*distance,4,"M");
@@ -91,8 +93,14 @@ namespace CnoExtensions
         internal void DrawContacts(Panel scope,bool alert){
             int n=0;
             layout.Clear();
+            order.BeginRanking();
+            for(int i=0;i<returns.Count;i++){
+                var entry=returns[i];
+                order.Add(i,entry.emitter,entry.priority,entry.strength);
+            }
+            order.BeginVisible();
             for(int i=0;i<returns.Count && n<placed.Length;i++){
-                var item=returns[i];
+                var item=returns[order[i]];
                 float a=item.bearing*Mathf.Deg2Rad;
                 Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),pos=dir*item.radius;
                 if(item.priority==4){
@@ -102,6 +110,7 @@ namespace CnoExtensions
                     bool overlap=false;
                     for(int j=0;j<n;j++)if((placed[j]-pos).sqrMagnitude<34*34){overlap=true;break;}
                     if(overlap || (alert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
+                    order.Remember(item.emitter);
                 }
                 placed[n++]=pos;
                 float x=Mid+pos.x,y=Mid+pos.y;

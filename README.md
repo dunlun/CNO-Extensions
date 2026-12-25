@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.9 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.10 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+To reduce flicker, the cockpit and Q-4D give the previous leading visible emitter a four-percentage-point preference in signal strength and other visible emitters two points. This applies only to selection within the same threat level. Bearings, signal readouts and identification use current readings. Guidance still outranks locks, locks outrank searches, and missiles keep their own priority. The HMD ranking is unchanged.
 
 The enhanced cockpit scope considers all valid receiver contacts in priority order until 16 symbols fit. Overlapping emitters leave space for weaker contacts on other bearings. The HMD still evaluates the first 24 candidates and displays up to eight.
 

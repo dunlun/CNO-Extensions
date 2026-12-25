@@ -72,6 +72,9 @@ namespace CnoExtensions
         readonly ScopeReturns missiles=new ScopeReturns();
         readonly Vector2[] rim=new Vector2[16];
         readonly MissileLayout layout=new MissileLayout();
+        readonly EmitterOrder order=new EmitterOrder();
+        public int PrimaryIndex { get; private set; }
+        public void Forget(){order.Reset();}
         int count,rimCount;
         static readonly string[] codes=Codes();
         static string[] Codes(){
@@ -131,8 +134,15 @@ namespace CnoExtensions
                 if(j==rimCount)rim[rimCount++]=dir;
             }
             string primary=null;
+            order.BeginRanking();
+            for(int i=0;i<source.Count;i++){
+                var threat=source.Items[i].Threat;
+                order.Add(i,threat.EmitterUnit,(int)threat.State,threat.SignalStrength01);
+            }
+            order.BeginVisible();
+            PrimaryIndex=source.Count==0?-1:order[0];
             for(int i=0;i<source.Count && (i==0 || count<marks.Length);i++){
-                var entry=source.Items[i];
+                var entry=source.Items[order[i]];
                 var t=entry.Threat;
                 float a=t.RelativeBearing*Mathf.Deg2Rad;
                 int level=t.State==RwrThreatState.MissileGuidance?3:t.State==RwrThreatState.Track?2:1;
@@ -141,7 +151,10 @@ namespace CnoExtensions
                 bool visible=count<marks.Length && Place(new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),d,level);
                 if(!visible && i!=0)continue;
                 string id=Identify(ac,entry,source.Classify);
-                if(visible)marks[count-1].id=id;
+                if(visible){
+                    marks[count-1].id=id;
+                    order.Remember(t.EmitterUnit);
+                }
                 if(i==0 && entry.Label=="AIR" && id!="A" && id!="U")primary=id;
             }
             return primary;
