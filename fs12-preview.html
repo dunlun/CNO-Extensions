@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FS-12 · Cockpit comparison</title>
+<link rel="stylesheet" href="fleet/fonts.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e5efef;background:#080e12;font:15px Chakra,sans-serif}
+main{width:min(97vw,1580px,158vh);margin:2vh auto}header,nav,footer,.group,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}small{color:#7df4b4;letter-spacing:1.6px}
+h1{font-size:clamp(22px,2.1vw,34px);margin:0}nav{margin:12px 0;gap:10px 24px}
+button,select{font:inherit;background:#132128;color:#e3eeee;border:1px solid #314750;border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#72e3a8}button[aria-pressed=true]{background:#74edab;color:#0c1a14}
+.group{gap:4px}label,footer{color:#a7bdc3;font:14px system-ui}label{gap:6px}input{accent-color:#74edab;width:17px;height:17px}
+#stage{position:relative;overflow:hidden;aspect-ratio:1000/546;background:#03090c;border-radius:8px;outline:1px solid #314750}
+#photo{position:absolute;transform-origin:0 0;width:2000px;height:1125px;background:url(FS12.jpg) center/cover}
+#photo canvas{position:absolute;top:0;left:0;transform-origin:0 0}
+#stage.detail{aspect-ratio:285/148;width:75%;margin:auto}
+#stage.detail #photo{display:none}#detail canvas{display:block;width:100%}
+footer{margin-top:12px;font-size:13px}#status{color:#81e7ad}
+@media(max-width:850px){main{width:96vw}#stage.detail{width:100%}}
+</style>
+<main>
+<header><h1>FS-12 <span style="color:#80a0a9">/</span> Revoker</h1><small>COCKPIT PREVIEW · SIMULATED DATA</small></header>
+<nav>
+<div class="group" id="version"><button aria-pressed="false">Before · 0.5.0.17</button><button aria-pressed="true">Installed · 0.5.0.18</button></div>
+<div class="group" id="view"><button aria-pressed="true">Cockpit</button><button aria-pressed="false">Weapons close-up</button></div>
+<label>Station<select id="station"></select></label>
+<label><input id="alert" type="checkbox">Missile warning</label>
+</nav>
+<div id="stage"><div id="photo" data-scale="1.6"></div><div id="detail"></div></div>
+<footer><span id="status"></span><span>FS-12 reference photo · Display rendering approximated</span></footer>
+</main>
+<script src="fleet/display.js"></script>
+<script>
+face='Chakra'
+const $=id=>document.getElementById(id)
+const photo=$('photo'),stage=$('stage'),atlas=new Image(),ref=new Image(),terrain=new Image()
+let before=false,closeup=false,ready=false
+const w=421.4847,h=296,c=w/2,cy=158,r=125.5,outer=r+8.785
+const red='#ff665c',cyan='#79efff',rad=Math.PI/180
+const stations=['AAM-29','250 KG','IRM-S2','GUN 20MM ROT','IRM-S2','250 KG','AAM-29']
+stations.forEach((v,i)=>$('station').add(new Option(`${i+1} · ${v}`,i)))
+$('station').selectedIndex=3
+function screen(rwr){
+ const p=pen(w,h),{canvas,g,line,box,text,arc,path,band,caution}=p
+ const alert=$('alert').checked
+ if(!rwr){
+  g.save();g.beginPath();g.rect(4,26,w-8,264);g.clip()
+  if(terrain.naturalWidth){
+   g.save();g.translate(c,cy);g.rotate(-15*rad)
+   const size=r*81.92/40
+   g.drawImage(terrain,-size*.53,-size*.39,size,size)
+   g.restore()
+   g.globalCompositeOperation='multiply';box(4,26,w-8,264,'#186445');g.globalCompositeOperation='source-over'
+   g.beginPath();g.moveTo(c,cy);g.arc(c,cy,r,-120*rad,-60*rad);g.closePath()
+   g.fillStyle='#23e6bd77';g.fill();g.strokeStyle='#65efd8';g.lineWidth=1;g.stroke()
+   for(const [d,color] of [[81,'#d68741'],[83,amber],[85,'#d68741']])arc(c,cy,d,color,.65)
+  }else g.drawImage(ref,((781-137)*1.28),((776-144)*1.28),274*1.28,288*1.28,c-r,cy-r,r*2,r*2)
+  g.restore()
+  for(let i=1;i<=3;i++)arc(c,cy,r*i/4,edge,.85)
+  g.setLineDash([3.8,2.7]);arc(c,cy,r,dim);g.setLineDash([])
+  for(let i=0;terrain.naturalWidth&&i<4;i++){
+   const a=(i*90-15)*rad,u=Math.sin(a),v=-Math.cos(a)
+   line(c+r*u,cy+r*v,c+(r-7)*u,cy+(r-7)*v,dim,1.3)
+   text(c+(r-14)*u,cy+(r-14)*v,'NESW'[i],10,dim)
+  }
+  path(`M${c} 149l4 15 -4 -2 -4 2Z`,green,green)
+  const rail=Math.hypot(c-76,cy-62)
+  for(const [side,y,a,b] of [[-1,31,'015°','0 KT'],[1,31,'40 KM','1992 FT'],[-1,254,'--','--'],[1,254,'BRG --','VC --']]){
+   const ink=y===31?green:amber,x=c+side*(c-9),align=side<0?'left':'right'
+   const reach=t=>c+side*Math.sqrt(rail**2-(t-cy)**2)
+   line(x,y+31,x,y,ink,1.35);line(x,y,reach(y),y,ink,1.35)
+   for(let j=0;j<31;j++)line(reach(y+j),y+j,reach(y+j+1),y+j+1,ink,1.35)
+   text(x-side*5,y+10,a,13,ink,align);text(x-side*5,y+25,b,11,dim,align)
+  }
+  const off=(c+(before?80:71.6)-(before?58:52))/2
+  text(c-off,12,'G +1.0',10);text(c+off,12,'MAX 1.0',10,dim)
+  if(!alert)text(c,12,'HDG UP',11,cyan)
+  for(const [x,v] of [[w-40.5,'−'],[w-15.5,'+']]){box(x-10.5,4.5,21,15,edge,false);text(x,12,v,11)}
+ }else{
+  text(71,12,'SRCH 0',8.5);text(109,12,'LOCK 0',8.5)
+  text(326,12,'GUIDE '+(alert?1:0),8.5,alert?red:green)
+  box(w-59,5,54,14,edge,false);text(w-32,12,alert?'LAUNCH':'CLEAR',9,alert?red:green)
+  const reach=y=>Math.sqrt(outer**2-(y-cy)**2)
+  const rows=[22,.29*h,.497*h,.703*h]
+  for(const side of [-1,1]){
+   const mid=side<0?180:0
+   arc(c,cy,outer,bright,1,mid-76,mid+76)
+   for(const y of rows.slice(1))band(c+side*(c-4),c+side*reach(y),y,-side)
+  }
+  arc(c,cy,r,green,1.4);arc(c,cy,r/2,edge)
+  for(let j=0;j<12;j++){
+   g.save();g.translate(c,cy);g.rotate(j*Math.PI/6)
+   if(j===3||j===9){for(const s of [-1,1])line(7*s,-r,6*s,12-r,green,1.4)}
+   else line(0,-r,0,-r+(j%3?5:10),dim)
+   g.restore()
+  }
+  line(c-6,cy,c+6,cy,green);line(c,cy-6,c,cy+6,green)
+  if(alert){line(c+45,cy-45,c+87,cy-87,red,2);arc(c+45,cy-45,12,red,2);text(c+45,cy-45,'M',15,red)}
+  function field(side,i,label,value,span=16){
+   const y=before?[.16*h,.34*h,.57*h][i]:(rows[i]+rows[i+1]-span)/2
+   const x=c+side*(c-9),align=side<0?'left':'right'
+   text(x,y,label,9.5,dim,align);line(x,y+6,c+side*Math.sqrt((outer+5)**2-(y+6-cy)**2),y+6)
+   text(x,y+16,value,13,green,align)
+   return y
+  }
+  field(-1,0,'PRIMARY','--');field(1,0,'DECOY','RDY')
+  const signal=field(-1,1,'SIGNAL','--',30)
+  for(let i=0;i<10;i++)box(9+i*6.4,signal+29,4.5,4,edge)
+  field(1,1,'MODE','MAN');field(-1,2,'REL BRG','--');field(1,2,'CM SEL','FLARE')
+  text(9,220,'CONTACTS',9.5,dim,'left');line(9,226,c-Math.sqrt((outer+5)**2-68**2),226)
+  const pitch=Math.min(h*.066,(cy+outer*Math.sin(76*rad)-h*.719)/4)
+  for(let i=0;i<4;i++){
+   const y=h*.719+(i+.5)*pitch
+   if(!i)selectedSide(g,c,cy,outer,y-8.5,y+8.5,w-7)
+   text(9,236+i*14.8,['AIR','SAM','OTH','MSL'][i],11,green,'left')
+   text(51,236+i*14.8,alert&&i===3?'1':'0',11,dim)
+   text(w-75,y,cmNames[i],11,i?dim:dark,'left')
+   text(w-9,y,['40','30%','44','1'][i],11,i?dim:dark,'right')
+  }
+ }
+ box(5,4.5,46,15,green,false);text(28,12,rwr?'RWR':'TSD',10)
+ if(before)for(const side of [-1,1])band(c+side*(c-4),c+side*80,24,-side)
+ caution(c,80,2,22,alert)
+ return canvas
+}
+function storesView(){
+ const {canvas,g,line,box,arc,text,path}=pen(285,148)
+ const scale=before?1:74*atlas.width*.495/(270*atlas.height*.196)
+ const width=270*scale,x=142.5,y=108*.47,pitch=176/7*scale,k=Math.min(.84,pitch/(before?26:24))
+ g.imageSmoothingQuality='high'
+ g.drawImage(atlas,atlas.width*.0025,atlas.height*.802,atlas.width*.495,atlas.height*.196,x-width/2,y-49,width,74)
+ const selected=+$('station').value
+ for(let i=0;i<7;i++){
+  const u=x+(i-3)*pitch,dx=Math.abs(i-3)*176/7,py=y+21-dx*.055,ly=py+18
+  const ink=i===selected?green:dim
+  line(u,i===3?y+12:y+2-dx*.023,u,py-3,ink,1.4)
+  arc(u,py,3.3*k,ink)
+  for(const s of [-1,1])line(u-4*k,py+s*3*k,u+4*k,py-s*3*k,ink,1.4)
+  box(u-9*k,ly-10*k,18*k,20*k,ink,i===selected)
+  if(i===selected)for(const a of [-1,1])for(const b of [-1,1]){
+   line(u+11*k*a,ly+13*k*b,u+6*k*a,ly+13*k*b,green,1.2)
+   line(u+11*k*a,ly+13*k*b,u+11*k*a,ly+8*k*b,green,1.2)
+  }
+  text(u,ly,'121G121'[i],15*k,i===selected?dark:green)
+ }
+ line(2,108,283,108,bright,1.5);line(108,113,108,142);line(200,113,200,142)
+ text(55,118,'WPN',10,dim);text(55,135,stations[selected],13,green,'center',100)
+ text(242,122,selected===3?'750':'121G121'[selected],23)
+ text(242,139,selected===3?'ROUNDS':'STORES',9,dim)
+ if(selected===3){
+  g.save();g.translate(154,128);g.rotate(-Math.PI/2);g.filter='brightness(250%)'
+  g.drawImage(ref,1088*1.28,995*1.28,21*1.28,119*1.28,-7,-40,14,80);g.restore()
+ }else path('M115 128L123 125H174L187 120V136L174 131H123Z',green,null,1.4)
+ return canvas
+}
+function resize(){
+ const s=stage.clientWidth/1000
+ photo.style.transform=`scale(${s}) translate(-503px,-589px)`
+}
+function render(){
+ if(!ready)return
+ stage.classList.toggle('detail',closeup);resize()
+ photo.replaceChildren();$('detail').replaceChildren()
+ if(closeup)$('detail').append(storesView())
+ else{
+  place(screen(false),[566,611,1003,611,1003,936,553,936])
+  place(screen(true),[1003,611,1440,611,1453,936,1003,936])
+  place(storesView(),[872,984,1135,984,1136,1125,871,1125])
+ }
+ $('status').textContent=before?'0.5.0.17 · Header bars · 270-unit wingspan':'0.5.0.18 · Open headers · 199-unit wingspan'
+}
+for(const id of ['version','view'])$(id).onclick=e=>{
+ if(e.target.tagName!=='BUTTON')return
+ for(const b of $(id).children)b.setAttribute('aria-pressed',b===e.target)
+ if(id==='version')before=e.target===$(id).firstElementChild
+ else closeup=e.target===$(id).lastElementChild
+ render()
+}
+$('station').onchange=$('alert').onchange=render
+new ResizeObserver(resize).observe(stage)
+terrain.onload=render;terrain.src='fleet/terrain-local.png'
+ref.src='FS12.jpg';atlas.src='Runtime/Rear.png'
+Promise.all([document.fonts.load('16px Chakra'),ref.decode(),atlas.decode()]).then(()=>{ready=true;render()}).catch(()=>{$('status').textContent='Unable to load cockpit assets.'})
+</script>
+</html>
