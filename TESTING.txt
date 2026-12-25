@@ -253,7 +253,7 @@ Extended checklist by feature
     A-19 gun options. Look for clipped labels or covered status switches.
   - EW-25: change nozzle angle. Green shows actual, amber shows command.
     Compare both engines, both screen pairs and damage warnings.
-  - SFB-81, C-75 and AB-4: try changing the pilot page while the right
+  - SFB-81, C-75 and AB-4: use ; to cycle the pilot page while the right
     seat shows RWR. This is experimental. If both surfaces cannot be
     identified, the screens stay mirrored. Check engine and fuel gauges,
     C-75 cargo readout and AB-4 bay groups against the original.

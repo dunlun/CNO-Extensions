@@ -153,9 +153,11 @@ The follow-up contained 18 windows, 24,281 intervals in 261.61 seconds (92.81 FP
 
 ### Multi-display acceptance
 
+Optional offline check: run `python tests/CockpitGlass.py "<game>\NuclearOption_Data\resources.assets"` with UnityPy installed. On Steam 27635720, both sides matched the expected UV area within 0.11% for SFB-81, C-75 and AB-4. The VL-49 outer and center glass matched within 0.64%. This checks the mesh geometry against the CNO-EVIL 1.1.9 rectangles. Live GPU buffer access, material assignment and camera output still require a flight.
+
 The report groups enabled windows by build across recordings. A layout is a distinct combination of TSD and RWR slots; two unrelated pages may share the same layout. Missing portal and extension-off windows do not count. The copilot field counts refreshes with an attached display root. Confirm camera output visually.
 
-1. Start with SFB-81 free flight. Keep the pilot TSD and RWR for 30 seconds. Cycle the right page with the apostrophe key, hold another page for 30 seconds, then return to RWR for 30 seconds. Watch the right-seat RWR for blanking or duplication and check heading during turns. Repeat on C-75 and AB-4.
+1. Start with SFB-81 free flight. Keep the pilot TSD for 30 seconds, cycle the pilot page with semicolon, hold another page for 30 seconds, then cycle back to TSD for 30 seconds. Watch the right-seat RWR for blanking or duplication during turns. Repeat on C-75 and AB-4. CNO-EVIL 1.1.9 assigns only the Left slot on these aircraft.
 2. On VL-49, CNO-EVIL 1.1.9 exposes Left and Center. The two outer screens mirror Left. Hold the outer TSD and center RWR for 30 seconds at 40 km, then at 5 km, then back at 40 km. Check both outer maps and toggle outer stores. Cycle the center page and restore RWR. Layout 65 is Left TSD plus Center RWR.
 3. Keep the game focused at normal time scale. Archive the log before restarting. A mirrored fallback can be intentional; check the configuration and attachment messages before diagnosing a failure.
 
