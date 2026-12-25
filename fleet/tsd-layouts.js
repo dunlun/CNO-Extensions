@@ -52,10 +52,7 @@ function drawStudy(mode,s,tools,polar,at){
  if(wide)g.rect(-206,-half,412,2*half)
  else g.arc(0,0,r,0,Math.PI*2)
  g.clip()
- at(ox,oy,-up,()=>{
-   const size=terrain.width*scale/terrainScale
-   g.drawImage(terrain,-size/2,-size/2,size,size)
- })
+ at(ox,oy,-up,()=>paintTerrain(g,scale))
  if(course)box(-r,-r,r*2,r*2,'#02110c99')
  if(wide&&!clear&&!corners){
    at(0,0,-up,()=>{

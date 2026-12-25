@@ -25,6 +25,11 @@ section.zoom{display:block;max-width:850px;margin:auto}
 <header><div><small>CNO EXTENSIONS &nbsp; / &nbsp; FS-12 COCKPIT STUDIES</small><h1>Advanced TSD</h1></div>
 <label>Layouts<select id="layouts"><option>09A–F · Wide maps</option><option>09 + six variants</option><option>09 · Original wide map</option><option>01–09 · Original studies</option></select></label></header>
 <nav>
+<label>Map<select id="world"><option>Heartland</option><option>Ignus Archipelago</option><option>Inverno</option></select></label>
+<label>Terrain<select id="terrain"><option value="1">Emerald</option><option value="2">Grayscale</option><option value="3">Blue-green</option><option value="0">Simulated</option><option value="-1">Off</option></select></label>
+<label>Brightness<input id="brightness" type="range" min="5" max="65" step="5" value="35"><span id="level"></span></label>
+<label>East km<input id="east" type="range" min="-40.96" max="40.96" step="0.01" value="0"><span id="eastKm"></span></label>
+<label>North km<input id="north" type="range" min="-40.96" max="40.96" step="0.01" value="0"><span id="northKm"></span></label>
 <label>Orientation<select id="orientation"><option>Heading up</option><option>North up</option></select></label>
 <div class="buttons" role="group" aria-label="Range in kilometers">Range km</div>
 <label>Heading<input id="heading" type="range" min="0" max="359" value="22"><output></output></label>
@@ -36,7 +41,8 @@ section.zoom{display:block;max-width:850px;margin:auto}
 <section></section>
 <footer><span style="color:#74f69b">Green · Own aircraft</span><span style="color:#73d8ff">Cyan · Friendly / base</span>
 <span style="color:#ffc053">Amber · Selected track</span><span style="color:#ff7871">Red · Other threats</span>
-<em>Preview only · Range is center to rim, or forward reach on 07. Edge chevrons indicate off-scale bearings. Runway alignment is advisory. All terrain, tracks and flight data are simulated.</em></footer>
+<em id="source"></em>
+<em>Preview only · East and north are measured from map center. Positions, tracks, runway and flight data are simulated. The selected range is the radius of the outer ring, or forward reach on 07.</em></footer>
 </main>
 <script src="display.js"></script>
 <script src="tsd-layouts.js"></script>
@@ -87,11 +93,61 @@ for(const distance of ranges){
  b.onclick=()=>{range=distance;render()}
  document.querySelector('.buttons').append(b)
 }
-// One synthetic relief texture shared by all layouts. Coordinates are east and south.
-const terrain=document.createElement('canvas')
+// MapSettings.MapSize in km. Keep one active map and one tinted canvas across views.
+const worlds=[
+ {width:81.92,height:81.92,file:'terrain-local.png'},
+ {width:163.84,height:81.92,file:'terrain-local-ignus.png'},
+ {width:163.84,height:163.84,file:'terrain-local-inverno.png'}
+]
+const previewTerrain=document.createElement('canvas')
+const layer=document.createElement('canvas')
+let world,relief,tinted=0,available=false,missing=false
+function loadWorld(){
+ world=worlds[el('world').selectedIndex]
+ for(const [id,length] of [['east',world.width],['north',world.height]]){
+   const control=el(id)
+   control.min=-length/2;control.max=length/2;control.value=0
+ }
+ available=missing=false;tinted=0
+ const image=relief=new Image()
+ image.onload=()=>{
+   if(image!==relief)return
+   available=image.naturalWidth*world.height===image.naturalHeight*world.width
+   missing=!available;render()
+ }
+ image.onerror=()=>{if(image===relief){missing=true;render()}}
+ image.src=world.file
+}
+function tintMap(index){
+ if(tinted===index)return
+ layer.width=relief.naturalWidth;layer.height=relief.naturalHeight
+ const ctx=layer.getContext('2d')
+ ctx.drawImage(relief,0,0)
+ ctx.globalCompositeOperation='multiply'
+ ctx.fillStyle=['','#36c77b','#d3dadd','#4ebbc9'][index]
+ ctx.fillRect(0,0,layer.width,layer.height)
+ tinted=index
+}
+function paintTerrain(g,scale){
+ const index=+el('terrain').value
+ if(index<0)return
+ const local=index>0&&available
+ if(local)tintMap(index)
+ else if(!missing&&index>0)return
+ else if(previewTerrain.width!==1920)buildTerrain()
+ const width=local?world.width:previewTerrain.width/terrainScale
+ const height=local?world.height:previewTerrain.height/terrainScale
+ g.save()
+ if(local)g.globalCompositeOperation='screen'
+ g.globalAlpha=local?+el('brightness').value/100:1
+ g.drawImage(local?layer:previewTerrain,(-width/2-el('east').value)*scale,
+   (+el('north').value-height/2)*scale,width*scale,height*scale)
+ g.restore()
+}
 const terrainScale=4
+function buildTerrain(){
+const terrain=previewTerrain
 terrain.width=terrain.height=1920
-{
  const c=terrain.getContext('2d'),image=c.createImageData(terrain.width,terrain.height),d=image.data
  for(let j=0,k=0;j<terrain.height;j++)for(let i=0;i<terrain.width;i++,k+=4){
    const x=(i-terrain.width/2)/terrainScale,y=(j-terrain.height/2)/terrainScale
@@ -135,7 +191,7 @@ function draw(mode,s){
    arc(cx,cy,outer,bright,1,sign<0?102:-78,sign<0?258:78)
  }
  g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip()
- at(0,0,-up,()=>{const size=terrain.width*scale/terrainScale;g.drawImage(terrain,-size/2,-size/2,size,size)})
+ at(0,0,-up,()=>paintTerrain(g,scale))
  for(let j=1;j<=4;j++)arc(0,0,r*j/4,'#28634f',.7)
  for(let a=0;a<360;a+=30){
    const [x,y]=polar(a,r)
@@ -223,7 +279,14 @@ function enableRange(canvas,mode,s){
  return canvas
 }
 function render(){
+ if(world!==worlds[el('world').selectedIndex])loadWorld()
  const s=state()
+ const local=+el('terrain').value>0&&available
+ el('source').textContent=local?`Local terrain · ${world.width} × ${world.height} km`:
+   +el('terrain').value<0?'Terrain hidden':+el('terrain').value===0?'Simulated terrain':missing?'Local image unavailable · simulated terrain':'Loading terrain…'
+ for(const axis of ['east','north'])el(axis+'Km').textContent=(+el(axis).value).toFixed(1)
+ el('brightness').disabled=!local
+ el('level').textContent=local?el('brightness').value+'%':'—'
  document.querySelector('output').textContent=fmt(s.heading)
  for(const b of document.querySelectorAll('.buttons button'))b.setAttribute('aria-pressed',+b.textContent===range)
  designs.forEach((_,i)=>{
@@ -234,7 +297,8 @@ function render(){
 document.querySelector('nav').oninput=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
 el('reset').onclick=()=>{
  for(const s of document.querySelectorAll('nav select'))s.selectedIndex=0
- el('heading').value=22;el('alert').checked=false;range=40;focusCard(-1)
+ el('east').value=el('north').value=0
+ el('brightness').value=35;el('heading').value=22;el('alert').checked=false;range=40;focusCard(10)
 }
 document.fonts.load('16px Chakra').then(()=>focusCard(10))
 </script>
