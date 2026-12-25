@@ -287,6 +287,7 @@ namespace CnoExtensions
         static readonly float[] CompactRows = { .245f,.399f,.553f,.707f };
         readonly Transform targetCard;
         readonly bool compact;
+        readonly FleetLayout fit;
         readonly List<Action> restore = new List<Action>();
         void Fit(string name,float x,float y,float scale,float widthScale=0)
         {
@@ -303,9 +304,8 @@ namespace CnoExtensions
 
         // Clip the coverage wedge only. Its true radius can be four times the
         // displayed range. Leave the scale, contacts and EW effects untouched.
-        void ClipCoverage(float nativeRadius)
+        void ClipCoverage(float nativeRadius,RectTransform coverage)
         {
-            var coverage=Page.Root.Find("View/Effects/Coverage") as RectTransform;
             if(!coverage)return;
             var parent=coverage.parent;
             int index=coverage.GetSiblingIndex();
@@ -333,24 +333,14 @@ namespace CnoExtensions
             w = page.Width/units;
             h = page.Height/units;
             cx = w/2 + G.ScopeCenter.x;
-            compact=w/h<1.2f;
-            cy = compact?h*.476f:h/2-G.ScopeCenter.y;
             float native = Mathf.Min(page.Width,page.Height)/2 - G.ScopeInset;
-            // Preserve a readable strip beside the circle on the tall CI-22.
-            radius = compact?Mathf.Min(h*.297f,(cx-57)/1.07f):Mathf.Min(native,cx-72);
-            if(!rotor && !compact && page is PortalPageRwr){
-                var layout=new MapLayout(w,h);
-                cy=layout.Center;
-                radius=layout.ReceiverRadius;
-            }
-            outer = radius + Mathf.Min(9, radius * .07f);
+            fit=new FleetLayout(model,page is PortalPageRwr,w,h,cx,native,G.ScopeCenter.y,units);
+            compact=fit.Compact;
+            cy=fit.Center;radius=fit.Radius;outer=fit.Outer;
             if(rotor){
                 bool r=page is PortalPageRwr;
                 bool vl=index==Fleet.Tarantula;
                 bool uh=index==Fleet.Ibis;
-                cy=r?(vl?(h+24)/2:uh?183:162):vl?(h-4)/2:146;
-                radius=r?(vl?(h-40)/2:uh?147:126):vl?(h-76)/2:109;
-                outer=radius+5;
                 dividers=r?(vl?new[]{-.465f,0,.465f}:new[]{-.63f,.63f}):new[]{-.33f,.33f};
                 for(int i=0;i<dividers.Length;i++)dividers[i]=(cy+outer*dividers[i])/h;
                 if(uh)shafts=host.Aircraft.GetComponentsInChildren<RotorShaft>(true);
@@ -384,11 +374,11 @@ namespace CnoExtensions
             else Fit("TgtInfo",w-51,h-25,.94f);
             if(page is PortalPageTsd){
                 targetCard=page.Root.Find("TgtInfo");
-                if(wideTerrain){
-                    try{FitMap(native);}
-                    catch{Dispose();throw;}
-                }
-                if(!wideTerrain || rotor)ClipCoverage(native);
+                var coverage=page.Root.Find("View/Effects/Coverage") as RectTransform;
+                try{
+                    if(wideTerrain)FitMap(native);
+                    ClipCoverage(native,coverage);
+                }catch{Dispose();throw;}
                 // Mirror the native title badge: 46 by 15, inset 5, center y=12.
                 Fit("Btn_-",w-40.5f,12/units,15f/16f,21f/20f);
                 Fit("Btn_+",w-15.5f,12/units,15f/16f,21f/20f);
@@ -565,9 +555,9 @@ namespace CnoExtensions
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert || (rwr && frames && flight.Enhanced))
-                Banner(flight.MissileAlert,flight.Flash,rwr && !rotor && frames);
-            else if(rwr && !rotor && frames)
-                ui.Line(1,MapLayout.HeaderBottom,w-1,MapLayout.HeaderBottom,Panel.Curve,.8f);
+                Banner(flight.MissileAlert,flight.Flash,(rwr || rotor) && frames);
+            else if((rwr || rotor) && frames)
+                ui.Line(1,fit.HeaderBottom,w-1,fit.HeaderBottom,Panel.Curve,.8f);
             ui.End();
         }
 
@@ -582,27 +572,28 @@ namespace CnoExtensions
         void Banner(bool alert,bool flash,bool divider)
         {
             // The single divider also closes the bracket, avoiding a double stroke.
-            float bottom=!rotor && (wideTerrain || Page is PortalPageRwr)?MapLayout.HeaderBottom:17;
-            float inset=(bottom-2)*.15f;
+            float top=fit.HeaderTop;
+            float bottom=rotor || wideTerrain || Page is PortalPageRwr?fit.HeaderBottom:17;
+            float inset=(bottom-top)*.15f;
             float half=BannerHalf;
             float slope=half*.21f,cap=half-slope;
-            if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,bottom,
+            if(alert)ui.Band(cx-cap,cx+cap,top,cx-half,cx+half,bottom,
                              flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
-            ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
+            ui.Line(cx-cap,top,cx+cap,top,Panel.Curve,1.3f);
             if(divider)ui.Line(1,bottom,w-1,bottom,Panel.Curve,.8f);
             else ui.Line(cx-half,bottom,cx+half,bottom,Panel.Curve,1.3f);
             Color stripe=alert?(flash?(Color)new Color32(255,100,100,255):AlertRed):Panel.Green;
             for(int side=-1;side<=1;side+=2){
-                ui.Line(cx+side*cap,2,cx+side*half,bottom,Panel.Curve,1.3f);
+                ui.Line(cx+side*cap,top,cx+side*half,bottom,Panel.Curve,1.3f);
                 for(int i=0;i<2;i++){
                     float x=cx+side*(half*(.92f-i*.09f)-slope*.15f);
-                    ui.Line(x,bottom-inset,x-side*slope*.7f,2+inset,stripe,1.45f);
+                    ui.Line(x,bottom-inset,x-side*slope*.7f,top+inset,stripe,1.45f);
                 }
             }
             if(alert)WarningText(bottom,half,flash);
         }
         void WarningText(float bottom,float half,bool flash){
-            ui.Center(cx,(bottom+2)*.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
+            ui.Center(cx,(bottom+fit.HeaderTop)*.5f,half*1.22f,Mathf.Min(15/units,half*.31f),"MISSILE",flash?Color.white:AlertRed);
         }
 
         internal static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
@@ -610,8 +601,8 @@ namespace CnoExtensions
 
         void HeaderPair(string left,string right,Color leftInk,Color rightInk){
             float offset=!compact && !rotor && w>=350?new ScopeHeader(w).SideOffset:w*.22f;
-            ui.Center(cx-offset,12,60,10,left,leftInk);
-            ui.Center(cx+offset,12,60,10,right,rightInk);
+            ui.Center(cx-offset,fit.HeaderY,60,10,left,leftInk);
+            ui.Center(cx+offset,fit.HeaderY,60,10,right,rightInk);
         }
 
         void Tactical(Aircraft ac, FlightSample f)

@@ -112,7 +112,7 @@ namespace CnoExtensions{
    reads++;cm[0]=48;cm[1]=charge;cm[2]=0;cm[3]=-1;return selected;
   }
  }
- class Fleet{public static string[] Names={"FS-12","VT-7"};}
+ class Fleet{public const int Ibis=11,Chicane=12,Tarantula=13;public static string[] Names={"FS-12","VT-7"};}
   class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
  public bool cockpit;
@@ -150,6 +150,40 @@ namespace CnoExtensions{
    Check(Math.Abs(ramp-1)<.001,"edge width");
   }
   Console.WriteLine("5760 stroke geometry and alpha checks passed");
+ }
+ static void FleetTest(){
+  // Fleet order, then the second EW-25 and VL-49 page widths.
+  // CI-22, trainer and UH-90 use CNO 1.1.9 atlas dimensions.
+  float[] widths={341,150f*1023/363-4,416,421.0692f,421.4847f,418.6519f,341,365.9895f,
+                  475.3478f,415.6721f,507.4035f,341,341,446.106f,468.0052f,448.2908f};
+  for(int i=0;i<widths.Length;i++){
+   int model=i==14?7:i==15?13:i;
+   float width=widths[i],height=model==0?690f*512/808-4:model==11?690f*385/538-4:
+                             model==6?341:model==12?340.1016f:296;
+   bool rotor=model>=11;
+   float units=rotor?width/340:1,w=width/units,h=height/units;
+   foreach(bool receiver in new[]{false,true}){
+    var fit=new FleetLayout(model,receiver,w,h,w/2,Math.Min(width,height)/2-16,-2,units);
+    Check(Math.Abs(fit.HeaderY*units-12)<.001 && Math.Abs(fit.HeaderBottom*units-22)<.001 &&
+          Math.Abs(fit.HeaderTop+fit.HeaderBottom-2*fit.HeaderY)<.001,"native header alignment");
+    Check(fit.Outer<w/2 && fit.Center-fit.Outer>0 && fit.Center+fit.Outer<h,"scope bounds "+i);
+    // The fallback fixed-wing map uses the original 17-unit warning and side rails.
+    Check(receiver||rotor ? fit.Center-fit.Outer>fit.HeaderBottom : fit.Center-fit.Radius>17,"header clearance "+i);
+    if(!rotor){
+     var map=new MapLayout(w,h);
+     Check(map.Center-map.Radius>fit.HeaderBottom && map.Center+map.Radius<h && map.Radius<w/2,"09B bounds");
+     Check(fit.Compact==(model==0||model==6),"compact mode");
+    }
+   }
+  }
+  for(int n=1;n<=15;n++){
+   var s=new StationLayout(n,true,false,1);
+   float step=s.Pitch*(s.Stagger?2:1);
+   Check(s.Size>0 && step-22*s.Size>=2.199f && (!s.Stagger || 18-26*s.Size>=2.199f),"portrait selection clearance");
+  }
+  var fs=new StationLayout(7,false,true,199.35f/270);
+  Check(!fs.Stagger && Math.Abs(fs.Size-fs.Pitch*199.35f/270/24)<.001,"FS-12 station scale");
+  Console.WriteLine("14 profiles, 16 page sizes: scope and header bounds, portrait brackets and FS-12 scale passed");
  }
  static void MapTest(){
   var fs=new MapLayout(421.4847f,296);
@@ -246,6 +280,7 @@ namespace CnoExtensions{
  }
  static void ScopeTest(){
   LayoutEquivalence();
+  FleetTest();
   MapTest();
   for(int n=3500;n<=5200;n++){
    float width=n*.1f;

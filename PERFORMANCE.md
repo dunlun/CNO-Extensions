@@ -86,6 +86,12 @@ The fixed-wing 09B page keeps its corner and header mesh until the separator set
 
 The G and MAX labels reuse the last formatted values. Stores and cargo counts reuse the existing number cache for 0–255. A mock test of 10,000 unchanged header pairs and seven station quantities allocated zero managed bytes after warm-up. This test excludes game ammunition formatting, changing readings and Unity rendering.
 
+### 0.5.0.28: fleet layout review
+
+The offline scope and header checks cover 16 page sizes across 14 profiles. CI-22, T/A-30 and UH-90 dimensions come from CNO-EVIL 1.1.9 screen rectangles and page sizing. The other 11 profiles use archived attachment measurements, including two widths each for EW-25 and VL-49. Portrait selection brackets are checked for 1–15 stations. These are geometry checks; text rendering, native masks and artwork still need visual confirmation in Unity.
+
+Station spacing is calculated on loadout rebuild. A circular stencil mask now clips radar coverage inside the rectangular 09B viewport. This adds rendering work when coverage is visible; GPU cost has not been measured.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

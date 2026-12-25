@@ -207,7 +207,7 @@ namespace CnoExtensions
             diagram.Text(width-103,15,92,14,"STORES",Panel.Dim,TMPro.TextAlignmentOptions.Right);
             diagram.Line(5,30,width-5,30,Panel.Curve,2);
             if(page!=null && f.MissileAlert){
-                diagram.Fill(width/2-64,5,128,20,f.Flash?G.Missile:Panel.Dark);
+                diagram.Fill(width/2-64,5,128,20,f.Flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
                 diagram.Center(width/2,15,124,18,"MISSILE",f.Flash?Color.white:G.Missile);
             }
             Stations(current);diagram.Line(5,198,width-5,198,Panel.Curve,2);

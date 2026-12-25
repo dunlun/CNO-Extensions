@@ -103,13 +103,12 @@ namespace CnoExtensions
         void RotorLayout(Aircraft ac,FlightSample f,bool frames,bool rwr){
             bool vl=model==Fleet.Tarantula,uh=model==Fleet.Ibis;
             if(frames){
-                Crossbar(27);
                 Rail(-1,dividers);Rail(1,dividers);
                 if(!vl||!rwr)Crossbar(rwr?(uh?339:295):vl?h-32:264);
                 if(uh)Crossbar(rwr?392:343);
             }
             if(rwr){
-                if(!f.MissileAlert)ui.Center(cx,12,76,11,f.SearchText,Panel.Dim);
+                if(!f.MissileAlert)ui.Center(cx,fit.HeaderY,76,11,f.SearchText,Panel.Dim);
                 if(!uh)return;
             }
             var motion=f.Motion??(f.Motion=new RotorMotion());
@@ -118,9 +117,9 @@ namespace CnoExtensions
             bool cruising=motion.Cruising;
             string agl=motion.Altitude,vertical=motion.Vertical;
             Vector3 v=motion.Velocity;
-            if(!f.MissileAlert)ui.Center(cx,12,76,11,!motion.Available?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
-            ui.Center(90,12,71,11,motion.Heading,Panel.Green);
-            ui.Center(249,12,65,11,motion.GroundSpeed,Panel.Green);
+            if(!f.MissileAlert)ui.Center(cx,fit.HeaderY,76,11,!motion.Available?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
+            ui.Center(90,fit.HeaderY,71,11,motion.Heading,Panel.Green);
+            ui.Center(249,fit.HeaderY,65,11,motion.GroundSpeed,Panel.Green);
             string ias=motion.Available && (uh || cruising)?F(IndicatedKnots(ac),"0"):"--";
             string rpm="--";
             if(uh)foreach(var shaft in shafts)if(shaft){

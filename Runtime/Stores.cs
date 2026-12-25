@@ -37,6 +37,7 @@ namespace CnoExtensions
         readonly RectTransform background;
         readonly float split;
         readonly float diagramScale=1;
+        StationLayout stations;
         static readonly string[] Groups={"FWD","AFT","HTR","WNG"};
         // The combined inner racks and split inner racks are alternatives.
         static readonly string[] Darkreach={"weaponbay_LL","weaponbay_L","weaponbay_R","weaponbay_RR",
@@ -284,6 +285,7 @@ namespace CnoExtensions
                 int order=a.Lateral.CompareTo(b.Lateral);
                 return order!=0?order:a.Mount.HardpointIndex.CompareTo(b.Mount.HardpointIndex);
             });
+            stations=new StationLayout(points.Count,portrait,model==4,diagramScale);
             log.LogInfo(Fleet.Names[model]+" loadout: "+points.Count+" physical mounts, "+guns.Count+" fixed guns.");
             if(model==8||model==9)log.LogInfo("Station mapping: "+string.Join(", ",new List<string>(byName.Keys).ToArray()));
             dirty=false;
@@ -487,12 +489,9 @@ namespace CnoExtensions
         {
             const float cx=142.5f;
             int n=points.Count;
-            float pitch=Mathf.Min(38,176f/Mathf.Max(n,1));
-            float spacing=pitch*diagramScale;
-            bool stagger=spacing<15.5f;
-            float k=Mathf.Min(stagger?.59f:.84f,spacing*(stagger?2:1)/(model==4?24f:26f));
+            float pitch=stations.Pitch,k=stations.Size;
+            bool stagger=stations.Stagger;
             float y=model==6?55:split*.47f-12+(portrait?17:12);
-            if(portrait)k*=1.22f;
             if (guns.Count>0)
             {
                 bool selected=false;
