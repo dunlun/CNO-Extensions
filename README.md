@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.33 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.34 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+Local tester build for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
 On the SFB-81, C-75 and AB-4, the independent copilot RWR reuses its last image between display updates. Set `[Display]` → `LimitCopilotRendering = false` for continuous camera rendering, or `CopilotRWR = false` to mirror the pilot screen.
 
@@ -34,7 +36,7 @@ The enhanced cockpit scope considers all valid receiver contacts in priority ord
 
 Wide enhanced cockpit RWR pages show separate `SRCH`, `LOCK` and `GUIDE` counts. The center stays reserved for `MISSILE` and the native status badge stays at the right. Compact and helicopter headers retain their previous layouts.
 
-The cockpit and Q-4D count a missile once during the transition from a direct seeker signal to an existing CNO-EVIL warning. Separate missiles on one bearing still count individually. A warning with valid kinematics but no horizontal direction retains the alert without drawing a false bearing.
+The cockpit and Q-4D count a missile once during the transition from a direct seeker signal to an existing CNO-EVIL warning. An illuminator can confirm a warned missile without providing a separate seeker bearing. Its count is retained without putting a missile symbol on the illuminator. Guidance alone still produces no missile count. Separate missiles on one bearing count individually.
 
 A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss. The preview's Receiver menu simulates both states.
 
@@ -71,7 +73,7 @@ When CNO permits classification and the local faction has a located, high-identi
 The extension adds no network messages or host-side services. Multiplayer requires a compatible CNO-EVIL session and permission to use these displays. Bearings, identification and warning states depend on the receiver and the data supplied by the session.
 
 The physical HMD keeps one active countermeasure readout. `HmdIcons = false` restores the original artwork. `Runtime/HmdIcons.png` is the transparent 1024×256 canvas exported by `fleet/hmd.html?atlas` in FLARE, CHAFF, ECM, DECOY order.
-Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to verify the installed DLL and create the tester ZIP. Both accept `-Game` for a different Steam library and `-Plugins` for a mod installer profile's plugins directory.
+Run `.\tests\check.ps1` for the offline suite. Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to check the installed DLL, reflected bindings and embedded artwork, then create the four-file tester ZIP. Four-part development versions go under `bin\`. Both build and package scripts accept `-Game` for a different Steam library and `-Plugins` for a mod installer profile's plugins directory.
 Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 
 The DLL embeds `Runtime/Rear.png`. Export the 2560×2400 canvas in `fleet/atlas.html` at device scale 1. The ten views fill two columns of five in `Runtime/Fleet.cs` order; AB-4 uses the native bay diagram and a separate weapon strip.

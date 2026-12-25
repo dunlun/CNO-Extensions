@@ -13,6 +13,7 @@ namespace CnoExtensions
     {
         static readonly FieldInfo Mount=typeof(Weapon).GetField("hardpoint",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public);
         readonly Aircraft ac;
+        readonly WeaponManager manager;
         readonly int model;
         readonly WeaponIcon sprites=new WeaponIcon();
         readonly List<Action> undo=new List<Action>();
@@ -25,6 +26,13 @@ namespace CnoExtensions
         readonly GameObject[] pods=new GameObject[2];
         readonly bool[] jammer=new bool[2];
         readonly PortalPage page;
+        readonly Transform parent;
+        readonly float pageWidth,pageHeight;
+        public bool Matches(Aircraft owner,PortalPage outer){
+            return owner==ac && manager && owner.weaponManager==manager && diagram && readout && icon &&
+                page==outer && (page==null || (page.Root && page.Root.parent==parent &&
+                page.Width==pageWidth && page.Height==pageHeight));
+        }
         readonly float width;
         static readonly Vector2 Mid=new Vector2(.5f,.5f);
 
@@ -55,7 +63,7 @@ namespace CnoExtensions
             return result;
         }
         public RotorStores(TacScreenPortalMFD host,int index,PortalPage outer){
-            model=index;ac=host.Aircraft;page=outer;
+            model=index;ac=host.Aircraft;manager=ac.weaponManager;page=outer;
             bool uh=model==Fleet.Ibis,vl=model==Fleet.Tarantula;
             width=vl?540:300;
             tags=uh?new[]{"L PYL","DOOR","FWD","AFT","R PYL"}:vl?
@@ -67,6 +75,7 @@ namespace CnoExtensions
                 var canvas=Fleet.CanvasOf(host);
                 if(vl){
                     var area=(RectTransform)outer.Root.parent;
+                    parent=area;pageWidth=outer.Width;pageHeight=outer.Height;
                     top=bottom=Surface(area,Vector2.zero,new Vector2(outer.Width,outer.Height),width,360);
                     Hide(outer.Root);Hide(area.Find("Title"));
                 }else{
@@ -202,6 +211,7 @@ namespace CnoExtensions
             if(current!=null && current.Cargo){
                 var item=current.GetNextCargo();
                 icon.sprite=item && item.shownDefinition?item.shownDefinition.friendlyIcon:null;
+                icon.preserveAspect=true;
                 icon.enabled=icon.sprite!=null;
             }else sprites.Refresh(icon,current);
             bool rotate=current!=null && !current.Cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;

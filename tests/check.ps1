@@ -46,3 +46,4 @@ try{
 }
 & "$PSScriptRoot\MeshCheck.ps1"
 & "$PSScriptRoot\DroneCheck.ps1"
+& "$PSScriptRoot\RotorStoresCheck.ps1"

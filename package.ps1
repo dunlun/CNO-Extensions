@@ -3,7 +3,9 @@ param([string]$Game = 'E:\SteamLibrary\steamapps\common\Nuclear Option',
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $dll=Join-Path $PSScriptRoot 'bin\CnoExtensions.dll'
-$version=[Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString(3)
+$assemblyVersion=[Reflection.AssemblyName]::GetAssemblyName($dll).Version
+$development=$assemblyVersion.Revision -gt 0
+$version=if($development){$assemblyVersion.ToString(4)}else{$assemblyVersion.ToString(3)}
 $guide=Join-Path $PSScriptRoot 'TESTING.txt'
 if(!(Get-Content $guide -First 1).StartsWith("CNO Extensions $version ")){throw 'Update TESTING.txt first.'}
 $path='BepInEx/plugins/CNO-Extensions/CnoExtensions.dll'
@@ -16,7 +18,9 @@ foreach($name in $fontFiles){
        (Get-FileHash (Join-Path (Split-Path $installed) $name)).Hash -ne $fontHash){throw "Font file mismatch: $name"}
 }
 if((Get-FileHash $installed).Hash -ne $hash){throw 'Installed and built DLLs differ.'}
-$archive=Join-Path $PSScriptRoot "CNO-Extensions-$version-test.zip"
+& "$PSScriptRoot\tests\Bindings.ps1" -Game $Game -Plugins $Plugins -Dll $dll
+$output=if($development){Join-Path $PSScriptRoot 'bin'}else{$PSScriptRoot}
+$archive=Join-Path $output "CNO-Extensions-$version-test.zip"
 $temp=Join-Path $PSScriptRoot ('bin\verify-'+[guid]::NewGuid().ToString('N'))
 $zip=[IO.Compression.ZipFile]::Open("$temp.zip",'Create')
 try{
@@ -26,6 +30,11 @@ try{
     }
     [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$guide,'TESTING.txt')
 }finally{$zip.Dispose()}
+$verify=[IO.Compression.ZipFile]::OpenRead("$temp.zip")
+try{
+    $expected=@($path,'TESTING.txt')+@($fontFiles | ForEach-Object {"BepInEx/plugins/CNO-Extensions/$_"})
+    if(Compare-Object $expected $verify.Entries.FullName -CaseSensitive){throw 'Unexpected tester ZIP contents.'}
+}finally{$verify.Dispose()}
 [IO.Compression.ZipFile]::ExtractToDirectory("$temp.zip",$temp)
 if((Get-FileHash (Join-Path $temp $path)).Hash -ne $hash){throw 'ZIP DLL verification failed.'}
 foreach($name in $fontFiles){

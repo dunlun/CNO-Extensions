@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.33")]
+[assembly: AssemblyVersion("0.5.0.34")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.33")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.34")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -90,7 +90,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.5.0.33 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.5.0.34 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -430,10 +430,17 @@ namespace CnoExtensions
                     rotorStores=null;
                     return;
                 }
+                var outer=vl?pages[0]:null;
+                if(rotorStores!=null && !rotorStores.Matches(aircraft,outer)){
+                    rotorStores.Dispose();
+                    rotorStores=null;
+                    // Unity removes the old CanvasGroups at end of frame.
+                    return;
+                }
                 if(now<retryStores || !aircraft.weaponManager)return;
                 try{
                     if(rotorStores==null){
-                        rotorStores=new RotorStores(portal,model,vl?pages[0]:null);
+                        rotorStores=new RotorStores(portal,model,outer);
                         Logger.LogInfo(Fleet.Names[model]+" stores attached.");
                     }
                     rotorStores.Refresh(flight);

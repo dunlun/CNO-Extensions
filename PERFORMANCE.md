@@ -116,6 +116,14 @@ The HMD projects each distinct corner of an instrument's local bounds once. A st
 
 Each LateUpdate starts a fresh position sample. The first active terrain or TSD altitude read obtains the local aircraft's global position. Other displays reuse it with their own map radii and range settings. The mock replay moved two maps over 10,000 frames with one changing scale and 1,000 altitude reads. Position calls fell from 21,000 to 10,000, with exact expected offsets and zero managed allocations in the replay loop. The test also checks an aircraft change and an inactive terrain layer. It does not measure Unity rendering or FPS.
 
+### 0.5.0.34: offline fleet review checkpoint
+
+The local tester build compiled against Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. The compatibility check covers 43 fields and two methods used through reflection or Harmony. The inherited HMD aircraft field is checked by name and declaring class because the desktop CLR cannot load every Unity interface on `Aircraft`. The package check also verifies the three embedded artwork sheets and the four allowed archive entries.
+
+The offline suite covered 14 profiles at 16 page sizes, 116,021 missile placements, and 10,000 alternating warning/seeker handoffs with no managed allocations in the warmed handoff loop. The rotor stores tests exercised missing and replaced weapon managers, page changes, resizing and recovery. The three-view mock with 101 emitters and 12 missiles measured 14.33 µs per refresh in the final run. See earlier entries for the scope of each benchmark.
+
+The next milestone is in-game acceptance. Start with the short single-player check in `TESTING.txt`, then check the compact and rotorcraft layouts, independent copilot rendering and terrain clipping on the current Steam build. The recorded 0.5.0.24 free-flight comparison remains historical; the offline tests cannot establish a frame-rate change for 0.5.0.34.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

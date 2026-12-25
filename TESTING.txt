@@ -1,7 +1,7 @@
-CNO Extensions 0.5.0.33 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.34 | Nuclear Option | Windows development build
 
 Before installing
-  Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
+  Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
   and CNO-EVIL 1.1.9. Those are separate downloads:
   https://github.com/BepInEx/BepInEx/releases
   https://github.com/croezus/CNO-EVIL/releases
@@ -27,19 +27,31 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.33]
-       Development build 0.5.0.33 ready
+       Loading [CNO Extensions 0.5.0.34]
+       Development build 0.5.0.34 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
 Controls (defaults)
-  Left Ctrl + F10   Toggle the extension for this session
+  Left Ctrl + Home  Toggle only this extension with FrameSummary enabled
+  Left Ctrl + F10   Configured toggle; F10 may also trigger CNO-EVIL
   Left Ctrl + \     VL-49: toggle stores on mirrored outer TSDs (OuterStores)
   /                 Cycle the VL-49 center page
   ; and '           Cycle the pilot's left and right pages, where present
   Left Shift + page key   Cycle range on supported pages
 
-Test checklist
+Short check before a longer flight
+  1. Start an FS-12 free flight. Check TSD terrain, RWR and all seven
+     stations. Turn, change map range and cycle the selected weapon.
+  2. Press Left Ctrl + Home twice, pausing between presses. Confirm
+     the original pages return and the overlays reattach only once.
+  3. Switch aircraft or restart the mission. Check for stale symbols,
+     duplicate panels or errors in LogOutput.log. Save the log before
+     the next launch. No combat or online session is required.
+
+Extended checklist by feature
+  - Helicopters: check stores after respawn or equipment replacement.
+    No old ammunition or duplicated overlays should remain.
   - With two TSDs, zoom one while turning and climbing. Check smooth
     motion at both ranges and terrain alignment after switching pages.
   - HMD: check bearing lines, hooks and labels crossing native instruments.
@@ -78,7 +90,7 @@ Test checklist
   - Fly straight and bank over roads or coastlines at 5, 10, 20, 40 and
     80 km. Check motion, shimmer and alignment when changing zoom.
     Compare contrast and FPS with HighResolutionTSD
-    disabled. Confirm the original map returns on Left Ctrl + F10.
+    disabled. Confirm the original map returns on Left Ctrl + Home.
   - On FS-12 compare the tops and bottoms of the dashed TSD and solid
     RWR rings. Check for one thin level divider across each header,
     including below the center bracket during and after a warning.
@@ -86,7 +98,7 @@ Test checklist
     of all seven station badges as you cycle weapons.
   - Look for (09B) on fixed-wing TSD attachment. Check Heartland, Ignus
     Archipelago and Inverno. Turn and change range near a coastline.
-    Compare bearings and contacts with the original using Left Ctrl + F10.
+    Compare bearings and contacts with the original using Left Ctrl + Home.
     Select and clear a target. Check the bottom corners and VC in knots.
     Rotorcraft should keep hover instruments. WideTSD = false restores
     the previous layout in the extension configuration.
@@ -130,7 +142,9 @@ Test checklist
   - Cockpit RWR: check aircraft numbers against the HMD, A for aircraft
     with class-only identification and U for unknowns. Check amber locks,
     red guidance diamonds and the circled M with its line to the rim.
-    A guidance-only warning may have a banner without an M.
+    Guidance alone can trigger a banner without an M. A confirmed missile
+    can count without a separate seeker bearing. When a seeker appears,
+    its M should not double the count.
   - Compare pilot, copilot and EOTS warning pages. Check overlapping
     contacts, page changes, toggling and EnhancedRWR = false. Look for
     duplicate symbols or a missing ring after returning to the native page.
@@ -138,7 +152,7 @@ Test checklist
     FLA and NAV/GUN/A2A/A2G/EW/LOG. Look for letters crossing the button
     edges. Change modes and toggle the extension twice to check restoration.
   - Q-4D Hammerhead only: check lower-right Clear Glass RWR, 420 px at
-    1440p. Check hard locks, missile alerts, full map, Left Ctrl + F10,
+    1440p. Check hard locks, missile alerts, full map, Left Ctrl + Home,
     respawn and switching to a crewed aircraft. RWR OFF means no receiver.
     Q4DRWR = false disables this overlay independently.
   - Check the edges of diagonal HMD hooks and bearing lines against sky
@@ -168,13 +182,13 @@ Test checklist
     detected missile guidance. Some launches have no guidance indication.
   - Check map, external camera, respawn, changing seats and switching teams.
     If permitted, repeat on a compatible host and client. Compare frame
-    times in a busy mission with Left Ctrl + F10 on/off. HmdContacts = false
+    times in a busy mission with Left Ctrl + Home on/off. HmdContacts = false
     disables just the new overlay. Check for stale symbols after disconnect.
   - Spawn and respawn without cycling countermeasures. Check for the
     custom icon and centered readout as soon as the displays attach.
   - Physical HMD: cycle FLARE, CHAFF, JAMMER and DECOY. Check the single
     thin icon and centered label, count, percentage and XMIT countdown.
-    Toggle Left Ctrl + F10
+    Toggle Left Ctrl + Home
     without changing selection. HmdIcons = false restores original art.
   - Physical HMD: compare ready CHAFF and DECOY icons, labels and counts
     with FLARE and JAMMER. Empty stays grey and XMIT stays yellow.
@@ -201,7 +215,7 @@ Test checklist
     value, and the full fuel bar against the curved scope boundary.
   - Check heading digits, degrees, negative values, warning banners and
     small labels on pilot and copilot displays. Change pages and loadouts.
-    Left Ctrl + F10 should restore the original fonts and materials.
+    Left Ctrl + Home should restore the original fonts and materials.
   - Wide TSD/RWR: check that thin underlines follow the scope with an
     even gap and paired headings are level. Check PRIMARY during a lock.
   - FS-12: compare TGT FT and CONTACTS baselines. Cycle gun, missile and

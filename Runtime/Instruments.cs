@@ -114,7 +114,9 @@ namespace CnoExtensions
         public bool Enhanced;
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
-        readonly HashSet<Missile> warningContacts=new HashSet<Missile>();
+        // A heard warning may be backed by the illuminator alone. Count its
+        // missile now; use a separate seeker bearing only if one is present.
+        readonly Dictionary<Missile,bool> warningContacts=new Dictionary<Missile,bool>();
 
         public void Reset()
         {
@@ -177,8 +179,10 @@ namespace CnoExtensions
                 if(warnings!=null)foreach(var warning in warnings.Values){
                     if(warning==null || !warning.Warned || !warning.HasKinematics || !warning.Missile)continue;
                     incoming=true;
-                    if(receiver.HearsMissile(warning.Missile) || !warningContacts.Add(warning.Missile))continue;
+                    bool heard=receiver.HearsMissile(warning.Missile);
+                    warningContacts[warning.Missile]=heard;
                     Missiles++;
+                    if(heard)continue;
                     float bearing,distance;
                     if((enhanced || drone!=null) && WarningBearing(ac,warning.Position,out bearing,out distance)){
                         if(drone!=null)drone.Warning(bearing,distance);
@@ -189,8 +193,11 @@ namespace CnoExtensions
                     if(t==null || !t.EmitterUnit)continue;
                     if(t.IsActiveSeeker || t.EmitterUnit is Missile){
                         var missile=t.EmitterUnit as Missile;
-                        if(missile && warningContacts.Contains(missile))continue;
-                        incoming=true;Missiles++;
+                        bool heard;
+                        if(missile && warningContacts.TryGetValue(missile,out heard)){
+                            if(!heard)continue; // Kinematic symbol already placed.
+                        }else Missiles++;
+                        incoming=true;
                         if(drone!=null)drone.Ping(t,"M");
                         if(enhanced)Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
                         continue;

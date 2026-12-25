@@ -572,8 +572,18 @@ namespace CnoExtensions{
   var p=new Panel{cockpit=true};
   Action sample=()=>{f.SampleWarning(own,false);p.Begin();f.Picture.Draw(p,200,200,132,f.Flash);};
   sample();Check(f.MissileAlert&&f.Missiles==1&&p.text==1&&Math.Abs(p.x-128.72f)<.01,"relative warning bearing");
+  receiver.heard=m;sample();
+  Check(f.MissileAlert && f.Missiles==1 && f.MissileText=="MSL 1" && p.text==0,"illuminator warning, no seeker bearing");
+  var drone=new DroneRwr();
+  f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,true);
+  Check(f.Missiles==1 && p.text==0,"Q-4D illuminator count without invented direction");
   receiver.ActiveThreats.Add(new RwrThreatEntry{EmitterUnit=m,RelativeBearing=90,IsActiveSeeker=true});
-  receiver.heard=m;sample();Check(f.Missiles==1&&p.ticks==1&&p.x>200,"fresh seeker wins");
+  sample();Check(f.Missiles==1&&p.ticks==1&&p.x>200,"fresh seeker wins");
+  f.SampleWarning(own,false,drone);p.Begin();drone.DrawContacts(p,true);
+  Check(f.Missiles==1 && p.text==1 && p.x>165,"Q-4D seeker handoff");
+  long before=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++){receiver.heard=i%2==0?m:null;sample();Check(f.Missiles==1 && p.text==1,"handoff total");}
+  Check(GC.GetAllocatedBytesForCurrentThread()==before,"warning handoff allocations");
   receiver.heard=null;sample();Check(f.Missiles==1&&p.ticks==1&&p.x<200,"expired seeker handoff");
   receiver.ActiveThreats.Clear();
   var other=new Missile();
