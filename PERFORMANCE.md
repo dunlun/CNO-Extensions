@@ -122,7 +122,18 @@ The local tester build compiled against Steam 27635720, BepInEx 5.4.23.6 and CNO
 
 The offline suite covered 14 profiles at 16 page sizes, 116,021 missile placements, and 10,000 alternating warning/seeker handoffs with no managed allocations in the warmed handoff loop. The rotor stores tests exercised missing and replaced weapon managers, page changes, resizing and recovery. The three-view mock with 101 emitters and 12 missiles measured 14.33 µs per refresh in the final run. See earlier entries for the scope of each benchmark.
 
-The next milestone is in-game acceptance. Start with the short single-player check in `TESTING.txt`, then check the compact and rotorcraft layouts, independent copilot rendering and terrain clipping on the current Steam build. The recorded 0.5.0.24 free-flight comparison remains historical; the offline tests cannot establish a frame-rate change for 0.5.0.34.
+### 0.5.0.34: Inverno Highlands free flight
+
+The first recording on Steam 27635720 contained 39 windows and 48,043 measured intervals. The FS-12 and KR-67 attached 09B, RWR and seven and ten physical mounts respectively. The SAH-46 attached wide terrain, RWR, stores and all three engine gauges. The logs showed no extension errors or warnings. These attachment records cannot confirm visual alignment.
+
+| Aircraft | Extension | Seconds | Frames | FPS | Mean plugin µs/frame | Peak plugin ms | Frames over 33.33 ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| FS-12 | On | 208.11 | 18,618 | 89.46 | 14.27 | 5.76 | 2 |
+| FS-12 | Off | 20.03 | 1,731 | 86.42 | 0.80 | 0.05 | 0 |
+| KR-67 | On | 180.06 | 16,290 | 90.47 | 20.72 | 8.13 | 1 |
+| SAH-46 | On | 129.72 | 11,404 | 87.91 | 24.75 | 11.44 | 0 |
+
+FPS uses total frames divided by recorded time. Plugin means are frame-weighted. The two short FS-12 off windows were sequential, so the difference does not establish a speedup. All 4,891 receiver samples were quiet. The 40 km terrain estimate settled at 43,690 KiB (42.7 MiB) and the Unity log confirmed gamma lift. The largest plugin sample fell in a SAH-46 TSD-only window between RWR page changes. The log cannot attribute the spike to an individual operation. No measured interval in that window exceeded 33.33 ms. Combat, the copilot camera and mixed zoom were not exercised in these summaries.
 
 ### Repeatable comparison
 
