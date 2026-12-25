@@ -44,7 +44,18 @@ function pen(w,h){
   for(let i=4;i<20;i+=6)line(x+side*i,y+2,x+side*(i+3),y-2,green,1.4)
  }
  box(0,0,w,h,dark);box(1,1,w-2,h-2,'#198052',false)
- return {canvas,g,line,arc,box,text,path,band}
+  function caution(cx,half,top,bottom,alert,phase=true){
+    const slope=Math.min(17,half*.21),cap=half-slope
+    const frame=`M${cx-half} ${bottom}L${cx-cap} ${top}H${cx+cap}L${cx+half} ${bottom}Z`
+    path(frame,bright,alert?(phase?'#cc0a10':'#400409'):null,1.5)
+    for(const side of [-1,1])for(const offset of [.08,.17]){
+      const x=cx+side*(half*(1-offset)-slope*.15)
+      line(x,bottom-(bottom-top)*.15,x-side*slope*.7,top+(bottom-top)*.15,
+        alert?(phase?'#ff6464':'#ff4141'):green,1.8)
+    }
+    if(alert)text(cx,(top+bottom)/2,'MISSILE',15,phase?'white':'#ff5959','center',half*1.2)
+  }
+  return {canvas,g,line,arc,box,text,path,band,caution}
 }
 const cmNames=['FLARE','ECM','CHAFF','DECOY']
 function selectedSide(g,x,y,r,top,bottom,right){

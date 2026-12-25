@@ -123,7 +123,7 @@ function contacts(scene,bearing,tier){
 }
 function draw(variant,rows,alert,phase){
  const i=missiles?0:variant,cue=missiles?variant:i===0?3:0
- const {canvas,g,line,arc,box,text,path,band}=pen(420,320)
+ const {canvas,g,line,arc,box,text,path,band,caution}=pen(420,320)
  const off=el('receiver').selectedIndex===2
  const primary=rows.find(t=>t.state!==3),ink=[green,amber,red,red],color=primary?ink[primary.state]:dim
  const counts=[0,1,2].map(n=>rows.filter(t=>t.state===n).length)
@@ -136,8 +136,8 @@ function draw(variant,rows,alert,phase){
     box(361,5,54,14,status,false)
     text(388,12,alert?'LAUNCH':counts[1]?'TRACK':counts[0]?'SEARCH':'CLEAR',9,status)
   }
-  if(alert){box(159,4,102,13,phase?'#cc0a10':'#210003');text(210,10.5,'MISSILE',15,phase?'white':red)}
- band(4,416,28)
+ band(4,159,24);band(416,261,24,-1)
+ caution(210,51,2,24,alert,phase)
  const cx=210,cy=174,r=132,outer=139
  selectedSide(g,cx,cy,outer,177,238,414)
  for(const sign of [-1,1]){

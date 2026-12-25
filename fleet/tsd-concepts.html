@@ -177,8 +177,8 @@ function draw(mode,s){
  box(5,5,46,15,bright,false);text(28,12,'TSD',10)
  text(100,12,'G +1.0',11);text(318,12,'MAX +4.6',11,dim)
  for(const [x,v] of [[379,'−'],[404,'+']]){box(x-10,5,20,15,edge,false);text(x,12,v,13)}
- if(alert){box(159,4,102,16,'#c60f1c');text(cx,12,'MISSILE',15,'white')}
- else text(cx,12,el('orientation').selectedIndex?'NORTH UP':'HDG UP',11,cyan)
+ if(alert&&mode!==10)tools.caution(cx,60,2,22,true)
+ if(!alert)text(cx,12,el('orientation').selectedIndex?'NORTH UP':'HDG UP',11,cyan)
  if(mode>=3){
    drawStudy(mode,s,tools,polar,at)
    return enableRange(canvas,mode,s)

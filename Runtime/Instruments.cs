@@ -496,7 +496,8 @@ namespace CnoExtensions
                 else {Rail(-1,Rows);Rail(1,Rows);}
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
-            if(flight.MissileAlert)Banner(flight.Flash,rwr && WideHeader(flight));
+            if(flight.MissileAlert || (rwr && frames && flight.Enhanced))
+                Banner(flight.MissileAlert,flight.Flash,rwr && WideHeader(flight));
             ui.End();
         }
 
@@ -504,16 +505,25 @@ namespace CnoExtensions
             return flight.Enhanced && !compact && !rotor && w>=350;
         }
 
-        void Banner(bool flash,bool wide)
+        void Banner(bool alert,bool flash,bool wide)
         {
             // Reserve the gap between the two header readouts. The wide
             // scope starts at y=18; compact pages have a divider at y=25.
             float half=wide?new ScopeHeader(w).Half:Mathf.Clamp(w*.22f-32,26,51);
-            float size=Mathf.Min(15,(2*half-6)/4.5f);
-            ui.Fill(cx-half,4,2*half,13,flash?new Color32(204,10,16,255):new Color32(33,0,3,255));
-            ui.Line(cx-half,4,cx+half,4,AlertRed,1);
-            ui.Line(cx-half,17,cx+half,17,AlertRed,1);
-            ui.Center(cx,10.5f,2*half-4,size,"MISSILE",flash?Color.white:AlertRed);
+            float slope=Mathf.Min(11,half*.21f),cap=half-slope;
+            if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,17,
+                             flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
+            ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
+            ui.Line(cx-half,17,cx+half,17,Panel.Curve,1.3f);
+            Color stripe=alert?(flash?(Color)new Color32(255,100,100,255):AlertRed):Panel.Green;
+            for(int side=-1;side<=1;side+=2){
+                ui.Line(cx+side*cap,2,cx+side*half,17,Panel.Curve,1.3f);
+                for(int i=0;i<2;i++){
+                    float x=cx+side*(half*(.92f-i*.09f)-slope*.15f);
+                    ui.Line(x,14.75f,x-side*slope*.7f,4.25f,stripe,1.45f);
+                }
+            }
+            if(alert)ui.Center(cx,9.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
         }
 
         static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }

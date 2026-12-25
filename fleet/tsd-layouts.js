@@ -164,11 +164,8 @@ function drawStudy(mode,s,tools,polar,at){
    for(const side of [-1,1]){
      const x=cx+side*span
      band(cx+side*206,x,23,-side)
-     line(x,23,x-side*17,2,bright,1.8)
-     for(const inset of [12,22])line(x-side*inset,20,x-side*(inset+9),7,green,2)
    }
-   line(cx-span+17,2,cx+span-17,2,bright,1.8)
-   line(cx-span,23,cx+span,23,edge)
+   tools.caution(cx,span,2,23,s.alert)
    for(const [i,label] of ['N','E','S','W'].entries()){
      const [u,v]=polar(i*90,1)
      line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),rimInk,1.6)
