@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.5.0.11 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.12 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+Each enhanced cockpit RWR page builds its rings, clock ticks and crosshair on a separate mesh behind the contacts. Moving symbols and flashing warnings can update without rebuilding this fixed geometry. The page hides the grid when the native scope resumes and removes it when the page is disposed.
 
 Cockpit RWR pages and helicopter stores share one countermeasure reading per display refresh. The extension skips this read when no page requests it. It reuses formatted counts, bearings, signal percentages and countermeasure labels while continuing to sample live readings at 10 Hz.
 

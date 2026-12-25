@@ -26,8 +26,47 @@ class Mathf{
 }
 class Panel {
  int used,updates;float W=640,H=640;
+ public Panel gameObject,transform;
+ public bool activeSelf=true;
+ public int sibling;
+ public Panel(){gameObject=transform=this;}
+ public void SetActive(bool value){activeSelf=value;}
+ public void SetSiblingIndex(int index){sibling=index;}
+ public int GetSiblingIndex(){return sibling;}
+ public static Panel Create(object root,object font,string title,Vector2 offset,Vector2 size,float width,float height){
+  return new Panel{W=width,H=height};
+ }
  void SetVerticesDirty(){updates++;}
  static Color color=new Color();
+ public static Color Green=new Color(),Edge=new Color(),Dim=new Color();
+ static void Moving(Panel p,int frame,float r){
+  float a=frame*Mathf.Deg2Rad,x=320+Mathf.Sin(a)*r*.6f,y=320-Mathf.Cos(a)*r*.6f;
+  p.Line(x,y,320+Mathf.Sin(a)*r,320-Mathf.Cos(a)*r,color,1.7f);
+  p.Arc(x,y,13*r/132,0,360,color,2);
+ }
+ static void GridCheck(){
+  int frames=0,saved=0;
+  foreach(float r in new float[]{92,120,126,132,147}){
+   var grid=new Panel();var dynamicLayer=new Panel();var combined=new Panel();
+   grid.Begin();DrawGrid(grid,320,320,r);grid.End();
+   int expected=r>120?372:222;
+   if(grid.updates!=1||grid.quads.Count!=expected)throw new Exception("grid geometry");
+   for(int i=0;i<360;i++){
+    combined.Begin();DrawGrid(combined,320,320,r);Moving(combined,i,r);combined.End();
+    dynamicLayer.Begin();Moving(dynamicLayer,i,r);dynamicLayer.End();
+    if(combined.quads.Count!=expected+dynamicLayer.quads.Count)throw new Exception("layer size");
+    for(int j=0;j<combined.quads.Count;j++){
+     var a=combined.quads[j];var b=j<expected?grid.quads[j]:dynamicLayer.quads[j-expected];
+     if(a.A!=b.A||a.B!=b.B||a.C!=b.C||a.D!=b.D||a.Ink!=b.Ink||a.Caps!=b.Caps)
+      throw new Exception("layer geometry");
+    }
+    if(i>0)saved+=4*expected;
+    frames++;
+   }
+   if(grid.updates!=1||dynamicLayer.updates!=360)throw new Exception("layer invalidations");
+  }
+  Console.WriteLine("{0} split vs combined RWR frames matched; {1} fewer grid vertices in dirty meshes",frames,saved);
+ }
  void Draw(int n){
  Begin();
  Fill(0,0,10,10,color);
@@ -38,6 +77,8 @@ class Panel {
  End();
  }
  public static void Check(){
+ GridCheck();
+ PageTest.Check();
  var p=new Panel();
  for(int i=0;i<10000;i++){
  if(i%151==0){p.Begin();p.Arc(60,40,68,0,360,color,1);}
@@ -54,6 +95,34 @@ class Panel {
 $src+=(Slice 'struct Quad' 'readonly List<TextMeshProUGUI>').Replace('Color32','Color')
 $src+=(Slice 'public void Begin' 'public void Text') -replace '(?s)for\(int i=used;.*?SetActive\(false\);','if(used>0)throw new Exception();'
 $src+=(Slice 'public void Fill' 'protected override void OnPopulateMesh')
+$file=Get-Content "$PSScriptRoot\..\Runtime\OpenScope.cs" -Raw
+$src+=Slice 'public static void DrawGrid' 'public void Draw('
+$file=Get-Content "$PSScriptRoot\..\Runtime\Instruments.cs" -Raw
+$src+=@'
+ class PageTest {
+  public object Root=new object();
+  public float Width=420,Height=296;
+  PageTest Page{get{return this;}}
+  Panel grid,ui=new Panel{sibling=6};
+  float w=420,h=296,cx=210,cy=150,radius=132;
+  public static void Check(){
+   var page=new PageTest();
+   page.SetGrid(false);
+   if(page.grid!=null)throw new Exception("native view created a grid");
+   page.SetGrid(true);
+   var original=page.grid;
+   if(original.sibling!=6||!original.activeSelf)throw new Exception("grid placement");
+   for(int i=0;i<1000;i++){
+    page.SetGrid(true);
+    if(!original.activeSelf)throw new Exception("hidden custom grid");
+    page.SetGrid(false);
+    if(original.activeSelf)throw new Exception("grid over native page");
+   }
+   if(original!=page.grid||original.updates!=1)throw new Exception("grid recreated");
+  }
+'@
+$src+=(Slice 'void SetGrid(' 'void Receiver(').Replace('OpenScope.DrawGrid','Panel.DrawGrid').Replace('Vector2.zero','new Vector2()').Replace('if(!grid)','if(grid==null)')
+$src+='}'
 Add-Type -TypeDefinition ($src+'} public class MeshTest{public static void Run(){Panel.Check();}}')
 [MeshTest]::Run()
 '10000 cached vs fresh frames matched, identical repeats did not invalidate mesh'

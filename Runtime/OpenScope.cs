@@ -160,7 +160,9 @@ namespace CnoExtensions
             return primary;
         }
         static readonly Color Red=new Color32(255,99,89,255),Amber=new Color32(255,192,83,255);
-        public void Draw(Panel ui,float x,float y,float r,bool flash){
+        // Fixed for the lifetime of a fitted page. Keep these vertices out
+        // of the mesh invalidated by moving contacts and flashing warnings.
+        public static void DrawGrid(Panel ui,float x,float y,float r){
             float k=r/132;
             ui.Arc(x,y,r,0,360,Panel.Green,1.4f);
             ui.Arc(x,y,r*.5f,0,360,Panel.Edge,1);
@@ -171,6 +173,9 @@ namespace CnoExtensions
             }
             ui.Line(x-6*k,y,x+6*k,y,Panel.Green);
             ui.Line(x,y-6*k,x,y+6*k,Panel.Green);
+        }
+        public void Draw(Panel ui,float x,float y,float r,bool flash){
+            float k=r/132;
             // Continuous rays beneath the glyphs. No knockout around other contacts.
             for(int i=count-1;i>=0;i--){
                 Mark m=marks[i];

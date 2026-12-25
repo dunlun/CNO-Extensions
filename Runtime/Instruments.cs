@@ -376,6 +376,7 @@ namespace CnoExtensions
         {
             foreach(var undo in restore)undo();
             foreach (var tick in hiddenTicks) if (tick) tick.SetActive(true);
+            if (grid) { grid.gameObject.SetActive(false); UnityEngine.Object.Destroy(grid.gameObject); }
             if (ui) { ui.gameObject.SetActive(false); UnityEngine.Object.Destroy(ui.gameObject); }
         }
 
@@ -590,14 +591,28 @@ namespace CnoExtensions
 
         Transform nativeScope,statusChip;
         Vector3 fittedScope,chipScale;
+        Panel grid;
+        void SetGrid(bool visible){
+            if(!grid){
+                if(!visible)return;
+                grid=Panel.Create(Page.Root,null,"RWR Grid",Vector2.zero,new Vector2(Page.Width,Page.Height),w,h);
+                grid.transform.SetSiblingIndex(ui.transform.GetSiblingIndex());
+                grid.Begin();
+                OpenScope.DrawGrid(grid,cx,cy,radius);
+                grid.End();
+            }
+            if(grid.gameObject.activeSelf!=visible)grid.gameObject.SetActive(visible);
+        }
         void Receiver(Aircraft ac,FlightSample flight)
         {
+            bool custom=nativeScope && (flight.Enhanced || !flight.HasReceiver);
+            SetGrid(custom);
             if(nativeScope){
                 // Fit() restores the original scale on disposal. Keep Tick and
                 // its dynamically pooled child icons alive while covered.
-                Vector3 scale=flight.Enhanced||!flight.HasReceiver?Vector3.zero:fittedScope;
+                Vector3 scale=custom?Vector3.zero:fittedScope;
                 if(nativeScope.localScale!=scale)nativeScope.localScale=scale;
-                if(flight.Enhanced||!flight.HasReceiver)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
+                if(custom)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
             }
             if(statusChip){
                 Vector3 scale=flight.HasReceiver?chipScale:Vector3.zero;

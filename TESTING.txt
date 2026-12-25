@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.11 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.12 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -26,8 +26,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.11]
-       Development build 0.5.0.11 ready
+       Loading [CNO Extensions 0.5.0.12]
+       Development build 0.5.0.12 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +39,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Check that the rings, ticks and crosshair stay aligned under moving
+    contacts. Cycle pages and repeat camera warnings. Watch for duplicate
+    rings or a grid left behind on the camera or TSD.
   - Cycle countermeasures, dispense a flare and run the jammer. Compare
     counts and ECM percentage on simultaneous RWR and rotorcraft stores
     displays. Check that empty stations show 0 and absent ones show --.
