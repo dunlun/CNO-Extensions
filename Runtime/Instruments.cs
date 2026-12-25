@@ -274,6 +274,7 @@ namespace CnoExtensions
         }
         public RotorMotion Motion;
         public RotorCargo Cargo;
+        public readonly MapPosition Position=new MapPosition();
     }
 
     sealed partial class Instruments : IDisposable
@@ -610,7 +611,7 @@ namespace CnoExtensions
         void Tactical(Aircraft ac, FlightSample f)
         {
             Vector3 forward=ac.transform.forward;
-            float alt = ac.GlobalPosition().y;
+            float alt = f.Position.Altitude(ac);
             // Equivalent airspeed from the local air density, in knots.
             string knots=ac.rb?F(IndicatedKnots(ac),"0"):"--";
             HeaderPair(f.LoadText,f.PeakText,Panel.Green,Panel.Dim);

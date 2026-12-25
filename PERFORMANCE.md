@@ -112,6 +112,10 @@ The dial scales share 21 tick directions and 24 arc samples. One visible dial av
 
 The HMD projects each distinct corner of an instrument's local bounds once. A stroke skips detailed clipping against boxes outside its extent. A synthetic scene of 32 flat and 32 volumetric instruments needed 384 projections per sample, down from 512. A warmed replay of 100,000 short strokes took 55 ms before and 14 ms after in one local comparison, with the same aggregate faded length and zero managed allocations in the stroke loop. Timing excludes projection, Unity rendering and the rest of the plugin. Actual savings depend on instrument geometry and placement.
 
+### 0.5.0.33: shared terrain position
+
+Each LateUpdate starts a fresh position sample. The first active terrain or TSD altitude read obtains the local aircraft's global position. Other displays reuse it with their own map radii and range settings. The mock replay moved two maps over 10,000 frames with one changing scale and 1,000 altitude reads. Position calls fell from 21,000 to 10,000, with exact expected offsets and zero managed allocations in the replay loop. The test also checks an aircraft change and an inactive terrain layer. It does not measure Unity rendering or FPS.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

@@ -160,6 +160,26 @@ namespace CnoExtensions
         }
     }
 
+    // Reset before the display pass on every LateUpdate, including frames
+    // between instrument refreshes. Hidden maps need no position sample.
+    sealed class MapPosition
+    {
+        Aircraft owner;
+        float x,y,z;
+        public void BeginFrame(){owner=null;}
+        void Read(Aircraft ac){
+            if(ReferenceEquals(owner,ac))return;
+            var pos=ac.GlobalPosition();
+            x=pos.x;y=pos.y;z=pos.z;
+            owner=ac;
+        }
+        public float Altitude(Aircraft ac){Read(ac);return y;}
+        public Vector2 Offset(Aircraft ac,float pixelsPerMetre){
+            Read(ac);
+            return new Vector2(-x*pixelsPerMetre,-z*pixelsPerMetre);
+        }
+    }
+
     sealed class TerrainDetail
     {
         readonly Image original;
@@ -174,11 +194,12 @@ namespace CnoExtensions
             if(!original || !original.gameObject.activeInHierarchy)return;
             var level=LevelInfo.i;
             var map=level?level.LoadedMapSettings:null;
-            Display(map?map.MapImage:null,range);
+            var sprite=map?map.MapImage:null;
+            Display(sprite?sprite.texture:null,range);
         }
 
-        void Display(Sprite source,float range){
-            if(!source || !source.texture || (!substituted && !original.enabled)){
+        void Display(Texture2D source,float range){
+            if(!source || (!substituted && !original.enabled)){
                 Restore();
                 return;
             }
@@ -188,7 +209,7 @@ namespace CnoExtensions
                 applied=0;
                 detail.raycastTarget=false;
             }
-            var texture=TerrainFilter.Get(source.texture,range);
+            var texture=TerrainFilter.Get(source,range);
             if(detail.texture!=texture)detail.texture=texture;
             var lift=TerrainFilter.Lift(range);
             if(lift){
@@ -220,10 +241,9 @@ namespace CnoExtensions
 
         // Native FrameTick already rotates the parent. Match that cadence for
         // translation without touching sensors, tracks, zoom or map dimensions.
-        public void Move(Aircraft ac,float pixelsPerMetre){
+        public void Move(Aircraft ac,MapPosition position,float pixelsPerMetre){
             if(!substituted || !original || !original.gameObject.activeInHierarchy || !ac)return;
-            var pos=ac.GlobalPosition();
-            var offset=new Vector2(-pos.x*pixelsPerMetre,-pos.z*pixelsPerMetre);
+            var offset=position.Offset(ac,pixelsPerMetre);
             var rect=original.rectTransform;
             if(rect.anchoredPosition!=offset)rect.anchoredPosition=offset;
         }

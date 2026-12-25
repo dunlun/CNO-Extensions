@@ -60,10 +60,10 @@ namespace CnoExtensions
         public readonly bool DetailRequested;
         TerrainDetail terrainDetail;
         float nativeMapRadius;
-        public void MoveTerrain(Aircraft ac){
+        public void MoveTerrain(Aircraft ac,MapPosition position){
             if(terrainDetail==null)return;
             float range=Page.RangeState;
-            if(range>0)terrainDetail.Move(ac,nativeMapRadius/(range*1000f));
+            if(range>0)terrainDetail.Move(ac,position,nativeMapRadius/(range*1000f));
         }
         readonly bool wideTerrain;
         readonly MapLayout mapLayout;
@@ -205,7 +205,7 @@ namespace CnoExtensions
             if(!f.MissileAlert)ui.Center(cx,12,BannerHalf*1.22f,Mathf.Min(11,BannerHalf*.26f),"HDG UP",Cyan);
             Vector3 nose=ac.transform.forward;
             string heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
-            int ft=Mathf.RoundToInt(ac.GlobalPosition().y*3.28084f);
+            int ft=Mathf.RoundToInt(f.Position.Altitude(ac)*3.28084f);
             float km=Page.RangeState;
             Corner(-1,false,heading,ac.rb?indicated.WithUnit(Mathf.RoundToInt(IndicatedKnots(ac))," KT"):"--",frames);
             Corner(1,false,km>0?mapRange.WithUnit(Mathf.RoundToInt(km)," KM"):"--",altitude.WithUnit(ft," FT"),frames);

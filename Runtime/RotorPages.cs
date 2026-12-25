@@ -131,7 +131,7 @@ namespace CnoExtensions
             Color fuel=f.Fuel<.15f?G.Amber:Panel.Green;
             FieldAt(true,0,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
             Vector2 drift=motion.Drift;
-            if(uh)FieldAt(true,.66f,"ALT FT",F(ac.GlobalPosition().y*3.28084f,"0"),Panel.Green);
+            if(uh)FieldAt(true,.66f,"ALT FT",F(f.Position.Altitude(ac)*3.28084f,"0"),Panel.Green);
             else if(cruising||!motion.Available)FieldAt(true,.66f,"IAS KT",ias,Panel.Green);
             else Drift(w-29,cy+outer*.66f,vl?17:21,drift);
             bool card=targetCard && targetCard.gameObject.activeSelf;

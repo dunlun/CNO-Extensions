@@ -81,8 +81,9 @@ namespace UnityEngine {
     static class Debug {public static void Log(string message){} public static void LogWarning(string message){}}
 }
 class Aircraft:UnityEngine.Object {
-    public float x=300,z=-200;
-    public Aircraft GlobalPosition(){return this;}
+    public float x=300,y=100,z=-200;
+    public int reads;
+    public Aircraft GlobalPosition(){reads++;return this;}
 }
 namespace UnityEngine.UI {
     class Image:UnityEngine.Object {
@@ -138,10 +139,11 @@ class TerrainDetailTest {
         Check(cache.width==2048 && cache.height==2048 && cache.useMipMap && cache.filterMode==FilterMode.Trilinear &&
               RenderTexture.active==null && RenderTexture.mips==1,"mip chain");
         var ac=new Aircraft();
-        overlay.Move(ac,.5f);
+        var position=new CnoExtensions.MapPosition();
+        overlay.Move(ac,position,.5f);
         Check(original.rectTransform.anchoredPosition==new Vector2(-150,100),"terrain translation");
         long start=GC.GetAllocatedBytesForCurrentThread();
-        for(int i=0;i<10000;i++){overlay.Refresh();ac.x++;overlay.Move(ac,.5f);}
+        for(int i=0;i<10000;i++){position.BeginFrame();overlay.Refresh();ac.x++;overlay.Move(ac,position,.5f);}
         long bytes=GC.GetAllocatedBytesForCurrentThread()-start;
         Check(bytes==0 && child.writes==1 && RenderTexture.mips==1,"steady terrain refresh");
         overlay.Refresh(5);
@@ -190,9 +192,34 @@ class TerrainDetailTest {
         Check(Math.Abs(a+b-222.0/255)<.003 && Math.Abs((a*.5+b*.214041)/(.214041*222/255)-1.5)<.01,"midtone lift");
         int builds=RenderTexture.mips;
         start=GC.GetAllocatedBytesForCurrentThread();
-        for(int i=0;i<10000;i++){overlay.Refresh();ac.x++;overlay.Move(ac,.5f);}
+        for(int i=0;i<10000;i++){position.BeginFrame();overlay.Refresh();ac.x++;overlay.Move(ac,position,.5f);}
         bytes=GC.GetAllocatedBytesForCurrentThread()-start;
         Check(bytes==0 && top.writes==1 && bottom.writes==1,"gamma steady state");
+        var second=new Image();
+        var other=new CnoExtensions.TerrainDetail(second);
+        other.Refresh(5);
+        ac.reads=0;
+        start=GC.GetAllocatedBytesForCurrentThread();
+        for(int i=0;i<10000;i++){
+            position.BeginFrame();
+            ac.x+=1.25f;ac.y-=.5f;ac.z-=2.75f;
+            if(i%10==0)Check(position.Altitude(ac)==ac.y,"shared altitude");
+            float scale=i%2==0?132f/5000:132f/80000;
+            overlay.Move(ac,position,132f/40000);
+            other.Move(ac,position,scale);
+            Check(original.rectTransform.anchoredPosition==new Vector2(-ac.x*(132f/40000),-ac.z*(132f/40000)) &&
+                second.rectTransform.anchoredPosition==new Vector2(-ac.x*scale,-ac.z*scale),"mixed range translation");
+        }
+        bytes=GC.GetAllocatedBytesForCurrentThread()-start;
+        Check(ac.reads==10000 && bytes==0,"one position per active frame");
+        var replacement=new Aircraft{y=777};
+        Check(position.Altitude(replacement)==777 && replacement.reads==1,"position ownership");
+        position.BeginFrame();
+        second.gameObject.activeInHierarchy=false;
+        other.Move(ac,position,.5f);
+        Check(ac.reads==10000,"hidden map sampled position");
+        other.Dispose();
+        Console.WriteLine("10000 mixed zoom frames: 20000 translations and 1000 altitude readings, 10000 position samples, zero mock allocations");
         CnoExtensions.TerrainFilter.Brightness=1;
         overlay.Refresh();
         Check(!top.enabled && bottom.color.alpha==222,"original brightness");
