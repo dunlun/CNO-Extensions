@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.22 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.23 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.22]
-       Development build 0.5.0.22 ready
+       Loading [CNO Extensions 0.5.0.23]
+       Development build 0.5.0.23 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,9 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Hold the same cockpit view for 30 seconds, toggle Left Ctrl + F10
+    for 30 seconds, then toggle back for 30 seconds. Compare Perf lines.
+  - Leave the TSD for 20 seconds and return. Check terrain and any hitch.
   - Compare MapBrightness = 1 and 1.5 on the same coastline. Check dark
     water, terrain outside the radar cone and the visibility of symbols.
   - Fly straight and bank over roads or coastlines at 5, 10, 20, 40 and

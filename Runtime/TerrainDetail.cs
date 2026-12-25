@@ -12,6 +12,14 @@ namespace CnoExtensions
         static readonly TerrainPyramid normal=new TerrainPyramid(),lift=new TerrainPyramid();
         static Texture2D source,linear;
         static bool attempted;
+        static float now,lastUse;
+
+        // Keep short page changes cheap, but free both pyramids and the
+        // compressed copy if the pilot stays on other pages.
+        public static void Trim(float time){
+            now=time;
+            if(!ReferenceEquals(source,null) && time-lastUse>=15)Release();
+        }
 
         public static void Release(){
             normal.Release();
@@ -22,6 +30,7 @@ namespace CnoExtensions
         }
 
         public static Texture Get(Texture2D input,float range){
+            lastUse=now;
             if(source!=input){Release();source=input;}
             return normal.Get(input,range);
         }

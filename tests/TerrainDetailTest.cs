@@ -196,6 +196,12 @@ class TerrainDetailTest {
         overlay.Refresh(5);
         overlay.Refresh(40);
         Check(top.enabled && Graphics.copies==1 && RenderTexture.mips==builds,"cache reuse");
+        CnoExtensions.TerrainFilter.Trim(14);
+        Check(((RenderTexture)top.texture).created,"short page switch");
+        CnoExtensions.TerrainFilter.Trim(15);
+        Check(!((RenderTexture)top.texture).created && !((RenderTexture)bottom.texture).created,"idle release");
+        overlay.Refresh();
+        Check(((RenderTexture)top.texture).created && Graphics.copies==2,"idle recovery");
         overlay.Dispose();
         Check(top.gameObject.destroyed && bottom.gameObject.destroyed,"gamma cleanup");
         CnoExtensions.TerrainFilter.Release();

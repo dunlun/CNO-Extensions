@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using Clock = System.Diagnostics.Stopwatch;
 using BepInEx;
 using BepInEx.Configuration;
 using CnoEvil.Components;
@@ -10,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.22")]
+[assembly: AssemblyVersion("0.5.0.23")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.22")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.23")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -31,6 +32,12 @@ namespace CnoExtensions
         ConfigEntry<bool> enhancedSetting;
         ConfigEntry<bool> mapSetting,detailSetting;
         ConfigEntry<float> brightnessSetting;
+        ConfigEntry<bool> perfSetting;
+        FrameWindow perf;
+        string baseline;
+        TacScreenPortalMFD baselineHost;
+        int layout;
+        float perfRange;
         bool cameraRwrFailed;
         ConfigEntry<bool> contactsSetting;
         bool contactFailure;
@@ -79,7 +86,8 @@ namespace CnoExtensions
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Development build 0.5.0.22 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
+            perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
+            Logger.LogInfo("Development build 0.5.0.23 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -180,14 +188,24 @@ namespace CnoExtensions
 
         void LateUpdate()
         {
+            long begin=perf!=null?Clock.GetTimestamp():0;
+            float previous=nextUpdate;
             UpdateDisplays();
             try{
                 for(int i=0;i<views.Length;i++)
                     if(views[i]!=null)views[i].MoveTerrain(aircraft);
             }catch(Exception e){Report("Terrain motion",e);}
-            if(contactFailure)return;
-            try{contacts.Frame(aircraft);}
-            catch(Exception e){ContactError(e);}
+            if(!contactFailure){
+                try{contacts.Frame(aircraft);}
+                catch(Exception e){ContactError(e);}
+            }
+            if(perf!=null && begin!=0){
+                long end=Clock.GetTimestamp();
+                string profile=paused?baseline:droneOwner?"Q-4D":aircraft && !skipped?Fleet.Names[model]:null;
+                if(!Application.isFocused || Time.timeScale!=1)profile=null;
+                var line=perf.Record(begin,end-begin,previous!=nextUpdate,profile,paused?-1:layout,perfRange);
+                if(line!=null)Logger.LogInfo(line);
+            }
         }
 
         void ContactError(Exception e){
@@ -212,6 +230,22 @@ namespace CnoExtensions
                 float now = Time.unscaledTime;
                 if (now < nextUpdate) return;
                 nextUpdate = now + .1f;
+                if(perfSetting.Value){
+                    if(perf==null)perf=new FrameWindow(Clock.Frequency);
+                    layout=0;perfRange=0;
+                    Aircraft local;
+                    var host=paused && GameManager.GetLocalAircraft(out local) && local && !local.disabled?
+                        TacScreenPortalMFD.ForAircraft(local):null;
+                    if(!ReferenceEquals(host,baselineHost)){
+                        baselineHost=host;
+                        baseline=null;
+                        if(host){
+                            int id=Fleet.Identify(host.gameObject.name.Replace("(Clone)","").Trim());
+                            if(id>=0)baseline=Fleet.Names[id];
+                        }
+                    }
+                }else {perf=null;baselineHost=null;baseline=null;}
+                TerrainFilter.Trim(now);
                 TerrainFilter.Brightness=brightnessSetting.Value;
                 if(!iconSetting.Value || PlayerSettings.hudWeapons!=0){icons.Reset();appliedIcon=null;}
                 Aircraft ac;
@@ -259,6 +293,10 @@ namespace CnoExtensions
                        !page.Root.gameObject.activeInHierarchy || Array.IndexOf(pages,page,0,i)>=0)
                         page=null;
                     pages[i]=page;
+                    if(perf!=null){
+                        if(page is PortalPageTsd){layout|=1<<i;perfRange=page.RangeState;}
+                        else if(page is PortalPageRwr)layout|=16<<i;
+                    }
                     if(views[i]!=null && (views[i].Page!=page || !views[i].Valid ||
                        (page is PortalPageTsd && (views[i].MapRequested!=mapSetting.Value ||
                         views[i].DetailRequested!=detailSetting.Value)))){

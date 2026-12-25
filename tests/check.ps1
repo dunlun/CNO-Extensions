@@ -26,6 +26,10 @@ try{
     if($LASTEXITCODE){throw 'Terrain test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'Terrain tests failed'}
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\FrameWindow.cs" "$PSScriptRoot\FrameWindowTest.cs"
+    if($LASTEXITCODE){throw 'Frame timing test compilation failed'}
+    & $out
+    if($LASTEXITCODE){throw 'Frame timing tests failed'}
 }finally{
     if(Test-Path $sample){Remove-Item -LiteralPath $sample}
     if(Test-Path $out){Remove-Item -LiteralPath $out}
