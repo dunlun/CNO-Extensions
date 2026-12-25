@@ -183,6 +183,11 @@ namespace CnoExtensions{
   }
   var fs=new StationLayout(7,false,true,199.35f/270);
   Check(!fs.Stagger && Math.Abs(fs.Size-fs.Pitch*199.35f/270/24)<.001,"FS-12 station scale");
+  // 0 empty, 1 combined, 2 split.
+  for(int l=0;l<=2;l++)for(int r=0;r<=2;r++){
+   var bays=new BomberLayout(l==1,r==1,l==2,r==2);
+   Check(bays.Left==((l==0?r:l)==1) && bays.Right==((r==0?l:r)==1),"SFB-81 independent racks");
+  }
   Console.WriteLine("14 profiles, 16 page sizes: scope and header bounds, portrait brackets and FS-12 scale passed");
  }
  static void MapTest(){

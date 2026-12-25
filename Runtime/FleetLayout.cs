@@ -33,6 +33,16 @@ namespace CnoExtensions
         }
     }
 
+    struct BomberLayout
+    {
+        public readonly bool Left,Right;
+        public BomberLayout(bool left,bool right,bool splitLeft,bool splitRight){
+            // Only mirror the opposite rack when this side has no equipment.
+            Left=left || (!splitLeft && right);
+            Right=right || (!splitRight && left);
+        }
+    }
+
     struct StationLayout
     {
         public readonly float Pitch,Size;

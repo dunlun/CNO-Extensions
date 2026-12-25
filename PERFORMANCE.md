@@ -92,6 +92,10 @@ The offline scope and header checks cover 16 page sizes across 14 profiles. CI-2
 
 Station spacing is calculated on loadout rebuild. A circular stencil mask now clips radar coverage inside the rectangular 09B viewport. This adds rendering work when coverage is visible; GPU cost has not been measured.
 
+### 0.5.0.29: helicopter cargo and bomber bays
+
+The UH-90 now reads each loaded bay's own definition. UH-90 and VL-49 TSDs share one cargo scan per refresh. With two mock cargo items and three views, 10,000 refreshes made 20,000 quantity reads, no further hardpoint name reads and zero managed allocations after warm-up. This excludes formatting the surrounding cockpit labels and Unity rendering. SFB-81 inner rack layout is resolved per side at loadout rebuild; all nine empty, combined and split pairings passed synthetic checks. Actual loadout availability and rendering remain unverified in flight.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

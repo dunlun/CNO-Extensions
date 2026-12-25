@@ -137,21 +137,25 @@ namespace CnoExtensions
             bool card=targetCard && targetCard.gameObject.activeSelf;
             float span=w-(card?(vl?98:114):12);
             string mass=vl||uh?"MASS "+F(ac.GetMass()*.001f,"0.0")+" T":null;
+            if(vl || uh){
+                if(f.Cargo==null)f.Cargo=new RotorCargo();
+                f.Cargo.Read(ac,uh);
+            }
             if(vl){
                 Cell(span,0,3,h-16,mass,Panel.Green);
                 Cell(span,1,3,h-16,"TILT "+(wing==null?"--":F(wing.GetWingAngle(),"0")+"°"),Panel.Green);
-                Cell(span,2,3,h-16,"CARGO "+RotorStores.Cargo(ac),Panel.Green);
+                Cell(span,2,3,h-16,"CARGO "+f.Cargo.Total,Panel.Green);
                 return;
             }
             if(uh){
                 Cell(span,0,3,282,mass,Panel.Green);
-                string combined=RotorStores.Bay(ac,"cargoBayMount");
+                string combined=f.Cargo.Combined;
                 if(combined!="EMPTY" && combined!="--"){
                     Cell(span,1,3,282,"BAY "+combined,Panel.Green);
-                    Cell(span,2,3,282,"CARGO "+RotorStores.Cargo(ac),Panel.Green);
+                    Cell(span,2,3,282,"CARGO "+f.Cargo.Total,Panel.Green);
                 }else{
-                    Cell(span,1,3,282,"FWD "+RotorStores.Bay(ac,"cargoBayMount_F"),Panel.Green);
-                    Cell(span,2,3,282,"AFT "+RotorStores.Bay(ac,"cargoBayMount_R"),Panel.Green);
+                    Cell(span,1,3,282,"FWD "+f.Cargo.Forward,Panel.Green);
+                    Cell(span,2,3,282,"AFT "+f.Cargo.Aft,Panel.Green);
                 }
             }else{
                 var current=ac.weaponManager?ac.weaponManager.currentWeaponStation:null;

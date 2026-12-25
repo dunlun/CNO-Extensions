@@ -235,6 +235,7 @@ namespace CnoExtensions
         public void Sample(Aircraft ac,bool collect)
         {
             if(Motion!=null)Motion.Ready=false;
+            if(Cargo!=null)Cargo.Ready=false;
             SampleWarning(ac,collect);
             Load = Vector3.Dot(ac.accel + Vector3.up, ac.transform.up);
             Peak = Mathf.Max(Peak, Load);
@@ -272,6 +273,7 @@ namespace CnoExtensions
             }
         }
         public RotorMotion Motion;
+        public RotorCargo Cargo;
     }
 
     sealed partial class Instruments : IDisposable

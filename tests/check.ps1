@@ -20,6 +20,10 @@ try{
     if($LASTEXITCODE){throw 'HMD test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'HMD tests failed'}
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\RotorCargo.cs" "$PSScriptRoot\RotorCargoTest.cs"
+    if($LASTEXITCODE){throw 'Cargo test compilation failed'}
+    & $out
+    if($LASTEXITCODE){throw 'Cargo tests failed'}
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\CameraRwr.cs" "$PSScriptRoot\CameraRwrTest.cs"
     if($LASTEXITCODE){throw 'Camera RWR test compilation failed'}
     & $out

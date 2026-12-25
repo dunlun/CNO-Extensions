@@ -99,26 +99,6 @@ namespace CnoExtensions
             var info=station.WeaponInfo;
             return !info?"--":string.IsNullOrEmpty(info.shortName)?info.name:info.shortName;
         }
-        public static string Cargo(Aircraft ac){
-            int n=0;
-            foreach(var s in ac.weaponStations)if(s!=null && s.Cargo)
-                foreach(var item in s.Weapons)if(item && item.IsAttached())n+=Mathf.Max(0,item.GetAmmoLoaded());
-            return FlightSample.Quantity(n);
-        }
-        public static string Bay(Aircraft ac,string key){
-            var wm=ac.weaponManager;
-            if(!wm||wm.hardpointSets==null)return "--";
-            foreach(var set in wm.hardpointSets){
-                if(set==null||set.hardpoints==null)continue;
-                foreach(var hp in set.hardpoints)if(hp!=null && hp.transform && hp.transform.name==key){
-                    foreach(var s in ac.weaponStations)if(s!=null)
-                        foreach(var item in s.Weapons)
-                            if(item && item.IsAttached() && Mount.GetValue(item)==hp && item.GetAmmoTotal()>0)return Name(s);
-                    return "EMPTY";
-                }
-            }
-            return "--";
-        }
         // Names from the aircraft WeaponManager hardpoint transforms, including
         // the game's spelling of the Chicane's two internal mounts.
         int Group(Hardpoint hp){

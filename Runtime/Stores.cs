@@ -38,6 +38,7 @@ namespace CnoExtensions
         readonly float split;
         readonly float diagramScale=1;
         StationLayout stations;
+        BomberLayout bomber;
         static readonly string[] Groups={"FWD","AFT","HTR","WNG"};
         // The combined inner racks and split inner racks are alternatives.
         static readonly string[] Darkreach={"weaponbay_LL","weaponbay_L","weaponbay_R","weaponbay_RR",
@@ -286,6 +287,8 @@ namespace CnoExtensions
                 return order!=0?order:a.Mount.HardpointIndex.CompareTo(b.Mount.HardpointIndex);
             });
             stations=new StationLayout(points.Count,portrait,model==4,diagramScale);
+            if(model==8)bomber=new BomberLayout(Mounted(Darkreach[1]),Mounted(Darkreach[2]),
+                Mounted(Darkreach[4]) || Mounted(Darkreach[6]),Mounted(Darkreach[5]) || Mounted(Darkreach[7]));
             log.LogInfo(Fleet.Names[model]+" loadout: "+points.Count+" physical mounts, "+guns.Count+" fixed guns.");
             if(model==8||model==9)log.LogInfo("Station mapping: "+string.Join(", ",new List<string>(byName.Keys).ToArray()));
             dirty=false;
@@ -403,11 +406,11 @@ namespace CnoExtensions
         }
 
         void BomberBays(WeaponStation current){
-            bool combined=Mounted(Darkreach[1]) || Mounted(Darkreach[2]);
             Bay(current,Darkreach[0],"OUT L",10,53,56,48);
             Bay(current,Darkreach[3],"OUT R",219,53,56,48);
             for(int i=0;i<2;i++){
                 float x=72+i*73;
+                bool combined=i==0?bomber.Left:bomber.Right;
                 if(combined)Bay(current,Darkreach[1+i],i==0?"INNER L":"INNER R",x,53,67,48);
                 else{
                     Bay(current,Darkreach[4+i],"FWD",x,53,67,22);
