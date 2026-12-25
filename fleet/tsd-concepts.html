@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced TSD · CNO Extensions</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090f13;color:#edf6f6;font:15px system-ui}
+main{max-width:1760px;margin:auto;padding:3vw}
+header,nav,.title,footer,label,.buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.title{justify-content:space-between}h1,h2,small,b,button,select,output{font:400 16px Chakra,sans-serif}
+h1{font-size:clamp(28px,3vw,46px);margin:7px 0}h2{font-size:20px}small,b,output{color:#7ef4ae;letter-spacing:1px}
+small{font-size:13px}b{margin-right:9px}nav{margin:16px 0 24px;padding:15px 0;border-block:1px solid #293941;gap:14px 21px}
+label{gap:7px;color:#bcd0d3;font-size:14px}button,select{background:#152229;color:#edf6f6;padding:8px 12px;border:1px solid #334752;border-radius:5px;cursor:pointer;font-size:15px}
+button:hover,select:hover{border-color:#7ef4ae}button[aria-pressed=true]{color:#07160e;background:#7ef4ae;border-color:#7ef4ae}
+input{accent-color:#7ef4ae;max-width:29vw}.buttons{gap:4px}output{min-width:48px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article{background:#111b20;border-radius:10px;border:1px solid #2a3940;overflow:hidden}
+.title{padding:0 15px}canvas{display:block;width:100%;height:auto}
+p,footer{font-size:14px;line-height:1.55;color:#aabfc5}p{margin:14px 16px 18px}
+footer{margin-top:20px;gap:8px 24px}footer span{white-space:nowrap}footer em{font-style:normal;color:#819ba4}
+section.zoom{display:block;max-width:850px;margin:auto}
+@media(max-width:1100px){section{grid-template-columns:1fr;max-width:690px;margin:auto}.title{min-height:60px}}
+</style>
+<main>
+<header><div><small>CNO EXTENSIONS &nbsp; / &nbsp; FS-12 COCKPIT STUDIES</small><h1>Advanced TSD</h1></div>
+<small>SIMULATED FLIGHT &nbsp; · &nbsp; PREVIEW ONLY</small></header>
+<nav>
+<label>Orientation<select id="orientation"><option>Heading up</option><option>North up</option></select></label>
+<div class="buttons" role="group" aria-label="Range in kilometers">Range km</div>
+<label>Heading<input id="heading" type="range" min="0" max="359" value="36"><output></output></label>
+<label>Target<select id="quality"><option>Identified</option><option>Class only</option><option>Unlocated</option><option>None</option></select></label>
+<label>Base<select id="base"><option>Offset</option><option>On centerline</option><option>No runway</option><option>Unavailable</option></select></label>
+<label><input id="alert" type="checkbox">Missile</label>
+<button id="reset">Reset</button>
+</nav>
+<section></section>
+<footer><span style="color:#74f69b">Green · Own aircraft</span><span style="color:#73d8ff">Cyan · Friendly / base</span>
+<span style="color:#ffc053">Amber · Selected track</span><span style="color:#ff7871">Red · Other threats</span>
+<em>Range is center to rim. Edge chevrons indicate off-scale bearings. Runway alignment is advisory. All terrain, tracks and flight data are illustrative.</em></footer>
+</main>
+<script src="display.js"></script>
+<script>
+face='Chakra'
+const el=id=>document.getElementById(id),grid=document.querySelector('section'),rad=Math.PI/180
+const cyan='#73d8ff',red='#ff7871',white='#e3ffee'
+const fmt=a=>String((Math.round(a)%360+360)%360).padStart(3,'0')+'°'
+const turn=a=>{const d=(a+540)%360-180;return d===0?'ALIGNED':(d<0?'L ':'R ')+Math.abs(d)+'°'}
+const clock=s=>Number.isFinite(s)&&s>0&&s<6000?[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':'):'--:--'
+const designs=[
+ ['Balanced','Flight data stays on the left. The right side keeps sensor status, closure and target altitude beside a compact target card.'],
+ ['Target detail','A single target column groups ID, bearing, range, closure and altitude. Corner brackets and a dashed line highlight the selected track.'],
+ ['Runway approach','A dashed centerline extends from the nearest friendly runway. Compare runway course, heading correction and lateral offset. Set heading to 060° and choose On centerline.']
+]
+let range=40,focusIndex=-1,queued=false
+function focusCard(i){
+ focusIndex=i;grid.classList.toggle('zoom',i>=0)
+ Array.from(grid.children).forEach((a,j)=>{
+   a.hidden=i>=0&&i!==j;a.querySelector('button').textContent=i===j?'Compare all':'Enlarge'
+ })
+}
+designs.forEach(([title,desc],i)=>{
+ const a=document.createElement('article')
+ a.innerHTML=`<div class="title"><h2><b>0${i+1}</b>${title}</h2><button>Enlarge</button></div><div></div><p>${desc}</p>`
+ a.querySelector('button').onclick=()=>focusCard(i===focusIndex?-1:i)
+ grid.append(a)
+})
+const ranges=[5,10,20,40,80]
+for(const distance of ranges){
+ const b=document.createElement('button');b.textContent=distance
+ b.onclick=()=>{range=distance;render()}
+ document.querySelector('.buttons').append(b)
+}
+// One synthetic relief texture shared by all layouts. Coordinates are east and south.
+const terrain=document.createElement('canvas')
+terrain.width=terrain.height=1400
+{
+ const c=terrain.getContext('2d'),image=c.createImageData(1400,1400),d=image.data
+ for(let j=0,k=0;j<1400;j++)for(let i=0;i<1400;i++,k+=4){
+   const x=(i-700)/8.5,y=(j-700)/8.5
+   const coast=x+12+6*Math.sin(y*.19)+2*Math.cos(y*.55)+1.4*Math.sin(x*.45+y*.68)
+   const z=Math.sin(x*.22+y*.12)+Math.cos(y*.34-x*.13)+.44*Math.sin(x*.76+y*.36)+.24*Math.cos(y*1.1-x*.58)
+   const land=coast+z>0,shade=land?34+5*z+(Math.abs(z*4-Math.round(z*4))<.055?8:0):19
+   d[k]=land?6:4;d[k+1]=shade;d[k+2]=land?shade*.78:28;d[k+3]=255
+ }
+ c.putImageData(image,0,0)
+}
+function state(){
+ const heading=+el('heading').value,quality=el('quality').selectedIndex,base=el('base').selectedIndex
+ const up=el('orientation').selectedIndex?0:heading
+ const brg=base===1?60:54,closing=150*Math.cos((brg-heading)*rad)
+ const located=quality<2,exact=quality===0
+ const vc=Math.round((150*Math.cos((heading-348)*rad)+85)*1.94384)
+ return {heading,quality,up,brg,located,exact,base,alert:el('alert').checked,
+  id:['FS-20','AIR','UNK','--'][quality],rng:exact?'19.2 KM':located?'~19 KM':'--',
+  vc:exact?(vc>0?'+':'')+vc:'--',alt:exact?'8 400':'--',ete:base<3&&closing>5?clock(12400/closing):'--:--'}
+}
+function draw(mode,s){
+ const {canvas,g,line,arc,box,text,path,band}=pen(420,320)
+ const {heading,quality,up,brg,located,exact,base,alert}=s
+ const cx=210,cy=165,r=130,scale=r/range,outer=137
+ const polar=(a,l)=>[Math.sin((a-up)*rad)*l,-Math.cos((a-up)*rad)*l]
+ function at(x,y,angle,fn){g.save();g.translate(x,y);g.rotate(angle*rad);fn();g.restore()}
+ box(5,5,46,15,bright,false);text(28,12,'TSD',10)
+ text(100,12,'G +1.0',11);text(318,12,'MAX +4.6',11,dim)
+ for(const [x,v] of [[379,'−'],[404,'+']]){box(x-10,5,20,15,edge,false);text(x,12,v,13)}
+ if(alert){box(159,4,102,16,'#c60f1c');text(cx,12,'MISSILE',15,'white')}
+ else text(cx,12,el('orientation').selectedIndex?'NORTH UP':'HDG UP',11,cyan)
+ for(const sign of [-1,1]){
+   for(const y of [31,94,157,220]){
+     const dx=Math.sqrt(outer*outer-(y-cy)**2)
+     band(cx+sign*206,cx+sign*dx,y,-sign)
+   }
+   arc(cx,cy,outer,bright,1,sign<0?102:-78,sign<0?258:78)
+ }
+ g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.clip()
+ at(0,0,-up,()=>{const size=terrain.width*scale/8.5;g.drawImage(terrain,-size/2,-size/2,size,size)})
+ for(let j=1;j<=4;j++)arc(0,0,r*j/4,'#28634f',.7)
+ for(let a=0;a<360;a+=30){
+   const [x,y]=polar(a,r)
+   line(0,0,x,y,'#275440',.55)
+   line(x*.95,y*.95,x,y,dim,1)
+ }
+ for(let i=1;i<=3;i++)text(-6,-i*r/4,String(range*i/4),8,dim,'right')
+ at(0,0,heading-up,()=>{
+   if(mode!==2){
+     g.beginPath();g.moveTo(0,0);g.arc(0,0,r,-120*rad,-60*rad);g.closePath();g.fillStyle='#57ff9412';g.fill()
+     for(const side of [-1,1])line(0,0,side*r*.5,-r*.866,'#4ab77c',.85)
+   }
+ })
+ if(base<3){
+   const [bx,by]=polar(brg,12.4*scale)
+   if(mode===2&&base<2)at(bx,by,60-up,()=>{
+     g.setLineDash([5,4]);line(0,0,0,30*scale,cyan,1.3);g.setLineDash([])
+     for(let i=1;i<=5;i++)line(-3,i*5*scale,3,i*5*scale,cyan,1)
+   })
+   if(12.4<=range){
+     at(...polar(brg,Math.min(12.4*scale,r-10)),60-up,()=>{
+       if(base<2){box(-3,-8,6,16,cyan,false);line(0,-6,0,6,cyan,1)}
+       else arc(0,0,5,cyan,1.6)
+     })
+   }else at(0,0,brg-up,()=>path('M-6 -117L0 -126L6 -117',cyan,null,2))
+ }
+ for(const [a,d,friendly] of [[238,24,true],[297,13,true],[126,28,false],[174,16,false],[85,36,true]]){
+   if(d*scale>r-9)continue
+   at(...polar(a,d*scale),0,()=>friendly?arc(0,0,4,cyan,1.7):path('M0 -6L5 0L0 6L-5 0Z',red,null,1.6))
+ }
+ if(located){
+   const dist=19.2*scale,off=19.2>range
+   const [x,y]=polar(348,Math.min(dist,r-12))
+   if(mode===1){g.setLineDash([4,4]);line(0,0,x,y,amber,1);g.setLineDash([])}
+   if(off)at(0,0,348-up,()=>path('M-7 -115L0 -126L7 -115',amber,null,2))
+   else at(x,y,0,()=>{
+     path('M0 -7L6 0L0 7L-6 0Z',amber,null,2)
+     if(mode===1)path('M-5 -11H-11V-5M5 -11H11V-5M-5 11H-11V5M5 11H11V5',amber,null,1.5)
+     if(exact){const [u,v]=polar(168,17);line(0,0,u,v,amber,1.2)}
+   })
+ }
+ at(0,0,heading-up,()=>path('M0 -11L3 -2L11 3L11 5L2 3L2 8L5 10H-5L-2 8V3L-11 5V3L-3 -2Z',green,green,.7))
+ g.restore();arc(cx,cy,r,green,1.5)
+ const [nx,ny]=polar(0,119);text(cx+nx,cy+ny,'N',10,white)
+ function field(right,row,label,value,ink=green){
+   const y=49+row*63,x=right?410:10,align=right?'right':'left'
+   const dx=Math.sqrt((outer+4)**2-(y+8-cy)**2)
+   text(x,y,label,10,dim,align,60);line(x,y+8,cx+(right?dx:-dx),y+8)
+   text(x,y+24,value,15,ink,align,59)
+ }
+ field(false,0,'HDG',fmt(heading));field(false,1,'IAS KT','282');field(false,2,'ALT FT','12 450');field(false,3,'FUEL','68%')
+ text(10,147,'M 0.48',10,dim,'left')
+ for(let j=0;j<10;j++)box(10+6*j,274,4,4,j<7?green:edge)
+ text(10,290,base<3?'BASE  12.4 KM':'BASE  --',11,cyan,'left')
+ text(10,306,'ETE   '+s.ete,11,dim,'left')
+ text(cx,308,'END 24:36',10,dim)
+ box(356,40,54,17,edge,false);text(383,48,range+' KM',11)
+ arc(383,74,12,edge,1);at(383,74,-up,()=>path('M0 -10L-4 3L0 1L4 3Z',red,red))
+ if(mode===0){
+   field(true,1,'RDR','SCAN');text(410,147,'60°',10,dim,'right')
+   field(true,2,'VC KT',s.vc);field(true,3,'TGT FT',s.alt)
+ }else if(mode===1){
+   field(true,1,'TARGET',s.id,amber);field(true,2,'BRG',located?fmt(348):'--',amber);field(true,3,'RNG',s.rng,amber)
+ }else{
+   field(true,1,'BASE BRG',base<3?fmt(brg):'--',cyan)
+   field(true,2,'RWY CRS',base<2?'060°':'--',cyan)
+   field(true,3,'HDG Δ',base<2?turn(60-heading):'--',cyan)
+ }
+ const rows=mode===0?[s.id,located?'BRG 348°':'BRG --','RNG '+s.rng]:
+   mode===1?['VC KT  '+s.vc,'TGT FT  '+s.alt,exact?'LIVE':quality===1?'CLASS':quality===2?'UNLOCATED':'NO TARGET']:
+   [base<2?'RWY 06':base===2?'NO RUNWAY':'NO BASE',base<2?'XTK  '+(base===1?'0.0':'R 1.3')+' KM':'XTK --',base<2?'ADVISORY':'--']
+ rows.forEach((v,i)=>text(410,278+14*i,v,10.5,i===0?(mode===2?cyan:amber):dim,'right',97))
+ canvas.setAttribute('aria-label',`${designs[mode][0]}, heading ${fmt(heading)}, ${range} km, ${s.id}`)
+ canvas.onclick=e=>{
+   const bounds=canvas.getBoundingClientRect()
+   const x=(e.clientX-bounds.left)*420/bounds.width,y=(e.clientY-bounds.top)*320/bounds.height
+   if(y>25||x<366)return
+   const step=x<392?1:-1
+   range=ranges[Math.max(0,Math.min(ranges.length-1,ranges.indexOf(range)+step))]
+   render()
+ }
+ return canvas
+}
+function render(){
+ const s=state()
+ document.querySelector('output').textContent=fmt(s.heading)
+ for(const b of document.querySelectorAll('.buttons button'))b.setAttribute('aria-pressed',+b.textContent===range)
+ designs.forEach((_,i)=>grid.children[i].children[1].replaceChildren(draw(i,s)))
+}
+document.querySelector('nav').oninput=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
+el('reset').onclick=()=>{
+ for(const s of document.querySelectorAll('select'))s.selectedIndex=0
+ el('heading').value=36;el('alert').checked=false;range=40;focusCard(-1);render()
+}
+document.fonts.load('16px Chakra').then(render)
+</script>
+</html>
