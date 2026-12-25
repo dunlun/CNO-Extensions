@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.15 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.16 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -23,11 +23,12 @@ Installation
      existing settings below. Keep your other settings and key bindings.
        TacScreenDisplayPreset = PortalMFD
        PortalMFDLeftPage = TSD
+       PortalMFDTsdTerrain = true
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.15]
-       Development build 0.5.0.15 ready
+       Loading [CNO Extensions 0.5.0.16]
+       Development build 0.5.0.16 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -39,6 +40,12 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - Look for (09B) on fixed-wing TSD attachment. Check Heartland, Ignus
+    Archipelago and Inverno. Turn and change range near a coastline.
+    Compare bearings and contacts with the original using Left Ctrl + F10.
+    Select and clear a target. Check the bottom corners and VC in knots.
+    Rotorcraft should keep hover instruments. WideTSD = false restores
+    the previous layout in the extension configuration.
   - Switch between TSD and RWR during a missile warning. The banner
     should stay the same size and position on the same display.
   - Check both flash phases of the TSD and RWR missile banner. Red should

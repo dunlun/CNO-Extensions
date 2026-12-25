@@ -10,6 +10,8 @@ try{
     $fields=$drone.Substring($drone.IndexOf('readonly ScopeReturns'),$drone.IndexOf('Canvas canvas')-$drone.IndexOf('readonly ScopeReturns'))
     $contacts=$drone.Substring($drone.IndexOf('public void Begin'),$drone.IndexOf('public void Draw(')-$drone.IndexOf('public void Begin'))
     $src+='} sealed class DroneRwr {'+$fields+$contacts+'}}'
+    $map=Get-Content "$PSScriptRoot\..\Runtime\WideTsd.cs" -Raw -Encoding UTF8
+    $src+="`n"+$map.Substring($map.IndexOf('namespace CnoExtensions'),$map.IndexOf('sealed partial class Instruments')-$map.IndexOf('namespace CnoExtensions'))+'}'
     # Fuel and navigation fields are unused in this extracted section.
     Set-Content -LiteralPath $sample -Value ("#pragma warning disable 0649,0414,0169`n"+$src) -Encoding UTF8
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /codepage:65001 "/out:$out" "$PSScriptRoot\..\Runtime\HmdContacts.cs" "$PSScriptRoot\..\Runtime\HmdMask.cs" "$PSScriptRoot\..\Runtime\HmdStroke.cs" "$PSScriptRoot\..\Runtime\ScopeReturns.cs" "$PSScriptRoot\..\Runtime\OpenScope.cs" "$PSScriptRoot\HmdTest.cs" $sample

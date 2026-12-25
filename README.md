@@ -1,10 +1,12 @@
 # CNO Extensions
 
-**0.5.0.15 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.16 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+
+`WideTSD = true` enables the 09B Open Corners layout on fixed-wing TSD pages. The heading-up map reuses CNO-EVIL's terrain sprite, projection, contacts, compass and sensor effects. The active map supplies both dimensions, including the 2:1 Ignus Archipelago. `PortalMFDTsdTerrain` controls the terrain layer. The lower corners reuse the native target card's identification, bearing and range; VC is horizontal closure in knots when a live located track supplies velocity. Rotorcraft retain their hover instruments and gain a wider terrain viewport. Set `WideTSD = false` to restore the previous layout.
 
 TSD and cockpit RWR share the same missile warning dimensions on each display. Wide panels reserve up to 160 page units for the warning and keep the counters outside its sloped edges.
 
-Cockpit TSD and RWR missile warnings fill the sloped frame through both flash phases. The enhanced cockpit RWR retains the green brackets between warnings when frames are enabled. The 09B wide map itself remains a browser preview.
+Cockpit TSD and RWR missile warnings fill the sloped frame through both flash phases. The enhanced cockpit RWR retains the green brackets between warnings when frames are enabled.
 
 Moving missile rings on the cockpit and Q-4D displays reuse the same 31 points for each 30-segment circle. The same optimization applies to small circular markers on the hover, stores and gauge displays. Partial arcs and large circles retain their existing sampling.
 

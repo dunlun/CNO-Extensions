@@ -14,6 +14,13 @@ namespace CnoExtensions
     {
         int last;
         string text;
+        public string WithUnit(int value,string unit){
+            if(text==null || value!=last){
+                last=value;
+                text=value.ToString(CultureInfo.InvariantCulture)+unit;
+            }
+            return text;
+        }
         public string Show(string prefix,int value,bool percent=false){
             if(text==null || value!=last){
                 last=value;
@@ -291,7 +298,7 @@ namespace CnoExtensions
         }
         public bool Valid { get { return ui && Page.Root; } }
 
-        public Instruments(TacScreenPortalMFD host, PortalPage page,int index=-1)
+        public Instruments(TacScreenPortalMFD host, PortalPage page,int index=-1,bool wideMap=false)
         {
             Page = page;
             model=index;
@@ -323,6 +330,15 @@ namespace CnoExtensions
             xR = w-column-xL;
             if (page is PortalPageTsd && ContactField != null)
                 contacts = ContactField.GetValue(page) as List<PortalContact>;
+            MapRequested=wideMap && page is PortalPageTsd;
+            if(MapRequested && CanFitMap()){
+                wideTerrain=true;
+                if(!rotor){
+                    mapLayout=new MapLayout(w,h);
+                    cy=mapLayout.Center;
+                    radius=mapLayout.Radius;
+                }
+            }
             var size = new Vector2(page.Width,page.Height);
             ui = Panel.Create(page.Root, host.Font, page.Id.ToString(), Vector2.zero, size, w, h);
             Fit("Scope",cx,cy,radius*units/native);
@@ -336,7 +352,11 @@ namespace CnoExtensions
             else Fit("TgtInfo",w-51,h-25,.94f);
             if(page is PortalPageTsd){
                 targetCard=page.Root.Find("TgtInfo");
-                ClipCoverage(native);
+                if(wideTerrain){
+                    try{FitMap(native);}
+                    catch{Dispose();throw;}
+                }
+                if(!wideTerrain || rotor)ClipCoverage(native);
                 // Mirror the native title badge: 46 by 15, inset 5, center y=12.
                 Fit("Btn_-",w-40.5f,12/units,15f/16f,21f/20f);
                 Fit("Btn_+",w-15.5f,12/units,15f/16f,21f/20f);
@@ -479,6 +499,12 @@ namespace CnoExtensions
         {
             bool rwr = Page is PortalPageRwr;
             ui.Begin();
+            if(wideTerrain && !rotor){
+                DrawMap(ac,flight,frames);
+                if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash);
+                ui.End();
+                return;
+            }
             if(rotor)RotorLayout(ac,flight,frames,rwr);
             else if (frames)
             {

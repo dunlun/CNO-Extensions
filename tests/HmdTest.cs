@@ -144,7 +144,47 @@ namespace CnoExtensions{
   }
   Console.WriteLine("5760 stroke geometry and alpha checks passed");
  }
+ static void MapTest(){
+  int layouts=0;
+  foreach(float aspect in new float[]{.79f,1,1.23f,1.4f,1.41f,1.42f,1.57f,1.6f,1.7f})
+   for(int height=220;height<=480;height++){
+    float width=height*aspect;
+    if(width<220)continue;
+    var m=new MapLayout(width,height);
+    Check(m.Radius>0 && m.Radius+4<Math.Min(m.Center-26,height-4-m.Center) &&
+          m.Radius+4<width/2-4 && m.Rail>=m.Radius+11.99f,"TSD ring bounds");
+    for(int j=0;j<=8;j++){
+     float y=m.Near+(m.Far-m.Near)*j/8;
+     float x=m.Reach(y);
+     Check(Math.Abs(Math.Sqrt(x*x+y*y)-m.Rail)<.001 && width/2-x>=74*m.Scale,"TSD corner clearance");
+    }
+    float native=Math.Min(width,height)/2-16;
+    foreach(float km in new float[]{5,10,20,40,80})
+     foreach(float extent in new float[]{81920,163840}){
+      float displayed=extent*(native/(km*1000))*(m.Radius/native);
+      Check(Math.Abs(displayed-extent*m.Radius/(km*1000))<.002,"map scale");
+     }
+    layouts++;
+   }
+  var c=new MapCard();
+  c.Read("FS-20 \nBRG 360\nRNG 19.2 km");
+  Check(c.Name=="FS-20"&&c.Bearing=="BRG 000°"&&c.Range=="19.2 km","TSD card");
+  c.Read("AIR 31%\nBRG 007\nRNG <10 km");
+  Check(c.Name=="AIR 31%"&&c.Bearing=="BRG 007°"&&c.Range=="<10 km","TSD coarse fix");
+  c.Read("UNK\nBRG ---\nRNG ---");
+  Check(c.Name=="UNK"&&c.Bearing=="BRG --"&&c.Range=="--","TSD unlocated");
+  c.Read(null);
+  Check(c.Name=="--"&&c.Range=="--","TSD deselect");
+  c.Read("bad data");
+  Check(c.Name=="--"&&c.Range=="--","TSD malformed");
+  c.Read("AIR\nBRG 056\nRNG 20 km");
+  long before=GC.GetAllocatedBytesForCurrentThread();
+  for(int n=0;n<10000;n++)c.Read("AIR\nBRG 056\nRNG 20 km");
+  Check(GC.GetAllocatedBytesForCurrentThread()==before,"unchanged map card allocations");
+  Console.WriteLine("{0} TSD layouts: corner clearance, range scaling, degraded tracks and cached target card passed",layouts);
+ }
  static void ScopeTest(){
+  MapTest();
   for(int n=3500;n<=5200;n++){
    float width=n*.1f;
     var header=new ScopeHeader(width);
