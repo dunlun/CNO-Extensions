@@ -10,12 +10,29 @@ namespace CnoExtensions
         public int Emitters,Tracks,Missiles,TerrainKiB;
     }
 
+    struct StageTimer
+    {
+        long last;
+        public long Longest;
+        public string Stage;
+        public void Begin(long now){last=now;Longest=0;Stage=null;}
+        public void Mark(string stage,long now){
+            if(now-last>Longest){Longest=now-last;Stage=stage;}
+            last=now;
+        }
+    }
+
     // Keep a fixed buffer. Only sort and format when closing a window.
     sealed class FrameWindow
     {
         readonly long[] intervals=new long[8192];
         readonly long frequency;
         long start,previous,work,peak,refresh;
+        public StageTimer Timer;
+        StageTimer peakTimer;
+        int spikes;
+        long following;
+        bool pending,peakRefresh;
         int frames,updates,slow;
         int samples,contacts,tracks,missiles,warningSamples,busy,crew,popups,terrainKiB;
         long busyWork,quietWork;
@@ -39,7 +56,12 @@ namespace CnoExtensions
             intervals[frames++]=delta;
             if(delta*30>frequency)slow++;
             work+=elapsed;
-            if(elapsed>peak)peak=elapsed;
+            if(pending){following=delta;pending=false;}
+            if(elapsed*500>=frequency)spikes++;
+            if(elapsed>peak){
+                peak=elapsed;peakTimer=Timer;peakRefresh=updated;
+                following=0;pending=true;
+            }
             if(updated){
                 updates++;refresh+=elapsed;
                 terrainKiB=load.TerrainKiB;
@@ -76,15 +98,18 @@ namespace CnoExtensions
                 double us=1000000.0/frequency;
                 result=string.Format(CultureInfo.InvariantCulture,
                     "Perf {0} layout={1} range={2}km seconds={3:F2} frames={4} fps={5:F1} low1={6:F1} p99_ms={7:F2} over33={8} plugin_us={9:F1} refresh_us={10:F1} peak_us={11:F1}"+
-                    " rx_samples={12} emitters_max={13} tracks_max={14} missiles_max={15} warnings={16} busy={17} busy_us={18:F1} quiet_us={19:F1} copilot={20} popup={21} terrain_KiB={22}",
+                    " rx_samples={12} emitters_max={13} tracks_max={14} missiles_max={15} warnings={16} busy={17} busy_us={18:F1} quiet_us={19:F1} copilot={20} popup={21} terrain_KiB={22}"+
+                    " spikes_2ms={23} peak_stage={24} stage_us={25:F1} peak_refresh={26} following_ms={27:F2}",
                     profile,mode,range,(double)duration/frequency,frames,(double)frames*frequency/duration,
                     (double)count*frequency/worst,intervals[frames-1-frames/100]*us/1000,slow,
                     work*us/frames,updates==0?0:refresh*us/updates,peak*us,
                     samples,samples==0?-1:contacts,samples==0?-1:tracks,samples==0?-1:missiles,warningSamples,busy,
-                    busy==0?-1:busyWork*us/busy,samples==busy?-1:quietWork*us/(samples-busy),crew,popups,terrainKiB);
+                    busy==0?-1:busyWork*us/busy,samples==busy?-1:quietWork*us/(samples-busy),crew,popups,terrainKiB,
+                    spikes,peakTimer.Stage??"unknown",peakTimer.Longest*us,peakRefresh?1:0,following==0?-1:following*us/1000);
             }
             frames=updates=slow=0;
             work=peak=refresh=0;
+            spikes=0;following=0;pending=peakRefresh=false;peakTimer=default(StageTimer);
             samples=contacts=tracks=missiles=warningSamples=busy=crew=popups=terrainKiB=0;
             busyWork=quietWork=0;
             return result;

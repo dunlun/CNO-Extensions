@@ -7,8 +7,11 @@ class FrameWindowTest {
         long time=1;
         w.Record(time,0,false,"FS-12",33,40);
         long start=GC.GetAllocatedBytesForCurrentThread();
-        for(int i=1;i<1500;i++)
+        for(int i=1;i<1500;i++){
+            w.Timer.Begin(time);
+            w.Timer.Mark("control",time+5);
             Check(w.Record(time+=10000,i%10==0?100:10,i%10==0,"FS-12",33,40)==null);
+        }
         Check(start==GC.GetAllocatedBytesForCurrentThread());
         var line=w.Record(time+=10000,100,true,"FS-12",33,40);
         Check(line.Contains("frames=1500 fps=100.0 low1=100.0 p99_ms=10.00 over33=0 plugin_us=19.0 refresh_us=100.0 peak_us=100.0"));
@@ -36,6 +39,21 @@ class FrameWindowTest {
         for(int i=0;i<600;i++)w.Record(time+=10000,120,i%10==0,"VL-49",67,-1);
         line=w.Record(time+=10000,0,false,"VL-49",67,40);
         Check(line.Contains("layout=67 range=-1km") && line.Contains("rx_samples=0 emitters_max=-1 tracks_max=-1 missiles_max=-1 warnings=0 busy=0 busy_us=-1.0 quiet_us=-1.0 copilot=0 popup=0"));
-        Console.WriteLine("Frame summaries: baseline, focus, zoom, slow frames and zero allocations between reports passed");
+        for(int i=0;i<600;i++){
+            time+=i==31?18400:10000;
+            w.Timer.Begin(time);
+            w.Timer.Mark("setup",time+10);
+            w.Timer.Mark(i==30?"stores":"tsd",time+(i==30?9200:20));
+            w.Record(time,i==30?9500:i==10?2000:20,i%10==0,"VL-49",67,40);
+        }
+        line=w.Record(time+=10000,0,false,"FS-12",33,40);
+        Check(line.Contains("spikes_2ms=2 peak_stage=stores stage_us=9190.0 peak_refresh=1 following_ms=18.40"));
+        for(int i=0;i<1500;i++){
+            w.Timer.Begin(time);
+            w.Timer.Mark("hmd_frame",time+i);
+            line=w.Record(time+=10000,i,false,"FS-12",33,40);
+        }
+        Check(line.Contains("spikes_2ms=0 peak_stage=hmd_frame stage_us=1499.0 peak_refresh=0 following_ms=-1.00"));
+        Console.WriteLine("Frame summaries: baseline, focus, zoom, peak stages, following intervals and zero allocations between reports passed");
     }
 }

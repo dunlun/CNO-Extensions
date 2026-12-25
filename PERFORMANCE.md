@@ -135,6 +135,12 @@ The first recording on Steam 27635720 contained 39 windows and 48,043 measured i
 
 FPS uses total frames divided by recorded time. Plugin means are frame-weighted. The two short FS-12 off windows were sequential, so the difference does not establish a speedup. All 4,891 receiver samples were quiet. The 40 km terrain estimate settled at 43,690 KiB (42.7 MiB) and the Unity log confirmed gamma lift. The largest plugin sample fell in a SAH-46 TSD-only window between RWR page changes. The log cannot attribute the spike to an individual operation. No measured interval in that window exceeded 33.33 ms. Combat, the copilot camera and mixed zoom were not exercised in these summaries.
 
+### 0.5.0.35: locating intermittent peaks
+
+With FrameSummary enabled, `spikes_2ms` counts measured LateUpdate calls taking at least 2 ms. For the slowest call in each window, `peak_stage` and `stage_us` identify the longest timed section, `peak_refresh` indicates a scheduled display refresh, and `following_ms` measures from that call's start to the next LateUpdate start within the window (-1 if unavailable). Timing includes scheduling pauses and any garbage collection during the section. A long section alone cannot establish cause. Layout transitions still start a new window and exclude the transition sample.
+
+To repeat the SAH-46 test in Inverno free flight, keep the 40 km TSD visible. Fly 60 seconds with RWR, 60 seconds with another right page, then 60 seconds with RWR again. Keep focus and normal time scale throughout.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

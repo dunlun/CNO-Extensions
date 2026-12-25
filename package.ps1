@@ -21,6 +21,7 @@ if((Get-FileHash $installed).Hash -ne $hash){throw 'Installed and built DLLs dif
 & "$PSScriptRoot\tests\Bindings.ps1" -Game $Game -Plugins $Plugins -Dll $dll
 $output=if($development){Join-Path $PSScriptRoot 'bin'}else{$PSScriptRoot}
 $archive=Join-Path $output "CNO-Extensions-$version-test.zip"
+if(Test-Path -LiteralPath $archive){throw "Archive already exists: $archive"}
 $temp=Join-Path $PSScriptRoot ('bin\verify-'+[guid]::NewGuid().ToString('N'))
 $zip=[IO.Compression.ZipFile]::Open("$temp.zip",'Create')
 try{
@@ -41,7 +42,7 @@ foreach($name in $fontFiles){
     if((Get-FileHash "$temp\BepInEx\plugins\CNO-Extensions\$name").Hash -ne (Get-FileHash "$PSScriptRoot\bin\$name").Hash){throw "ZIP font verification failed: $name"}
 }
 if((Get-FileHash (Join-Path $temp 'TESTING.txt')).Hash -ne (Get-FileHash $guide).Hash){throw 'ZIP guide verification failed.'}
-Move-Item "$temp.zip" $archive -Force
+[IO.File]::Move("$temp.zip",$archive)
 Remove-Item -LiteralPath $temp -Recurse
 Write-Output "Verified build, installation and ZIP contents for $version. DLL SHA256: $hash"
 Get-FileHash $archive | Format-List Path,Hash

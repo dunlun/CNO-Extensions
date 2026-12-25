@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.34 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.35 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.34]
-       Development build 0.5.0.34 ready
+       Loading [CNO Extensions 0.5.0.35]
+       Development build 0.5.0.35 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 

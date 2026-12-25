@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.34")]
+[assembly: AssemblyVersion("0.5.0.35")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.34")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.35")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -90,7 +90,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.5.0.34 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.5.0.35 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -192,23 +192,31 @@ namespace CnoExtensions
             skipped = false;
         }
 
+        void Mark(string stage){
+            if(perf!=null)perf.Timer.Mark(stage,Clock.GetTimestamp());
+        }
+
         void LateUpdate()
         {
             long begin=perf!=null?Clock.GetTimestamp():0;
+            if(perf!=null)perf.Timer.Begin(begin);
             float previous=nextUpdate;
             flight.Position.BeginFrame();
             UpdateDisplays();
-            if(crew!=null)crew.Frame();
+            Mark("control");
+            if(crew!=null){crew.Frame();Mark("crew_frame");}
             try{
                 for(int i=0;i<views.Length;i++)
                     if(views[i]!=null)views[i].MoveTerrain(aircraft,flight.Position);
             }catch(Exception e){Report("Terrain motion",e);}
+            Mark("terrain_motion");
             if(!contactFailure){
                 try{contacts.Frame(aircraft);}
                 catch(Exception e){ContactError(e);}
             }
             if(perf!=null && begin!=0){
                 long end=Clock.GetTimestamp();
+                perf.Timer.Mark("hmd_frame",end);
                 string profile=layout<0?baseline:droneOwner?"Q-4D":aircraft && !skipped?Fleet.Names[model]:null;
                 if(!Application.isFocused || Time.timeScale!=1)profile=null;
                 var line=perf.Record(begin,end-begin,previous!=nextUpdate,profile,layout,perfRange,displayLoad);
@@ -299,9 +307,12 @@ namespace CnoExtensions
                     if(!ReferenceEquals(portal,null))ResetViews();
                     if(!droneOwner){droneOwner=ac;flight.Reset();}
                     if(!DroneRwr.Visible(ac)){drone.Hide();return;}
+                    Mark("setup");
                     flight.SampleWarning(ac,false,drone);
+                    Mark("receiver");
                     if(perf!=null)CaptureLoad();
                     drone.Draw(flight,lettering,fontSetting.Value,Info.Location,Logger);
+                    Mark("drone");
                     return;
                 }
                 var active = TacScreenPortalMFD.ForAircraft(ac);
@@ -361,7 +372,9 @@ namespace CnoExtensions
                     (model>=8 && model<=10 && crewSetting.Value && (!crewTried || crew!=null));
                 for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
                 flight.Enhanced=enhancedSetting.Value && needsScope;
+                Mark("setup");
                 flight.Sample(ac,collect);
+                Mark("flight_sample");
                 if(!cameraRwrFailed){
                     try{
                         if(cameraRwr.Refresh(portal,cameraRwrSetting.Value?eots:null,model,flight,framesSetting.Value))
@@ -373,12 +386,17 @@ namespace CnoExtensions
                     }
                 }
                 if(!collect)contacts.Hide();
+                Mark("camera_popup");
                 for(int i=0;i<pages.Length;i++)
-                    if(pages[i]!=null)UpdatePage(ref views[i],pages[i]);
+                    if(pages[i]!=null){
+                        UpdatePage(ref views[i],pages[i]);
+                        Mark(pages[i] is PortalPageTsd?"tsd":"rwr");
+                    }
                 if(gaugesSetting.Value && (model==0||model>=6)){
                     if(gauges==null)gauges=new Gauges(portal,model,Logger);
                     gauges.Refresh();
                 }else if(gauges!=null){gauges.Dispose();gauges=null;}
+                Mark("gauges");
                 if(model>=8 && model<=10 && crewSetting.Value){
                     try{
                         if(!crewTried){
@@ -399,7 +417,9 @@ namespace CnoExtensions
                     crew=null;crewTried=false;
                 }
                 if(perf!=null)CaptureLoad();
+                Mark("copilot_load");
                 RefreshStores(now);
+                Mark("stores");
                 if(fontSetting.Value){
                     if(now>=nextFontScan){
                         lettering.Apply(Fleet.CanvasOf(portal),crew==null?null:crew.DisplayRoot,
@@ -407,9 +427,11 @@ namespace CnoExtensions
                         nextFontScan=now+.5f;
                     }
                 }else if(lettering.Applied){lettering.Restore();nextFontScan=0;}
+                Mark("font");
                 if(collect){
                     try{contacts.Sample(ac,flight.Contacts,fontSetting.Value && lettering.Face?lettering.Face:portal.Font);}
                     catch(Exception e){ContactError(e);}
+                    Mark("hmd_sample");
                 }
             }
             catch (Exception ex)
