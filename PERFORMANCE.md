@@ -147,6 +147,18 @@ The 0.5.0.35 KR-67 recording covered 18,531 intervals in 194.79 seconds (95.13 F
 
 On supported hardware, a first-use icon now requests asynchronous GPU readback, converts the pixels on a worker and uploads the result during a later stores refresh. Only one conversion per stores panel can be pending. Until ready, an uncached icon stays blank. Unsupported hardware retains synchronous conversion. The callback and worker are outside the LateUpdate timing; compare frame intervals as well as stores peaks. Repeat the KR-67 selection sequence with fresh and cached icons.
 
+### 0.5.0.36: KR-67 follow-up
+
+The follow-up contained 18 windows, 24,281 intervals in 261.61 seconds (92.81 FPS), 18.68 µs mean measured plugin time and two intervals over 33.33 ms. The longest measured call took 0.873 ms, including 0.762 ms in stores. No plugin call reached 2 ms. The earlier peaks did not recur in this recording. Conditions differed, and the callback and worker are outside the measured region.
+
+### Multi-display acceptance
+
+The report groups enabled windows by build across recordings. A layout is a distinct combination of TSD and RWR slots; two unrelated pages may share the same layout. Missing portal and extension-off windows do not count. The copilot field counts refreshes with an attached display root. Confirm camera output visually.
+
+1. Start with SFB-81 free flight. Keep the pilot TSD and RWR for 30 seconds. Cycle the right page with the apostrophe key, hold another page for 30 seconds, then return to RWR for 30 seconds. Watch the right-seat RWR for blanking or duplication and check heading during turns. Repeat on C-75 and AB-4.
+2. On VL-49, CNO-EVIL 1.1.9 exposes Left and Center. The two outer screens mirror Left. Hold the outer TSD and center RWR for 30 seconds at 40 km, then at 5 km, then back at 40 km. Check both outer maps and toggle outer stores. Cycle the center page and restore RWR. Layout 65 is Left TSD plus Center RWR.
+3. Keep the game focused at normal time scale. Archive the log before restarting. A mirrored fallback can be intentional; check the configuration and attachment messages before diagnosing a failure.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

@@ -39,6 +39,10 @@ footer{margin:20px 0}#notice{color:#ffbf7d}
 <h2>Across builds</h2>
 <p>One row per recording for the selected aircraft. Each flight can cover different conditions.</p>
 <div class="box" id="history"></div>
+<h2>Multi-display coverage</h2>
+<p id="coverageNote"></p>
+<div class="box" id="coverage"></div>
+<p>Check the right-seat RWR visually while changing pilot pages. On the VL-49, compare the mirrored outer maps as you change range and cycle the center page. Logs cannot confirm the displayed image.</p>
 <h2>Plugin timing peaks</h2>
 <p id="timing"></p><div class="box" id="peaks"></div>
 <h2>Receiver workload</h2>
@@ -93,10 +97,26 @@ function table(id,head,rows){
  $(id).replaceChildren(t)
 }
 function options(el,values){el.replaceChildren(...values.map((s,i)=>new Option(s,i)))}
+function coverage(selected){
+ const logs=selected.version==='Unknown'?[selected]:sessions.filter(s=>s.version===selected.version)
+ $('coverageNote').textContent=`${selected.version} · ${logs.length} recording(s), all aircraft. Only enabled windows count. Copilot counts indicate an attached display during refreshes.`
+ table('coverage',[['Aircraft','Measured','Display evidence','Page layouts','TSD ranges','Peak ms']],['SFB-81','C-75','AB-4','VL-49'].map(plane=>{
+  const rows=logs.flatMap(s=>s.rows.filter(r=>r.plane===plane&&r.layout>=0))
+  if(!rows.length)return [[plane,'—','No recording','—','—','—'],'off']
+  const ranges=[...new Set(rows.filter(r=>(r.layout&15)&&r.range>0).map(r=>r.range))].sort((a,b)=>a-b)
+  const count=sum(rows,r=>r.copilot||0)
+  const center=rows.filter(r=>(r.layout&65)===65)
+  const evidence=plane==='VL-49'?(center.length?fmt(sum(center,r=>r.seconds),1)+' s outer TSD + center RWR':'Pair not observed'):
+   count?count+' copilot refreshes':rows.some(r=>Number.isFinite(r.copilot))?'No independent display recorded':'No copilot data'
+  return [[plane,fmt(sum(rows,r=>r.seconds),1)+' s',evidence,new Set(rows.map(r=>r.layout)).size,
+   ranges.length?ranges.join(' / ')+' km':'—',fmt(Math.max(...rows.map(r=>r.peak_us))/1000,2)],(plane==='VL-49'?center.length:count)?'on':'warn']
+ }))
+}
 function load(){
  const s=sessions[+$('session').value]
  if(!s){$('notice').textContent='Add a flight log with CNO Extensions frame summaries.';return}
  options($('aircraft'),[...new Set(s.rows.map(r=>r.plane))])
+ coverage(s)
  render()
 }
 function render(){

@@ -82,7 +82,10 @@ Extended checklist by feature
     terrain_KiB to settle at 43690, 32768 and 43690 with brightness 1.5.
   - With the same settings, compare quiet flight and a busy RWR. Check
     busy_us, quiet_us and p99_ms. Include a camera popup if available.
-  - VL-49: compare both outer TSDs at different ranges with center RWR.
+  - VL-49: with center RWR, use Left Shift + ; to change the shared
+    range. Both outer TSDs should match at each setting. Use / to cycle
+    the center page and return to RWR. Check both outer stores overlays
+    with Left Ctrl + \ and confirm the maps return together.
     UH-90 and SAH-46: cross 12 kt and 9 kt, check drift and hover mode.
     SFB-81, C-75 and AB-4: verify copilot RWR or mirrored fallback.
   - Hold the same cockpit view for 35 seconds, toggle Left Ctrl + Home
