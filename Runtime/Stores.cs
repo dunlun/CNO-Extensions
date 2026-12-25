@@ -91,7 +91,7 @@ namespace CnoExtensions
                 if(!local)continue;
                 // Native children can extend beyond the frame. Use the actual glass
                 // in the app's local axes, keeping the sibling status strip clear.
-                if((model==7 || model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
+                if((model==0 || model==7 || model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
                     return new Stores(portal,ac,log,local,local.rect,app.name,app,model);
                 var global=BoundsOfReadouts(app,parent);
                 if(!Usable(global,parent))continue;
@@ -190,6 +190,12 @@ namespace CnoExtensions
                 ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
                 if (app)
                 {
+                    // CI-22: the white frame is on WeaponCMStatus itself.
+                    // Its SystemIcons sibling must stay live and visible.
+                    if(model==0){
+                        var frame=app.GetComponent<Graphic>();
+                        if(frame)nativeGraphics.Add(frame);
+                    }
                     foreach (string field in NativeFields)
                     {
                         var f=app.GetType().GetField(field,Fields);

@@ -55,8 +55,40 @@ def check_screen(mesh, rect, sides):
         require(abs(ratio-1) < .09, "Glass outside SplitGlass tolerance")
 
 
+def check_prop(mesh):
+    # CI-22's prop face is rotated 90 degrees on the atlas. Check the
+    # chamfer endpoints against the actual rounded glass triangles.
+    uv = [(u * 1024, v * 512) for u, v in mesh.m_UV0]
+    triangles = mesh.get_triangles()[0]
+
+    def side(a, b, point):
+        return (b[0]-a[0])*(point[1]-a[1]) - (b[1]-a[1])*(point[0]-a[0])
+
+    def inside(point):
+        for tri in triangles:
+            a, b, c = (uv[i] for i in tri)
+            if abs(side(a, b, c)) < 1e-6 or min(a[1], b[1], c[1]) < 365:
+                continue
+            signs = side(a, b, point), side(b, c, point), side(c, a, point)
+            if max(signs) <= 0 or min(signs) >= 0:
+                return True
+        return False
+
+    for x, y in ((1, 12), (12, 1)):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                point = (920 + sx*(110-y)*188/220, 434 + sy*(75-x)*130/150)
+                require(inside(point), f"CI-22 PROP border outside glass at {point}")
+    print("CI-22: all eight PROP border vertices inside glass")
+
+
 def main(path):
     env = UnityPy.load(path)
+    prop = next(o for o in env.objects if o.type.name == "Mesh"
+                and o.peek_name() == "COIN_targetScreen")
+    panel = MeshHandler(prop.read())
+    panel.process()
+    check_prop(panel)
     meshes = {o.path_id: o for o in env.objects if o.type.name == "Mesh"
               and (o.peek_name() or "").lower() in screens}
     found = set()

@@ -125,7 +125,17 @@ namespace CnoExtensions
                     if(!status||!rpm||!reading)throw new Exception("Engine fields unavailable");
                 }
                 if(gauge!=null)max=(float)Get(gauge,"maxValue");
-                if(app is NozzleGauge){
+                if(app is PropGauge){
+                    // CI-22 COIN_targetScreen: UV tile x=823..1017, y=366..501.
+                    // The native 100-square pivot is scaled to 75, while its
+                    // circle extends to 125. Share the parent power/boot group
+                    // and suppress only the native dial via Show().
+                    var glass=root.parent as RectTransform;
+                    if(!glass || glass.name!="TopRightPanel")throw new Exception("Unknown CI-22 prop panel");
+                    p=Panel.Create(glass,host.Font,"Gauge_Prop",new Vector2(-4,-3),
+                        new Vector2(130,188),w,h);
+                    p.transform.localRotation=root.localRotation;
+                }else if(app is NozzleGauge){
                     // EW1_targetScreen: center (361.6,73.45), angled corners.
                     // The native 100x100 pivot is below the center of the glass.
                     var canvas=(RectTransform)Fleet.CanvasOf(host).transform;
@@ -232,7 +242,7 @@ namespace CnoExtensions
                 if(!app.gameObject.activeInHierarchy){Show(false);return;}
                 if(!app.enabled && !(app is EngineTelemetry)){Show(false);return;}
                 p.Begin();p.Fill(0,0,w,h,Panel.Dark);
-                float cut=app is NozzleGauge?17:0;
+                float cut=app is NozzleGauge?17:app is PropGauge?11:0;
                 p.Line(1+cut,1,w-1-cut,1,Panel.Edge);p.Line(1+cut,h-1,w-1-cut,h-1,Panel.Edge);
                 p.Line(1,1+cut,1,h-1-cut,Panel.Edge);p.Line(w-1,1+cut,w-1,h-1-cut,Panel.Edge);
                 if(cut>0){
@@ -241,7 +251,7 @@ namespace CnoExtensions
                 }
                 if(app is PropGauge){
                     var prop=Get(app,"source") as ConstantSpeedProp;
-                    if(!prop){p.gameObject.SetActive(false);return;}
+                    if(!prop){Show(false);return;}
                     p.Center(75,14,130,17,"PROP",Panel.Green);Band(28);
                     Dial(75,92,55,"RPM",rpm.text,prop.GetRPMRatio(),rpm.color);
                     Band(149);Pair(167,"AOA",aoa.text,19);Pair(200,"PWR",power.text,17);
