@@ -67,7 +67,8 @@ function drawStudy(mode,s,tools,polar,at){
    dash(()=>arc(0,0,r,dim,1))
  }
  if(!course)for(let j=1;j<=3;j++)if(!clear||j===2)arc(ox,oy,(r+offset)*j/4,corners?'#40805d':'#326952',.8)
- if(corners)dash(()=>arc(0,0,r,dim,1))
+ const rimInk=dim
+ if(corners)dash(()=>arc(0,0,r,rimInk,1))
  if(rose||course){
    for(let a=0;a<360;a+=5){
      const major=a%30===0
@@ -173,8 +174,8 @@ function drawStudy(mode,s,tools,polar,at){
    line(cx-span,23,cx+span,23,edge)
    for(const [i,label] of ['N','E','S','W'].entries()){
      const [u,v]=polar(i*90,1)
-     line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),green,1.8)
-     text(cx+u*(r-14),cy+v*(r-14),label,11,green)
+     line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),rimInk,1.6)
+     text(cx+u*(r-14),cy+v*(r-14),label,11,rimInk)
    }
    for(const [x,y,first,second,ink] of [
      [9,31,fmt(heading),'282 KT',green],[411,31,range+' KM','12 450 FT',green],
@@ -182,11 +183,12 @@ function drawStudy(mode,s,tools,polar,at){
    ]){
      const sign=x<210?1:-1,align=sign===1?'left':'right'
      g.save()
-     g.translate(x+(y<100?0:8*sign),y<100?y:y+31)
-     g.scale(sign,y<100?1:-1)
-     path('M82 0 Q62 19 61 39',bright,null,1.8)
+     // Mirror one continuous stroke so the rail meets the curve without a gap.
+     g.translate(x,y)
+     g.scale(sign,1)
+     g.lineJoin='round'
+     path(y<100?'M0 31V0H82 Q67 14 64 31':'M0 31V0H70 Q73 17 88 31',ink,null,1.35)
      g.restore()
-     line(x,y,x+sign*62,y,ink,1.3);line(x,y,x,y+31,ink,1.3)
      text(x+sign*5,y+10,first,13,ink,align,65)
      text(x+sign*5,y+25,second,11,dim,align,65)
    }
