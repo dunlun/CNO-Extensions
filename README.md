@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.5.0.30 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.31 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
 On the SFB-81, C-75 and AB-4, the independent copilot RWR reuses its last image between display updates. Set `[Display]` → `LimitCopilotRendering = false` for continuous camera rendering, or `CopilotRWR = false` to mirror the pilot screen.
 

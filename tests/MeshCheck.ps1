@@ -107,6 +107,7 @@ class Panel {
  }
  public static void Check(){
  CircleCheck();
+ GaugeCheck();
  GridCheck();
  MapCheck();
  PageTest.Check();
@@ -126,6 +127,52 @@ class Panel {
 $src+=(Slice 'struct Quad' 'readonly List<TextMeshProUGUI>').Replace('Color32','Color')
 $src+=(Slice 'public void Begin' 'public void Text') -replace '(?s)for\(int i=used;.*?SetActive\(false\);','if(used>0)throw new Exception();'
 $src+=(Slice 'public void Fill' 'protected override void OnPopulateMesh')
+$file=Get-Content "$PSScriptRoot\..\Runtime\Gauges.cs" -Raw -Encoding UTF8
+$src+=Slice 'struct GaugeNumber' 'static object Get'
+$src+=Slice 'static readonly Vector2[] ticks' 'void Dial('
+$src+=@'
+ static void GaugeCheck(){
+  var a=new Panel();var b=new Panel();
+  var pct=new GaugeNumber();var deg=new GaugeNumber();
+  for(int n=0;n<10000;n++){
+   float x=50+(n%3)*120,y=70+(n%137),r=39+(n%201)*.1f;
+   a.Begin();b.Begin();
+   if(n%2==0){a.Fill(1,2,3,4,Green);b.Fill(1,2,3,4,Green);}
+   int calls=Mathf.trig;
+   for(int ring=0;ring<2;ring++){
+    float radius=ring==0?r:r*.79f,weight=ring==0?1.8f:r*.10f;
+    a.Arc(x,y,radius,137,403,Edge,weight);
+    float px=0,py=0;
+    for(int j=0;j<=23;j++){
+     float angle=Mathf.Lerp(137,403,j/23f)*Mathf.Deg2Rad;
+     float u=x+radius*(float)Math.Cos(angle),v=y+radius*(float)Math.Sin(angle);
+     if(j>0)b.Line(px,py,u,v,Edge,weight,0);
+     px=u;py=v;
+    }
+   }
+   DialTicks(a,x,y,r);
+   if(n>0 && Mathf.trig!=calls)throw new Exception("fixed dial trig");
+   for(int j=0;j<=20;j++){
+    float angle=(137+13.3f*j)*Mathf.Deg2Rad;
+    float u=(float)Math.Cos(angle),v=(float)Math.Sin(angle),from=r*(j%5==0?.86f:.91f);
+    b.Line(x+from*u,y+from*v,x+r*u,y+r*v,Dim,j%5==0?2:1);
+   }
+   a.End();b.End();
+   if(a.quads.Count!=b.quads.Count)throw new Exception("dial size");
+   for(int j=0;j<a.quads.Count;j++){
+    var u=a.quads[j];var v=b.quads[j];
+    if(u.A!=v.A||u.B!=v.B||u.C!=v.C||u.D!=v.D||u.Ink!=v.Ink||u.Caps!=v.Caps)
+      throw new Exception("dial mismatch");
+   }
+   float value=(n-1000)*.025f;
+   string p=pct.Format(value,"%"),d=deg.Format(value,"\u00b0");
+   if(p!=value.ToString("0")+"%" || d!=value.ToString("0")+"\u00b0" ||
+      !object.ReferenceEquals(p,pct.Format(value,"%")) || !object.ReferenceEquals(d,deg.Format(value,"\u00b0")))
+     throw new Exception("gauge readout");
+  }
+  Console.WriteLine("10000 dial meshes and readouts matched; zero fixed tick and scale trig calls after warm-up");
+ }
+'@
 $file=Get-Content "$PSScriptRoot\..\Runtime\OpenScope.cs" -Raw
 $src+=Slice 'public static void DrawGrid' 'public void Draw('
 $file=Get-Content "$PSScriptRoot\..\Runtime\WideTsd.cs" -Raw

@@ -137,24 +137,31 @@ namespace CnoExtensions
 
         // Moving missile rings miss the per-position cache. Share their 12°
         // samples across pages, preserving the original last endpoint and winding.
+        static Vector2[] Samples(float start,float end,int steps){
+            var points=new Vector2[steps+1];
+            for(int i=0;i<=steps;i++){
+                float a=Mathf.Lerp(start,end,(float)i/steps)*Mathf.Deg2Rad;
+                points[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+            }
+            return points;
+        }
         static class SmallCircle
         {
             public const int Steps=30;
-            public static readonly Vector2[] Points=Build();
-            static Vector2[] Build(){
-                var points=new Vector2[Steps+1];
-                for(int i=0;i<=Steps;i++){
-                    float a=Mathf.Lerp(0,360,(float)i/Steps)*Mathf.Deg2Rad;
-                    points[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
-                }
-                return points;
-            }
+            public static readonly Vector2[] Points=Samples(0,360,Steps);
+        }
+        // A changing fill on one dial shifts later dials in the same mesh.
+        static class DialScale
+        {
+            public const int Steps=23;
+            public static readonly Vector2[] Points=Samples(137,403,Steps);
         }
 
         public void Arc(float cx, float cy, float r, float start, float end, Color ink, float thickness)
         {
             bool smallCircle=r<=60 && start==0 && end==360;
-            int steps = smallCircle?SmallCircle.Steps:Mathf.CeilToInt(Mathf.Abs(end-start) / (r > 60 ? 2f : 12f));
+            bool dial=r<=60 && start==137 && end==403;
+            int steps = smallCircle?SmallCircle.Steps:dial?DialScale.Steps:Mathf.CeilToInt(Mathf.Abs(end-start) / (r > 60 ? 2f : 12f));
             if(steps<=0)return;
             // Reuse an unchanged span only at its original mesh offset.
             if(arcIndex<arcs.Count){
@@ -166,8 +173,8 @@ namespace CnoExtensions
             }else arcs.Add(new ArcRun());
             arcs[arcIndex++]=new ArcRun{First=written,Count=steps,X=cx,Y=cy,Radius=r,
                 Start=start,End=end,Ink=ink,Width=thickness};
-            if(smallCircle){
-                var points=SmallCircle.Points;
+            if(smallCircle || dial){
+                var points=smallCircle?SmallCircle.Points:DialScale.Points;
                 float px=cx+r*points[0].x,py=cy+r*points[0].y;
                 for(int i=1;i<points.Length;i++){
                     float u=cx+r*points[i].x,v=cy+r*points[i].y;

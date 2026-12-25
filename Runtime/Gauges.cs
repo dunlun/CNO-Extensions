@@ -71,6 +71,19 @@ namespace CnoExtensions
             readonly CanvasGroup native;
             readonly bool addedGroup;
             readonly float originalAlpha;
+            GaugeNumber first,second;
+            struct GaugeNumber {
+                float last;
+                string text;
+                // Each field belongs to one fixed readout and suffix.
+                public string Format(float value,string suffix){
+                    if(text==null || value!=last){
+                        text=value.ToString("0")+suffix;
+                        last=value;
+                    }
+                    return text;
+                }
+            }
             static object Get(object obj,string key){return Fleet.Field(obj,key);}
             static TMP_Text Label(object obj,string key){return Get(obj,key) as TMP_Text;}
             public Face(TacScreenPortalMFD host,MonoBehaviour source,RectTransform root,int index)
@@ -183,12 +196,29 @@ namespace CnoExtensions
                 float u=Mathf.Cos(a*Mathf.Deg2Rad),v=Mathf.Sin(a*Mathf.Deg2Rad);
                 p.Line(x+from*u,y+from*v,x+to*u,y+to*v,color,width);
             }
+            static readonly Vector2[] ticks=MakeTicks();
+            static Vector2[] MakeTicks(){
+                var result=new Vector2[21];
+                for(int i=0;i<result.Length;i++){
+                    float a=(137+13.3f*i)*Mathf.Deg2Rad;
+                    result[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                }
+                return result;
+            }
+            static void DialTicks(Panel p,float x,float y,float r){
+                for(int i=0;i<ticks.Length;i++){
+                    var t=ticks[i];
+                    bool major=i%5==0;
+                    float from=r*(major?.86f:.91f);
+                    p.Line(x+from*t.x,y+from*t.y,x+r*t.x,y+r*t.y,Panel.Dim,major?2:1);
+                }
+            }
             void Dial(float x,float y,float r,string title,string value,float amount,Color ink){
                 float end=137+266*Mathf.Clamp01(amount);
                 p.Arc(x,y,r,137,403,Panel.Edge,1.8f);
                 p.Arc(x,y,r*.79f,137,403,Panel.Edge,r*.10f);
                 if(end>137)p.Arc(x,y,r*.79f,137,end,ink,r*.11f);
-                for(int i=0;i<=20;i++)Tick(x,y,137+13.3f*i,r*(i%5==0?.86f:.91f),r,Panel.Dim,i%5==0?2:1);
+                DialTicks(p,x,y,r);
                 Tick(x,y,end,r*.69f,r*1.04f,Color.white,r*.06f);
                 p.Center(x,y-r*.05f,r*1.4f,r*Mathf.Min(.49f,2.1f/Mathf.Max(1,value.Length)),value,ink);
                 p.Center(x,y+r*.48f,r*1.35f,r*.26f,title,Panel.Dim);
@@ -228,8 +258,9 @@ namespace CnoExtensions
                         float x=i==0?46:254,v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
                         Color ink=i==0&&v<.15f?G.Amber:Panel.Green;
                         p.Center(x,18,80,16,i==0?"FUEL":"COLL",Panel.Dim);
-                        for(int j=0;j<20;j++)p.Fill(x-19,127-j*4.9f,38,3.8f,j<Mathf.RoundToInt(v*20)?ink:Panel.Edge);
-                        p.Center(x,149,80,19,(v*100).ToString("0")+"%",ink);
+                        int bars=Mathf.RoundToInt(v*20);
+                        for(int j=0;j<20;j++)p.Fill(x-19,127-j*4.9f,38,3.8f,j<bars?ink:Panel.Edge);
+                        p.Center(x,149,80,19,i==0?first.Format(v*100,"%"):second.Format(v*100,"%"),ink);
                     }
                     Band(168);
                     p.Text(9,191,120,15,"MASS "+mass.text,Panel.Green);
@@ -239,8 +270,9 @@ namespace CnoExtensions
                         float x=w*(i==0?.255f:.745f),v=i==0?ac.GetFuelLevel():ac.GetInputs().throttle;
                         p.Center(x,15,62,14,i==0?"FUEL":"THR",Panel.Dim);
                         var ink=i==0&&v<.15f?G.Amber:Panel.Green;
-                        for(int j=0;j<20;j++)p.Fill(x-13,108-j*4.3f,26,3.2f,j<Mathf.RoundToInt(v*20)?ink:Panel.Edge);
-                        p.Center(x,126,60,16,(100*v).ToString("0")+"%",ink);
+                        int bars=Mathf.RoundToInt(v*20);
+                        for(int j=0;j<20;j++)p.Fill(x-13,108-j*4.3f,26,3.2f,j<bars?ink:Panel.Edge);
+                        p.Center(x,126,60,16,i==0?first.Format(v*100,"%"):second.Format(v*100,"%"),ink);
                     }
                     Band(142);Dial(w/2,187,39,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
                     p.Line(8,229,w-8,229,Panel.Edge);Pair(245,"MASS",mass.text,15);Pair(269,"TWR",twr.text,15);
@@ -303,7 +335,7 @@ namespace CnoExtensions
                     Dial(50,top+step*1.5f,43,"RPM",rpm.text,ratio,ink);
                     if(model==8){
                         float thr=ac.GetInputs().throttle;
-                        Dial(50,top+step*2.5f,43,"THR",(100*thr).ToString("0")+"%",thr,ink);
+                        Dial(50,top+step*2.5f,43,"THR",first.Format(100*thr,"%"),thr,ink);
                     }
                 }else{
                     float left=model==9?.75f:.25f,y=(top+h)/2,r=Mathf.Min(w*.215f,(h-top)*.422f);
@@ -315,9 +347,9 @@ namespace CnoExtensions
             }
             void Nozzle(float angle,float cmd,float range){
                 p.Text(18,16,110,18,"NOZZLE",Panel.Green);
-                p.Text(w-98,16,80,22,angle.ToString("0")+"°",Panel.Green,TextAlignmentOptions.Right);
+                p.Text(w-98,16,80,22,first.Format(angle,"°"),Panel.Green,TextAlignmentOptions.Right);
                 Band(31);p.Text(18,65,58,16,"CMD",Panel.Dim);
-                p.Text(18,89,58,21,cmd.ToString("0")+"°",G.Amber);
+                p.Text(18,89,58,21,second.Format(cmd,"°"),G.Amber);
                 const float x=128,y=52;
                 p.Arc(x,y,77,0,range,Panel.Edge,2);
                 if(angle>0)p.Arc(x,y,68,0,angle,Panel.Curve,5);

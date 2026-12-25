@@ -102,6 +102,12 @@ The independent right-seat RWR camera uses the existing display refresh schedule
 
 In 60-second mock runs with exactly 10 display updates per second, the scheduler enabled 600 camera frames at each of 10, 30, 60, 100 and 120 FPS. At 100 FPS this skips 5,400 of 6,000 potential camera passes. The mock scheduler allocated zero managed bytes after warm-up. These counts exclude Unity camera activation, actual drawing and GPU time. Continuous rendering remains available via `LimitCopilotRendering = false`.
 
+### 0.5.0.31: engine and status gauges
+
+The dial scales share 21 tick directions and 24 arc samples. One visible dial avoids 42 trigonometric calls per refresh for the ticks alone, or 504 across the four VL-49 panels with three dials each. Shared arc samples also cover a cache miss when a changing fill shifts a later dial in the mesh. Moving needles and partial arcs retain their live angles. Fuel and throttle bars round once per column, and unchanged percentage and nozzle readouts reuse their strings.
+
+10,000 mock dials with varying positions, radii and mesh offsets matched the previous fixed arcs and tick vertices, colors and caps. The same test checked percentage and angle formatting and string reuse. These checks do not measure in-game frame time.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.
