@@ -27,7 +27,7 @@ section.zoom{display:block;max-width:850px;margin:auto}
 <nav>
 <label>Orientation<select id="orientation"><option>Heading up</option><option>North up</option></select></label>
 <div class="buttons" role="group" aria-label="Range in kilometers">Range km</div>
-<label>Heading<input id="heading" type="range" min="0" max="359" value="36"><output></output></label>
+<label>Heading<input id="heading" type="range" min="0" max="359" value="22"><output></output></label>
 <label>Target<select id="quality"><option>Identified</option><option>Class only</option><option>Unlocated</option><option>None</option></select></label>
 <label>Base<select id="base"><option>Offset</option><option>On centerline</option><option>No runway</option><option>Unavailable</option></select></label>
 <label><input id="alert" type="checkbox">Missile</label>
@@ -58,7 +58,7 @@ const designs=[
  ['Course deviation','The cyan course arrow follows the runway. The movable bar shows the centerline relative to you, at 0.5 km per dot. Try On centerline at 060°.'],
  ['Wide map','A full-width map keeps the flight and target data in narrow strips. The dashed outer circle marks the selected range.'],
  ['Heading tape','The heading tape stays centered on your nose even in North up. Amber and cyan pointers show the target and base within 60° either side.'],
- ['Open corners','The map fills the space between the header and bottom edge. Four corner readouts leave the center clear.'],
+ ['Open corners','The rings mark 25%, 50%, 75% and 100% of the selected range. Compass ticks and letters follow the map.'],
  ['Intercept','Follow the amber line to the selected track. The dashed line projects 60 seconds of relative motion when velocity is available.'],
  ['Altitude strip','Compare your altitude with the selected track below the map. The horizontal axis uses the selected range.'],
  ['Return to base','The cyan line leads to base. The dashed runway extension and 5 km ticks help line up an approach. Try 060° on centerline.'],
@@ -234,8 +234,8 @@ function render(){
 document.querySelector('nav').oninput=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
 el('reset').onclick=()=>{
  for(const s of document.querySelectorAll('nav select'))s.selectedIndex=0
- el('heading').value=36;el('alert').checked=false;range=40;focusCard(-1)
+ el('heading').value=22;el('alert').checked=false;range=40;focusCard(-1)
 }
-document.fonts.load('16px Chakra').then(()=>focusCard(-1))
+document.fonts.load('16px Chakra').then(()=>focusCard(10))
 </script>
 </html>

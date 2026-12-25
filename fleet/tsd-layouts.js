@@ -66,7 +66,7 @@ function drawStudy(mode,s,tools,polar,at){
    })
    dash(()=>arc(0,0,r,dim,1))
  }
- if(!course)for(let j=1;j<=3;j++)if(!(clear||corners)||j===2)arc(ox,oy,(r+offset)*j/4,'#326952',.8)
+ if(!course)for(let j=1;j<=3;j++)if(!clear||j===2)arc(ox,oy,(r+offset)*j/4,corners?'#40805d':'#326952',.8)
  if(corners)dash(()=>arc(0,0,r,dim,1))
  if(rose||course){
    for(let a=0;a<360;a+=5){
@@ -80,7 +80,7 @@ function drawStudy(mode,s,tools,polar,at){
    pointer(heading,green)
    if(rose&&located)pointer(348,amber)
    if(rose&&base<3)pointer(brg,cyan)
- }else{
+ }else if(!corners){
    const [nx,ny]=polar(0,r-9);text(nx,ny,'N',10,white)
  }
  g.save();g.translate(ox,oy)
@@ -161,12 +161,31 @@ function drawStudy(mode,s,tools,polar,at){
  const target=[s.id,'BRG '+primary,s.rng,'VC '+s.vc,'ALT '+s.alt]
  const colors=[amber,amber,amber,dim,dim]
  if(corners){
-   band(4,416,23)
+   // Leave the orientation or missile annunciator clear inside the raised header.
+   const span=s.alert?80:64
+   for(const side of [-1,1]){
+     const x=cx+side*span
+     band(cx+side*206,x,23,-side)
+     line(x,23,x-side*17,2,bright,1.8)
+     for(const inset of [12,22])line(x-side*inset,20,x-side*(inset+9),7,green,2)
+   }
+   line(cx-span+17,2,cx+span-17,2,bright,1.8)
+   line(cx-span,23,cx+span,23,edge)
+   for(const [i,label] of ['N','E','S','W'].entries()){
+     const [u,v]=polar(i*90,1)
+     line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),green,1.8)
+     text(cx+u*(r-14),cy+v*(r-14),label,11,green)
+   }
    for(const [x,y,first,second,ink] of [
      [9,31,fmt(heading),'282 KT',green],[411,31,range+' KM','12 450 FT',green],
      [9,278,s.id,s.rng,amber],[411,278,'BRG '+primary,'VC '+s.vc,amber]
    ]){
      const sign=x<210?1:-1,align=sign===1?'left':'right'
+     g.save()
+     g.translate(x+(y<100?0:8*sign),y<100?y:y+31)
+     g.scale(sign,y<100?1:-1)
+     path('M82 0 Q62 19 61 39',bright,null,1.8)
+     g.restore()
      line(x,y,x+sign*62,y,ink,1.3);line(x,y,x,y+31,ink,1.3)
      text(x+sign*5,y+10,first,13,ink,align,65)
      text(x+sign*5,y+25,second,11,dim,align,65)
