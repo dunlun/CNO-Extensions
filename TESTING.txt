@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.24 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.25 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.24]
-       Development build 0.5.0.24 ready
+       Loading [CNO Extensions 0.5.0.25]
+       Development build 0.5.0.25 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,14 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - On Inverno, hold 40 km for 35 seconds, 5 km for 35 seconds, then
+    return to 40 km. Check the first zoom change for a hitch. Expect
+    terrain_KiB to settle at 43690, 32768 and 43690 with brightness 1.5.
+  - With the same settings, compare quiet flight and a busy RWR. Check
+    busy_us, quiet_us and p99_ms. Include a camera popup if available.
+  - VL-49: compare both outer TSDs at different ranges with center RWR.
+    UH-90 and SAH-46: cross 12 kt and 9 kt, check drift and hover mode.
+    SFB-81, C-75 and AB-4: verify copilot RWR or mirrored fallback.
   - Hold the same cockpit view for 35 seconds, toggle Left Ctrl + Home
     for 35 seconds, then toggle back for 35 seconds with FrameSummary on.
     Compare layout 33 with -1. Exclude -2 (missing cockpit portal).

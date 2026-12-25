@@ -9,6 +9,8 @@ namespace UnityEngine {
  public class Object {public static implicit operator bool(Object o){return o!=null;}public static void Destroy(object x){}}
  public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}
  public float magnitude{get{return (float)Math.Sqrt(sqrMagnitude);}}
+ public Vector2 normalized{get{return magnitude>0?this*(1/magnitude):zero;}}
+ public static float Dot(Vector2 a,Vector2 b){return a.x*b.x+a.y*b.y;}
  public static Vector2 operator+(Vector2 a,Vector2 b){return new Vector2(a.x+b.x,a.y+b.y);}
  }
  public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return (float)Math.Sqrt(x*x+y*y+z*z);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
@@ -54,7 +56,11 @@ namespace UnityEngine.UI{
 }
 public class FactionHQ:UnityEngine.Object{}
 public class Unit:UnityEngine.Object{public UnitDefinition definition;public TriangulationTrack track;public bool friend;}
-public class Aircraft:Unit{public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();}
+public class Body:UnityEngine.Object{
+ public Vector3 value;public int reads;
+ public Vector3 linearVelocity{get{reads++;return value;}}
+}
+public class Aircraft:Unit{public Body rb;public float radarAlt;public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();}
 public class Manager:UnityEngine.Object{public Set[] hardpointSets={new Set()};}
 public class Set{public List<Weapon> weaponOptions=new List<Weapon>{new Weapon()};}
 public class Weapon:UnityEngine.Object{public WeaponInfo info=new WeaponInfo();}
@@ -100,6 +106,7 @@ namespace CnoEvil.Core{
 }
 namespace CnoExtensions{
  static class Instruments{
+  public static string F(float n,string fmt){return n.ToString(fmt,System.Globalization.CultureInfo.InvariantCulture);}
   public static int reads,charge=82,selected=1;
   public static int ReadCM(Aircraft ac,int[] cm){
    reads++;cm[0]=48;cm[1]=charge;cm[2]=0;cm[3]=-1;return selected;
@@ -434,7 +441,61 @@ namespace CnoExtensions{
   Time.time=0;
   Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
  }
+ static void RotorTest(){
+  var ac=new Aircraft{rb=new Body(),radarAlt=100};
+  var m=new RotorMotion();
+  ac.transform.forward=new Vector3(0,0,1);
+  int n=0;
+  foreach(float speed in new[]{0f,10f,13f,11f,8f}){
+   ac.rb.value=new Vector3(0,1,speed/1.94384f);
+   m.Ready=false;
+   m.Read(ac);m.Read(ac);m.Read(ac);
+   Check(m.Cruising==(n==2||n==3) && Math.Abs(m.Drift.y-speed)<.001f && m.Drift.x==0,"hover thresholds");
+   Check(m.Vertical=="+197" && m.Altitude=="328" && ac.rb.reads==++n,"shared rotor motion");
+  }
+  ac.transform.forward=new Vector3(1,0,0);
+  m.Ready=false;m.Read(ac);
+  Check(Math.Abs(m.Drift.x+8)<.001f && m.Drift.y==0 && m.Heading.StartsWith("HDG 090"),"rotated drift");
+  ac.rb=null;m.Ready=false;m.Read(ac);
+  Check(!m.Available && m.Vertical=="--" && m.GroundSpeed=="GS --","missing rotor body");
+  Console.WriteLine("Rotor motion: three consumers, one velocity read, hover transitions, heading and loss passed");
+ }
+ static void CombatTest(){
+  foreach(int count in new[]{0,16,64,101}){
+   var own=new Aircraft();var sample=new FlightSample{Enhanced=true};
+   var rx=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+   for(int i=0;i<count;i++)rx.ActiveThreats.Add(new RwrThreatEntry{
+    EmitterUnit=new Ship(),RelativeBearing=i*137%360,SignalStrength01=(i%20+1)*.05f,
+    State=i%8==0?RwrThreatState.MissileGuidance:i%4==0?RwrThreatState.Track:RwrThreatState.Search});
+   int missiles=count/8;
+   for(int i=0;i<missiles;i++)rx.ActiveThreats.Add(new RwrThreatEntry{
+    EmitterUnit=new Missile(),RelativeBearing=i*41%360,SignalStrength01=.9f});
+   var panels=new[]{new Panel{cockpit=true},new Panel{cockpit=true},new Panel{cockpit=true}};
+   foreach(int views in new[]{1,3}){
+    Action tick=()=>{
+     foreach(var t in rx.ActiveThreats)t.RelativeBearing=(t.RelativeBearing+.35f)%360;
+     sample.SampleWarning(own,true);
+     for(int i=0;i<views;i++){
+      var p=panels[i];p.Begin();sample.Picture.Draw(p,200,200,132,false);
+      Check(p.text==panels[0].text,"view mismatch");
+     }
+    };
+    for(int i=0;i<50;i++)tick();
+    Check(sample.Air+sample.Sam+sample.Other==count && sample.Missiles==missiles,"combat totals");
+    var timer=new System.Diagnostics.Stopwatch();
+    long start=GC.GetAllocatedBytesForCurrentThread();
+    timer.Start();
+    for(int i=0;i<2000;i++)tick();
+    timer.Stop();
+    long bytes=GC.GetAllocatedBytesForCurrentThread()-start;
+    Check(bytes==0,"combat steady allocations");
+    Console.WriteLine("Mock: {0} emitters + {1} missiles, {2} views: {3:F2} us/refresh, {4} bytes",count,missiles,views,timer.Elapsed.TotalMilliseconds/2,bytes);
+   }
+  }
+ }
  public static void Main(){
+  RotorTest();
+  CombatTest();
   ReadoutTest();
   StabilityTest();
   EmitterTest();

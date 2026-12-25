@@ -211,6 +211,7 @@ namespace CnoExtensions
 
         public void Sample(Aircraft ac,bool collect)
         {
+            if(Motion!=null)Motion.Ready=false;
             SampleWarning(ac,collect);
             Load = Vector3.Dot(ac.accel + Vector3.up, ac.transform.up);
             Peak = Mathf.Max(Peak, Load);
@@ -247,6 +248,7 @@ namespace CnoExtensions
                 if (closing > 5) Ete = Duration(delta.magnitude / closing);
             }
         }
+        public RotorMotion Motion;
     }
 
     sealed partial class Instruments : IDisposable
@@ -571,7 +573,7 @@ namespace CnoExtensions
             if(alert)ui.Center(cx,(bottom+2)*.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
         }
 
-        static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
+        internal static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
         static string Bearing(float n) { return FlightSample.Bearing(n); }
 
         void HeaderPair(string left,string right,Color leftInk,Color rightInk){

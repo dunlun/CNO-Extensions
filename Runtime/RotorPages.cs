@@ -58,8 +58,6 @@ namespace CnoExtensions
         readonly RotorShaft[] shafts;
         readonly IWingAngleGauge wing;
         static readonly Color Cyan=new Color32(121,239,255,255);
-        bool cruising;
-        string heading,agl,vertical;
 
         void Crossbar(float y){
             ui.Fill(4,y-2,w-8,4,Panel.Edge);
@@ -110,21 +108,20 @@ namespace CnoExtensions
                 if(!vl||!rwr)Crossbar(rwr?(uh?339:295):vl?h-32:264);
                 if(uh)Crossbar(rwr?392:343);
             }
-            Vector3 nose=ac.transform.forward;
-            Vector2 forward=new Vector2(nose.x,nose.z).normalized;
-            Vector3 v=ac.rb?ac.rb.linearVelocity:Vector3.zero;
-            Vector2 ground=new Vector2(v.x,v.z)*1.94384f;
-            float speed=ground.magnitude;
-            if(speed>12)cruising=true;
-            if(speed<9)cruising=false;
-            heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
-            agl=F(ac.radarAlt*3.28084f,"0");
-            vertical=ac.rb?F(v.y*196.8504f,"+0;-0;0"):"--";
-            if(!f.MissileAlert)ui.Center(cx,12,76,11,rwr?f.SearchText:!ac.rb?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
+            if(rwr){
+                if(!f.MissileAlert)ui.Center(cx,12,76,11,f.SearchText,Panel.Dim);
+                if(!uh)return;
+            }
+            var motion=f.Motion??(f.Motion=new RotorMotion());
+            motion.Read(ac);
             if(rwr)return;
-            ui.Center(90,12,71,11,"HDG "+heading,Panel.Green);
-            ui.Center(249,12,65,11,"GS "+(ac.rb?F(speed,"0"):"--"),Panel.Green);
-            string ias=ac.rb?F(IndicatedKnots(ac),"0"):"--";
+            bool cruising=motion.Cruising;
+            string agl=motion.Altitude,vertical=motion.Vertical;
+            Vector3 v=motion.Velocity;
+            if(!f.MissileAlert)ui.Center(cx,12,76,11,!motion.Available?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
+            ui.Center(90,12,71,11,motion.Heading,Panel.Green);
+            ui.Center(249,12,65,11,motion.GroundSpeed,Panel.Green);
+            string ias=motion.Available && (uh || cruising)?F(IndicatedKnots(ac),"0"):"--";
             string rpm="--";
             if(uh)foreach(var shaft in shafts)if(shaft){
                 rpm=F(100*shaft.GetRPMRatio(),"0")+"%";break;
@@ -134,14 +131,13 @@ namespace CnoExtensions
             FieldAt(false,.66f,vl?"THR":"COLL",F(ac.GetInputs().throttle*100,"0")+"%",Panel.Green);
             Color fuel=f.Fuel<.15f?G.Amber:Panel.Green;
             FieldAt(true,0,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
-            Vector2 drift=new Vector2(ground.x*forward.y-ground.y*forward.x,Vector2.Dot(ground,forward));
+            Vector2 drift=motion.Drift;
             if(uh)FieldAt(true,.66f,"ALT FT",F(ac.GlobalPosition().y*3.28084f,"0"),Panel.Green);
-            else if(cruising||!ac.rb)FieldAt(true,.66f,"IAS KT",ias,Panel.Green);
+            else if(cruising||!motion.Available)FieldAt(true,.66f,"IAS KT",ias,Panel.Green);
             else Drift(w-29,cy+outer*.66f,vl?17:21,drift);
             bool card=targetCard && targetCard.gameObject.activeSelf;
             float span=w-(card?(vl?98:114):12);
-            string mass="MASS "+F(ac.GetMass()*.001f,"0.0")+" T";
-            var current=ac.weaponManager?ac.weaponManager.currentWeaponStation:null;
+            string mass=vl||uh?"MASS "+F(ac.GetMass()*.001f,"0.0")+" T":null;
             if(vl){
                 Cell(span,0,3,h-16,mass,Panel.Green);
                 Cell(span,1,3,h-16,"TILT "+(wing==null?"--":F(wing.GetWingAngle(),"0")+"°"),Panel.Green);
@@ -159,6 +155,7 @@ namespace CnoExtensions
                     Cell(span,2,3,282,"AFT "+RotorStores.Bay(ac,"cargoBayMount_R"),Panel.Green);
                 }
             }else{
+                var current=ac.weaponManager?ac.weaponManager.currentWeaponStation:null;
                 Cell(span,0,3,282,RotorStores.Name(current),Panel.Green);
                 Cell(span,1,3,282,current==null?"--":current.GetAmmoReadout(),Panel.Green);
                 Cell(span,2,3,282,"BAY "+BayState(ac),Panel.Green);
@@ -171,15 +168,15 @@ namespace CnoExtensions
             if(!uh)return;
             float mid=(343+h)/2;
             ui.Center(cx,360,150,12,cruising?"GROUND TRACK":"DRIFT / 5 KT",Panel.Dim);
-            if(ac.rb && !cruising)Drift(cx,mid,44,drift);
-            else ui.Center(cx,mid,90,23,ac.rb?Bearing(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg):"--",Cyan);
+            if(motion.Available && !cruising)Drift(cx,mid,44,drift);
+            else ui.Center(cx,mid,90,23,motion.Available?Bearing(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg):"--",Cyan);
             for(int i=0;i<2;i++){
                 float x=i==0?55:w-55;
                 ui.Center(x,mid-22,92,12,i==0?"AGL FT":"VS FPM",Panel.Dim);
                 ui.Line(x-42,mid-10,x+42,mid-10,Panel.Edge);
                 ui.Center(x,mid+11,96,23,i==0?agl:vertical,Panel.Green);
             }
-            ui.Center(cx,h-14,315,12,!ac.rb?"--":cruising?"GS "+F(speed,"0")+" KT":
+            ui.Center(cx,h-14,315,12,!motion.Available?"--":cruising?motion.GroundSpeed+" KT":
                 (drift.y<0?"AFT ":"FWD ")+F(Mathf.Abs(drift.y),"0.0")+" KT   /   "+
                 (drift.x<0?"L ":"R ")+F(Mathf.Abs(drift.x),"0.0")+" KT",Cyan);
         }
@@ -200,9 +197,9 @@ namespace CnoExtensions
                 Cell(w-12,3,4,y,flight.MissileText,flight.Missiles>0?G.Missile:Panel.Green);
                 ui.Line(6,y+(uh?13:9),w-6,y+(uh?13:9),Panel.Edge);
                 if(uh){
-                    Cell(w-12,0,3,379,"HDG "+heading,Panel.Green);
-                    Cell(w-12,1,3,379,"AGL "+agl,Panel.Green);
-                    Cell(w-12,2,3,379,"VS "+vertical,Panel.Green);
+                    Cell(w-12,0,3,379,flight.Motion.Heading,Panel.Green);
+                    Cell(w-12,1,3,379,"AGL "+flight.Motion.Altitude,Panel.Green);
+                    Cell(w-12,2,3,379,"VS "+flight.Motion.Vertical,Panel.Green);
                 }
             }
             int[] cm=flight.Countermeasures(ac);

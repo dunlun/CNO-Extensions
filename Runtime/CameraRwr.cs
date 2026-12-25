@@ -15,6 +15,7 @@ namespace CnoExtensions
         Instruments instruments;
         TMP_Text title;
         bool visible;
+        public bool Visible {get{return visible;}}
 
         void Hide(){
             if(!visible)return;

@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.5.0.24 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.25 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
-The shared terrain cache expires after 15 seconds without an active high-resolution map. Returning to the map after that rebuilds the cache. Development builds log local frame timing summaries by default. See [performance history and measurement notes](PERFORMANCE.md).
+Terrain textures expire individually after 15 seconds without a display using them. On Inverno the cache settles at 42.7 MiB at 40 km or 32 MiB at 5 km. Helicopter pages share motion readings. Development builds log local frame timing, receiver activity and estimated terrain memory by default. See [performance history and measurement notes](PERFORMANCE.md).
 
 `HighResolutionTSD = true` uses the active map's terrain with a green tint, per-frame movement, full detail at 5 km and trilinear filtering at longer ranges. The coverage fill is 20% lighter in opacity. Disable this option to restore CNO's relief and update cadence.
 

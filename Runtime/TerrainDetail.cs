@@ -12,13 +12,28 @@ namespace CnoExtensions
         static readonly TerrainPyramid normal=new TerrainPyramid(),lift=new TerrainPyramid();
         static Texture2D source,linear;
         static bool attempted;
-        static float now,lastUse;
+        static float now,lastUse,lastDirect,lastFiltered,lastLift;
+        static int directBytes;
+        public static int RetainedKiB {get{return (directBytes+normal.Bytes+lift.Bytes)/1024;}}
 
         // Keep short page changes cheap, but free both pyramids and the
         // compressed copy if the pilot stays on other pages.
         public static void Trim(float time){
             now=time;
-            if(!ReferenceEquals(source,null) && time-lastUse>=15)Release();
+            if(ReferenceEquals(source,null))return;
+            if(time-lastUse>=15){Release();return;}
+            // Different screens can use different ranges. Age each resource
+            // independently, using the most recent request across all views.
+            if(time-lastFiltered>=15){
+                normal.DropCache();
+                lift.DropCache();
+            }else if(time-lastLift>=15)lift.DropCache();
+            if(linear && time-lastDirect>=15){
+                Object.Destroy(linear);
+                linear=null;
+                directBytes=0;
+                attempted=false;
+            }
         }
 
         public static void Release(){
@@ -26,17 +41,25 @@ namespace CnoExtensions
             lift.Release();
             if(linear)Object.Destroy(linear);
             source=linear=null;
+            directBytes=0;
             attempted=false;
+            lastDirect=lastFiltered=lastLift=now;
         }
 
         public static Texture Get(Texture2D input,float range){
             lastUse=now;
             if(source!=input){Release();source=input;}
+            if(range>5)lastFiltered=now;
             return normal.Get(input,range);
         }
 
         public static Texture Lift(float range){
             if(!(Brightness>1))return null;
+            if(range>5){
+                lastLift=now;
+                var cached=lift.Cached;
+                if(cached)return cached;
+            }
             if(!attempted){
                 attempted=true;
                 if(QualitySettings.activeColorSpace!=ColorSpace.Linear || !source.isDataSRGB ||
@@ -52,6 +75,8 @@ namespace CnoExtensions
                     linear.filterMode=FilterMode.Bilinear;
                     linear.Apply(false,true);
                     Graphics.CopyTexture(source,linear);
+                    directBytes=source.width*source.height/2; // Stock DXT1, one level.
+                    lastDirect=now;
                     Debug.Log("CNO Extensions: TSD gamma lift enabled for "+source.width+"x"+source.height);
                 }catch(System.Exception ex){
                     if(linear)Object.Destroy(linear);
@@ -59,7 +84,11 @@ namespace CnoExtensions
                     Debug.LogWarning("CNO Extensions: terrain tint fallback. "+ex.Message);
                 }
             }
-            return linear?lift.Get(linear,range):null;
+            if(!linear)return null;
+            var result=lift.Get(linear,range);
+            // A failed pyramid also uses the full texture at long range.
+            if(result==linear)lastDirect=now;
+            return result;
         }
     }
 
@@ -67,13 +96,21 @@ namespace CnoExtensions
     {
         RenderTexture filtered;
         bool failed;
+        public int Bytes {get;private set;}
 
-        public void Release(){
+        public RenderTexture Cached {get{return filtered && filtered.IsCreated()?filtered:null;}}
+
+        public void DropCache(){
             if(filtered){
                 filtered.Release();
                 Object.Destroy(filtered);
             }
             filtered=null;
+            Bytes=0;
+        }
+
+        public void Release(){
+            DropCache();
             failed=false;
         }
 
@@ -105,6 +142,11 @@ namespace CnoExtensions
                 if(!filtered.Create())throw new System.InvalidOperationException("Terrain cache unavailable");
                 Graphics.Blit(src,filtered);
                 filtered.GenerateMips();
+                Bytes=0;
+                for(int w=filtered.width,h=filtered.height;;w=System.Math.Max(1,w/2),h=System.Math.Max(1,h/2)){
+                    Bytes+=4*w*h;
+                    if(w==1 && h==1)break;
+                }
                 return filtered;
             }catch(System.Exception ex){
                 Release();

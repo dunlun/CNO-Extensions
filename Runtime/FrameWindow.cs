@@ -3,6 +3,13 @@ using System.Globalization;
 
 namespace CnoExtensions
 {
+    // Snapshot of counts already computed by the display pass.
+    struct DisplayLoad
+    {
+        public bool Receiver,Warning,Copilot,Popup;
+        public int Emitters,Tracks,Missiles,TerrainKiB;
+    }
+
     // Keep a fixed buffer. Only sort and format when closing a window.
     sealed class FrameWindow
     {
@@ -10,13 +17,15 @@ namespace CnoExtensions
         readonly long frequency;
         long start,previous,work,peak,refresh;
         int frames,updates,slow;
+        int samples,contacts,tracks,missiles,warningSamples,busy,crew,popups,terrainKiB;
+        long busyWork,quietWork;
         string profile;
         int mode;
         float range;
 
         public FrameWindow(long ticksPerSecond){frequency=ticksPerSecond;}
 
-        public string Record(long now,long elapsed,bool updated,string name,int layout,float km){
+        public string Record(long now,long elapsed,bool updated,string name,int layout,float km,DisplayLoad load=default(DisplayLoad)){
             string result=null;
             if(name!=profile || layout!=mode || km!=range){
                 result=Finish();
@@ -31,7 +40,24 @@ namespace CnoExtensions
             if(delta*30>frequency)slow++;
             work+=elapsed;
             if(elapsed>peak)peak=elapsed;
-            if(updated){updates++;refresh+=elapsed;}
+            if(updated){
+                updates++;refresh+=elapsed;
+                terrainKiB=load.TerrainKiB;
+                if(layout>=0){
+                    if(load.Copilot)crew++;
+                    if(load.Popup)popups++;
+                    if(load.Receiver){
+                        samples++;
+                        contacts=Math.Max(contacts,load.Emitters);
+                        tracks=Math.Max(tracks,load.Tracks);
+                        missiles=Math.Max(missiles,load.Missiles);
+                        if(load.Warning)warningSamples++;
+                        if(load.Warning || load.Tracks>0 || load.Missiles>0 || load.Emitters>=16){
+                            busy++;busyWork+=elapsed;
+                        }else quietWork+=elapsed;
+                    }
+                }
+            }
             if(now-start>=15*frequency || frames==intervals.Length){
                 result=Finish();
                 start=now;
@@ -49,13 +75,18 @@ namespace CnoExtensions
                 for(int i=frames-count;i<frames;i++)worst+=intervals[i];
                 double us=1000000.0/frequency;
                 result=string.Format(CultureInfo.InvariantCulture,
-                    "Perf {0} layout={1} range={2}km seconds={3:F2} frames={4} fps={5:F1} low1={6:F1} p99_ms={7:F2} over33={8} plugin_us={9:F1} refresh_us={10:F1} peak_us={11:F1}",
+                    "Perf {0} layout={1} range={2}km seconds={3:F2} frames={4} fps={5:F1} low1={6:F1} p99_ms={7:F2} over33={8} plugin_us={9:F1} refresh_us={10:F1} peak_us={11:F1}"+
+                    " rx_samples={12} emitters_max={13} tracks_max={14} missiles_max={15} warnings={16} busy={17} busy_us={18:F1} quiet_us={19:F1} copilot={20} popup={21} terrain_KiB={22}",
                     profile,mode,range,(double)duration/frequency,frames,(double)frames*frequency/duration,
                     (double)count*frequency/worst,intervals[frames-1-frames/100]*us/1000,slow,
-                    work*us/frames,updates==0?0:refresh*us/updates,peak*us);
+                    work*us/frames,updates==0?0:refresh*us/updates,peak*us,
+                    samples,samples==0?-1:contacts,samples==0?-1:tracks,samples==0?-1:missiles,warningSamples,busy,
+                    busy==0?-1:busyWork*us/busy,samples==busy?-1:quietWork*us/(samples-busy),crew,popups,terrainKiB);
             }
             frames=updates=slow=0;
             work=peak=refresh=0;
+            samples=contacts=tracks=missiles=warningSamples=busy=crew=popups=terrainKiB=0;
+            busyWork=quietWork=0;
             return result;
         }
     }

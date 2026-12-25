@@ -6,7 +6,10 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 namespace UnityEngine {
     class Object {
         public static implicit operator bool(Object obj){return obj!=null;}
-        public static void Destroy(Object o){if(o is GameObject)((GameObject)o).destroyed=true;}
+        public static void Destroy(Object o){
+            if(o is GameObject)((GameObject)o).destroyed=true;
+            if(o is Texture2D)((Texture2D)o).destroyed=true;
+        }
     }
     class GameObject:Object {
         public bool activeInHierarchy=true,destroyed;
@@ -30,7 +33,7 @@ namespace UnityEngine {
     static class SystemInfo {public static Rendering.CopyTextureSupport copyTextureSupport=Rendering.CopyTextureSupport.Basic;}
     enum TextureFormat {DXT1}
     class Texture2D:Texture {
-        public bool isDataSRGB;
+        public bool isDataSRGB,destroyed;
         public int mipmapCount=1;
         public TextureFormat format;
         public TextureWrapMode wrapMode;
@@ -157,6 +160,7 @@ class TerrainDetailTest {
         cache.Release();
         overlay.Refresh();
         Check(cache.created && RenderTexture.mips==5,"lost render target recovery");
+        Check(CnoExtensions.TerrainFilter.RetainedKiB==21845,"lost target double count");
         RenderTexture.fail=true;
         map.MapImage=new Sprite();
         overlay.Refresh();
@@ -205,6 +209,48 @@ class TerrainDetailTest {
         overlay.Dispose();
         Check(top.gameObject.destroyed && bottom.gameObject.destroyed,"gamma cleanup");
         CnoExtensions.TerrainFilter.Release();
+        for(int mapIndex=0;mapIndex<3;mapIndex++){
+            int width=mapIndex==0?4096:8192,height=mapIndex==2?8192:4096;
+            var input=new Texture2D(width,height,TextureFormat.DXT1,false,false);
+            CnoExtensions.TerrainFilter.Trim(0);
+            var far=(RenderTexture)CnoExtensions.TerrainFilter.Get(input,40);
+            var farLift=(RenderTexture)CnoExtensions.TerrainFilter.Lift(40);
+            int filteredKiB=mapIndex==1?21845:43690;
+            int nearKiB=width*height/2048;
+            Check(CnoExtensions.TerrainFilter.RetainedKiB==filteredKiB+nearKiB,"initial memory");
+            CnoExtensions.TerrainFilter.Get(input,5);
+            var near=(Texture2D)CnoExtensions.TerrainFilter.Lift(5);
+            int copies=Graphics.copies;
+            for(int i=1;i<=60;i++){
+                CnoExtensions.TerrainFilter.Trim(i);
+                Check(CnoExtensions.TerrainFilter.Get(input,40)==far &&
+                      CnoExtensions.TerrainFilter.Lift(40)==farLift,"shared far views");
+                if(i<=30){
+                    Check(CnoExtensions.TerrainFilter.Get(input,5)==input &&
+                          CnoExtensions.TerrainFilter.Lift(5)==near && !near.destroyed,"mixed zoom");
+                }
+                Check(near.destroyed==(i>=45) && !input.destroyed && Graphics.copies==copies,"direct expiry");
+            }
+            Check(far.created && farLift.created,"far retained");
+            Check(CnoExtensions.TerrainFilter.RetainedKiB==filteredKiB,"far memory");
+            CnoExtensions.TerrainFilter.Get(input,5);
+            near=(Texture2D)CnoExtensions.TerrainFilter.Lift(5);
+            Check(Graphics.copies==copies+1 && !near.destroyed,"direct recovery");
+            for(int i=61;i<=76;i++){
+                CnoExtensions.TerrainFilter.Trim(i);
+                CnoExtensions.TerrainFilter.Get(input,5);
+                Check(CnoExtensions.TerrainFilter.Lift(5)==near && !near.destroyed,"near retained");
+            }
+            Check(!far.created && !farLift.created,"far expiry");
+            Check(CnoExtensions.TerrainFilter.RetainedKiB==nearKiB,"near memory");
+            CnoExtensions.TerrainFilter.Get(input,40);
+            var rebuilt=(RenderTexture)CnoExtensions.TerrainFilter.Lift(40);
+            Check(rebuilt.created && Graphics.copies==copies+1,"far recovery");
+            CnoExtensions.TerrainFilter.Release();
+            Check(!input.destroyed && near.destroyed && !rebuilt.created,"borrowed source");
+            Check(CnoExtensions.TerrainFilter.RetainedKiB==0,"released memory");
+        }
+        Console.WriteLine("All three map sizes: shared zoom, independent expiry and recovery passed");
         Console.WriteLine("Terrain: brightness, motion, mip reuse, zoom, map changes and fallback passed; 10000 moving updates, zero mock allocations");
     }
 }

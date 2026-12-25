@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.24")]
+[assembly: AssemblyVersion("0.5.0.25")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.24")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.25")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -34,6 +34,7 @@ namespace CnoExtensions
         ConfigEntry<float> brightnessSetting;
         ConfigEntry<bool> perfSetting;
         FrameWindow perf;
+        DisplayLoad displayLoad;
         string baseline;
         Aircraft baselineAircraft;
         TacScreenPortalMFD baselineHost;
@@ -88,7 +89,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.5.0.24 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.5.0.25 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -163,6 +164,7 @@ namespace CnoExtensions
             cameraRwr.Dispose();cameraRwrFailed=false;
             contacts.Release();contactFailure=false;nextFontScan=0;
             flight.Reset();
+            flight.Motion=null;
             appliedIcon=null;
             icons.Reset();
             lettering.Restore();
@@ -205,7 +207,7 @@ namespace CnoExtensions
                 long end=Clock.GetTimestamp();
                 string profile=layout<0?baseline:droneOwner?"Q-4D":aircraft && !skipped?Fleet.Names[model]:null;
                 if(!Application.isFocused || Time.timeScale!=1)profile=null;
-                var line=perf.Record(begin,end-begin,previous!=nextUpdate,profile,layout,perfRange);
+                var line=perf.Record(begin,end-begin,previous!=nextUpdate,profile,layout,perfRange,displayLoad);
                 if(line!=null)Logger.LogInfo(line);
             }
         }
@@ -214,6 +216,17 @@ namespace CnoExtensions
             contactFailure=true;
             contacts.Release();
             Logger.LogWarning("HMD contacts disabled for this flight: "+e.Message);
+        }
+
+        void CaptureLoad(){
+            displayLoad.Receiver=flight.HasReceiver;
+            displayLoad.Emitters=flight.Air+flight.Sam+flight.Other;
+            displayLoad.Tracks=flight.Tracks;
+            displayLoad.Missiles=flight.Missiles;
+            displayLoad.Warning=flight.MissileAlert;
+            displayLoad.Copilot=crew!=null && crew.DisplayRoot;
+            displayLoad.Popup=cameraRwr.Visible;
+            displayLoad.TerrainKiB=TerrainFilter.RetainedKiB;
         }
 
         void TrackBaseline(Aircraft ac,TacScreenPortalMFD host)
@@ -258,6 +271,7 @@ namespace CnoExtensions
                 if(perfSetting.Value){
                     if(perf==null)perf=new FrameWindow(Clock.Frequency);
                     layout=0;perfRange=0;
+                    displayLoad=default(DisplayLoad);
                 }else {perf=null;baselineHost=null;baselineAircraft=null;baseline=null;}
                 TerrainFilter.Trim(now);
                 TerrainFilter.Brightness=brightnessSetting.Value;
@@ -282,6 +296,7 @@ namespace CnoExtensions
                     if(!droneOwner){droneOwner=ac;flight.Reset();}
                     if(!DroneRwr.Visible(ac)){drone.Hide();return;}
                     flight.SampleWarning(ac,false,drone);
+                    if(perf!=null)CaptureLoad();
                     drone.Draw(flight,lettering,fontSetting.Value,Info.Location,Logger);
                     return;
                 }
@@ -319,7 +334,11 @@ namespace CnoExtensions
                         page=null;
                     pages[i]=page;
                     if(perf!=null){
-                        if(page is PortalPageTsd){layout|=1<<i;perfRange=page.RangeState;}
+                        if(page is PortalPageTsd){
+                            float km=page.RangeState;
+                            perfRange=(layout&15)!=0 && perfRange!=km?-1:km;
+                            layout|=1<<i;
+                        }
                         else if(page is PortalPageRwr)layout|=16<<i;
                     }
                     if(views[i]!=null && (views[i].Page!=page || !views[i].Valid ||
@@ -373,6 +392,7 @@ namespace CnoExtensions
                     if(crew!=null)crew.Dispose();
                     crew=null;crewTried=false;
                 }
+                if(perf!=null)CaptureLoad();
                 RefreshStores(now);
                 if(fontSetting.Value){
                     if(now>=nextFontScan){

@@ -42,10 +42,34 @@ Combined enabled FPS was 97.46, calculated from total frames divided by total se
 
 Median window 1% lows were 79.5 FPS enabled and 81.4 FPS off. The first enabled window had the only interval over 33.33 ms and a 50.6 FPS low. No individual trigger can be inferred from window summaries. The extension's measured LateUpdate work averaged 13.04 µs enabled versus 0.60 µs during baseline, a difference of about 0.0124 ms per frame. Keep the current terrain quality and use this free-flight run as a reference for later comparisons.
 
+### 0.5.0.25: cache and simulated workload
+
+The 5 km gamma copy and the two filtered textures expire independently after 15 seconds without a request from any display. Mixed near and distant views retain both. The first return to an expired range rebuilds the required resources and may hitch. Image resolution, filtering and brightness are unchanged.
+
+| Map | Previous at 40 km | Settled at 40 km | Settled at 5 km |
+|---|---:|---:|---:|
+| Heartland | 50.7 MiB | 42.7 MiB | 8 MiB |
+| Ignus Archipelago | 37.3 MiB | 21.3 MiB | 16 MiB |
+| Inverno | 74.7 MiB | 42.7 MiB | 32 MiB |
+
+`terrain_KiB` estimates the extension's retained texture data at the last refresh from the DXT1 dimensions and ARGB32 mip chain. Driver allocation, temporary buffers and the game's own textures are excluded.
+
+The offline receiver test advances all bearings, samples once and draws one or three mock panels per refresh. One local run of 2,000 refreshes per case measured:
+
+| Emitters + missiles | One view | Three views |
+|---|---:|---:|
+| 16 + 2 | 2.48 µs | 2.83 µs |
+| 64 + 8 | 11.16 µs | 11.95 µs |
+| 101 + 12 | 25.87 µs | 26.15 µs |
+
+All cases allocated zero managed bytes after warm-up. The mock excludes Unity rendering and most cockpit processing. Rotor tests checked three consumers sharing one velocity read, hysteresis, heading-relative drift and missing velocity. Actual combat FPS, GPU memory, helicopter layouts and copilot behavior still need flight measurements.
+
+For each timing window, `rx_samples` counts refreshes with a valid receiver. `emitters_max`, `tracks_max` (locks plus guidance) and `missiles_max` are separate peaks. `warnings`, `copilot` and `popup` count refreshes with active warnings, an independent copilot display and an EOTS popup respectively. `busy` counts receiver samples with a lock, guidance, missile, warning or at least 16 emitters. `busy_us` and `quiet_us` average the full extension refresh work in those two groups. A missing group reports -1. These are local counts from existing readings. No additional sensor scans are performed.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.
 
-`[Diagnostics] FrameSummary = true` writes `Perf` lines to BepInEx/LogOutput.log. Set false to disable. Copy the log before restarting. No telemetry leaves the machine. Each window covers roughly 15 seconds or 8192 frames, with partial windows retained at transitions after 5 seconds and 100 intervals. Focus loss and time scales other than 1 interrupt sampling. Layout -1 is the extension toggle baseline. Bits 0–3 mark TSD slots and 4–7 RWR slots in left/right/center/lower order. Range is the last tracked TSD's setting; baseline range is unobserved.
+`[Diagnostics] FrameSummary = true` writes `Perf` lines to BepInEx/LogOutput.log. Set false to disable. Copy the log before restarting. No telemetry leaves the machine. Each window covers roughly 15 seconds or 8192 frames, with partial windows retained at transitions after 5 seconds and 100 intervals. Focus loss and time scales other than 1 interrupt sampling. Layout -1 is the extension toggle baseline. Bits 0–3 mark TSD slots and 4–7 RWR slots in left/right/center/lower order. Mixed TSD ranges log `range=-1km`; baseline range is unobserved.
 
 FPS measures Unity LateUpdate cadence before generated frames. `low1` is the reciprocal of mean duration for the slowest 1% of intervals. `p99_ms` is the nearest-rank 99th percentile. `over33` counts intervals longer than 1/30 s. `plugin_us`, `refresh_us` and `peak_us` measure mean, refresh-frame mean and maximum elapsed time inside the extension's LateUpdate work. These exclude later Unity rendering, GPU work, other callbacks and summary formatting. A slow frame alone cannot identify its cause.
