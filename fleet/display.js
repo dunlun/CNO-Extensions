@@ -44,10 +44,11 @@ function pen(w,h){
   for(let i=4;i<20;i+=6)line(x+side*i,y+2,x+side*(i+3),y-2,green,1.4)
  }
  box(0,0,w,h,dark);box(1,1,w-2,h-2,'#198052',false)
-  function caution(cx,half,top,bottom,alert,phase=true){
+  function caution(cx,half,top,bottom,alert,phase=true,divider=false){
     const slope=Math.min(17,half*.21),cap=half-slope
-    const frame=`M${cx-half} ${bottom}L${cx-cap} ${top}H${cx+cap}L${cx+half} ${bottom}Z`
+    const frame=`M${cx-half} ${bottom}L${cx-cap} ${top}H${cx+cap}L${cx+half} ${bottom}${divider?'':'Z'}`
     path(frame,bright,alert?(phase?'#cc0a10':'#400409'):null,1.5)
+    if(divider)line(1,bottom,w-1,bottom,bright,.8)
     for(const side of [-1,1])for(const offset of [.08,.17]){
       const x=cx+side*(half*(1-offset)-slope*.15)
       line(x,bottom-(bottom-top)*.15,x-side*slope*.7,top+(bottom-top)*.15,
@@ -57,7 +58,7 @@ function pen(w,h){
   }
   function warningHeader(alert,phase=true){
     const half=alert?80:64
-    caution(210,half,2,22,alert,phase)
+    caution(210,half,2,22,alert,phase,true)
   }
   return {canvas,g,line,arc,box,text,path,band,caution,warningHeader}
 }

@@ -507,7 +507,7 @@ namespace CnoExtensions
             ui.Begin();
             if(wideTerrain && !rotor){
                 DrawMap(ac,flight,frames);
-                if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash);
+                if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash,frames);
                 ui.End();
                 return;
             }
@@ -532,7 +532,9 @@ namespace CnoExtensions
             }
             if (rwr) Receiver(ac,flight); else if(!rotor)Tactical(ac,flight);
             if(flight.MissileAlert || (rwr && frames && flight.Enhanced))
-                Banner(flight.MissileAlert,flight.Flash);
+                Banner(flight.MissileAlert,flight.Flash,rwr && !rotor && frames);
+            else if(rwr && !rotor && frames)
+                ui.Line(1,MapLayout.HeaderBottom,w-1,MapLayout.HeaderBottom,Panel.Curve,.8f);
             ui.End();
         }
 
@@ -544,9 +546,9 @@ namespace CnoExtensions
         float BannerHalf {
             get {return !compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
         }
-        void Banner(bool alert,bool flash)
+        void Banner(bool alert,bool flash,bool divider)
         {
-            // Keep the central bracket independent of the side readouts.
+            // The single divider also closes the bracket, avoiding a double stroke.
             float bottom=!rotor && (wideTerrain || Page is PortalPageRwr)?MapLayout.HeaderBottom:17;
             float inset=(bottom-2)*.15f;
             float half=BannerHalf;
@@ -554,7 +556,8 @@ namespace CnoExtensions
             if(alert)ui.Band(cx-cap,cx+cap,2,cx-half,cx+half,bottom,
                              flash?new Color32(204,10,16,255):new Color32(64,4,9,255));
             ui.Line(cx-cap,2,cx+cap,2,Panel.Curve,1.3f);
-            ui.Line(cx-half,bottom,cx+half,bottom,Panel.Curve,1.3f);
+            if(divider)ui.Line(1,bottom,w-1,bottom,Panel.Curve,.8f);
+            else ui.Line(cx-half,bottom,cx+half,bottom,Panel.Curve,1.3f);
             Color stripe=alert?(flash?(Color)new Color32(255,100,100,255):AlertRed):Panel.Green;
             for(int side=-1;side<=1;side+=2){
                 ui.Line(cx+side*cap,2,cx+side*half,bottom,Panel.Curve,1.3f);

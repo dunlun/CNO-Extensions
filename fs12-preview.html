@@ -23,7 +23,7 @@ footer{margin-top:12px;font-size:13px}#status{color:#81e7ad}
 <main>
 <header><h1>FS-12 <span style="color:#80a0a9">/</span> Revoker</h1><small>COCKPIT PREVIEW · SIMULATED DATA</small></header>
 <nav>
-<div class="group" id="version"><button aria-pressed="false">Before · 0.5.0.17</button><button aria-pressed="true">Installed · 0.5.0.18</button></div>
+<div class="group" id="version"><button aria-pressed="false">Bars · 0.5.0.17</button><button aria-pressed="false">Installed · 0.5.0.18</button><button aria-pressed="true">Thin line · 0.5.0.19</button></div>
 <div class="group" id="view"><button aria-pressed="true">Cockpit</button><button aria-pressed="false">Weapons close-up</button></div>
 <label>Station<select id="station"></select></label>
 <label><input id="alert" type="checkbox">Missile warning</label>
@@ -36,7 +36,7 @@ footer{margin-top:12px;font-size:13px}#status{color:#81e7ad}
 face='Chakra'
 const $=id=>document.getElementById(id)
 const photo=$('photo'),stage=$('stage'),atlas=new Image(),ref=new Image(),terrain=new Image()
-let before=false,closeup=false,ready=false
+let before=false,divider=true,closeup=false,ready=false
 const w=421.4847,h=296,c=w/2,cy=158,r=125.5,outer=r+8.785
 const red='#ff665c',cyan='#79efff',rad=Math.PI/180
 const stations=['AAM-29','250 KG','IRM-S2','GUN 20MM ROT','IRM-S2','250 KG','AAM-29']
@@ -122,7 +122,7 @@ function screen(rwr){
  }
  box(5,4.5,46,15,green,false);text(28,12,rwr?'RWR':'TSD',10)
  if(before)for(const side of [-1,1])band(c+side*(c-4),c+side*80,24,-side)
- caution(c,80,2,22,alert)
+ caution(c,80,2,22,alert,true,divider)
  return canvas
 }
 function storesView(){
@@ -169,12 +169,15 @@ function render(){
   place(screen(true),[1003,611,1440,611,1453,936,1003,936])
   place(storesView(),[872,984,1135,984,1136,1125,871,1125])
  }
- $('status').textContent=before?'0.5.0.17 · Header bars · 270-unit wingspan':'0.5.0.18 · Open headers · 199-unit wingspan'
+ $('status').textContent=before?'0.5.0.17 · Header bars · 270-unit wingspan':divider?'0.5.0.19 · Thin divider · 199-unit wingspan':'0.5.0.18 · Open headers · 199-unit wingspan'
 }
 for(const id of ['version','view'])$(id).onclick=e=>{
  if(e.target.tagName!=='BUTTON')return
  for(const b of $(id).children)b.setAttribute('aria-pressed',b===e.target)
- if(id==='version')before=e.target===$(id).firstElementChild
+ if(id==='version'){
+  before=e.target===$(id).firstElementChild
+  divider=e.target===$(id).lastElementChild
+ }
  else closeup=e.target===$(id).lastElementChild
  render()
 }

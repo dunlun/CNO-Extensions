@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.5.0.18 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.19 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
-The fixed-wing 09B and RWR headers retain the center bracket with open space below the side readouts. Wide RWR pages center each data group between separators and use the map's ring center and radius where space permits. Compact and rotorcraft scopes keep their dedicated dimensions.
+The fixed-wing 09B and RWR headers share a thin green divider that also forms the bottom of the center bracket. Wide RWR pages center each data group between separators and use the map's ring center and radius where space permits. Compact and rotorcraft scopes keep their dedicated dimensions.
 
 The FS-12 stores page fits the rear view to the artwork's aspect ratio. Hardpoint and selection markers follow the narrower projection.
 
