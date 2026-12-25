@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.5.0.20 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
+**0.5.0.21 development build** · [Published 0.4.6 fleet test](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.4.6)
 
-`HighResolutionTSD = true` uses the active map's original terrain sprite on wide TSD pages with a green UI tint. It inherits the native position, rotation, visibility and zoom. This avoids enlarging CNO-EVIL's 512 × 512 relief at short range. The game still controls loaded texture quality and cockpit render resolution. Set the option to `false` for the previous relief and contrast.
+`HighResolutionTSD = true` uses the active map's terrain texture with a green tint. The terrain follows the aircraft each frame and uses CNO's rotation, visibility and zoom. The 5 km view samples the original directly. At longer ranges, trilinear filtering uses a mipmapped texture shared between displays (up to 21.3 MiB retained for the stock maps, plus a temporary downsampling buffer of up to 64 MiB during creation). Terrain opacity increased from 185 to 222 out of 255. Set the option to `false` for CNO's original relief and update cadence.
 
 The fixed-wing 09B and RWR headers share a thin green divider that also forms the bottom of the center bracket. Wide RWR pages center each data group between separators and use the map's ring center and radius where space permits. Compact and rotorcraft scopes keep their dedicated dimensions.
 

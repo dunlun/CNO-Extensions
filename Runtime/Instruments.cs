@@ -505,7 +505,7 @@ namespace CnoExtensions
         public void Refresh(Aircraft ac, FlightSample flight, bool frames)
         {
             bool rwr = Page is PortalPageRwr;
-            if(terrainDetail!=null)terrainDetail.Refresh();
+            if(terrainDetail!=null)terrainDetail.Refresh(Page.RangeState);
             ui.Begin();
             if(wideTerrain && !rotor){
                 DrawMap(ac,flight,frames);

@@ -6,33 +6,83 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 namespace UnityEngine {
     class Object {
         public static implicit operator bool(Object obj){return obj!=null;}
-        public static void Destroy(GameObject o){o.destroyed=true;}
+        public static void Destroy(Object o){if(o is GameObject)((GameObject)o).destroyed=true;}
     }
-    class GameObject:Object {public bool activeInHierarchy=true,destroyed;}
-    class Sprite:Object {public Object texture=new Object();}
-    struct Color32 {public Color32(byte r,byte g,byte b,byte a){}}
+    class GameObject:Object {
+        public bool activeInHierarchy=true,destroyed;
+        public T AddComponent<T>() where T:new(){
+            T item=new T();G.created++;G.child=item as RawImage;return item;
+        }
+    }
+    struct Vector2 {
+        public float x,y;
+        public Vector2(float x,float y){this.x=x;this.y=y;}
+        public static bool operator!=(Vector2 a,Vector2 b){return a.x!=b.x||a.y!=b.y;}
+        public static bool operator==(Vector2 a,Vector2 b){return !(a!=b);}
+        public override int GetHashCode(){return 0;}
+        public override bool Equals(object b){return b is Vector2 && this==(Vector2)b;}
+    }
+    class RectTransform {public GameObject gameObject=new GameObject();public Vector2 anchoredPosition;}
+    class Sprite:Object {public Texture texture=new Texture();}
+    struct Color32 {public byte alpha; public Color32(byte r,byte g,byte b,byte a){alpha=a;}}
+    enum RenderTextureFormat {ARGB32}
+    enum FilterMode {Bilinear,Trilinear}
+    enum TextureWrapMode {Clamp}
+    class Texture:Object {public int width=4096,height=4096;}
+    class RenderTexture:Texture {
+        public static RenderTexture active;
+        public static int temps,mips;
+        public static bool fail;
+        public string name;
+        public FilterMode filterMode;
+        public TextureWrapMode wrapMode;
+        public bool useMipMap,autoGenerateMips,created;
+        public RenderTexture(int w,int h,int d,RenderTextureFormat f){width=w;height=h;}
+        public bool Create(){return created=!fail;}
+        public void Release(){created=false;}
+        public bool IsCreated(){return created;}
+        public void GenerateMips(){mips++;}
+        public static RenderTexture GetTemporary(int w,int h,int d,RenderTextureFormat f){
+            temps++;return new RenderTexture(w,h,d,f);
+        }
+        public static void ReleaseTemporary(RenderTexture t){temps--;}
+    }
+    static class Graphics {
+        public static void Blit(Texture a,RenderTexture b){
+            if(a.width!=2*b.width||a.height!=2*b.height)throw new Exception("downsample");
+            RenderTexture.active=b;
+        }
+    }
+    static class Debug {public static void LogWarning(string message){}}
+}
+class Aircraft:UnityEngine.Object {
+    public float x=300,z=-200;
+    public Aircraft GlobalPosition(){return this;}
 }
 namespace UnityEngine.UI {
     class Image:UnityEngine.Object {
         public GameObject gameObject=new GameObject();
         public object transform=new object();
+        public RectTransform rectTransform=new RectTransform();
         public bool enabled=true,raycastTarget=true;
         public int writes;
         Sprite current;
         public Sprite sprite {get{return current;}set{writes++;current=value;}}
     }
+    class RawImage:Image {
+        public Color32 color;
+        Texture current;
+        public Texture texture {get{return current;}set{writes++;current=value;}}
+    }
 }
 namespace CnoEvil.Core {
     static class PortalMFDGraphics {
         public static int created;
-        public static Image child;
+        public static RawImage child;
         public static object parent;
-        public static object Stretch(string name,object owner,float inset){
+        public static RectTransform Stretch(string name,object owner,float inset){
             if(inset!=0)throw new Exception("terrain alignment");
-            return parent=owner;
-        }
-        public static Image AddImage(object rect,Color32 ink,object shape){
-            created++;return child=new Image();
+            parent=owner;return new RectTransform();
         }
     }
 }
@@ -57,17 +107,39 @@ class TerrainDetailTest {
         original.gameObject.activeInHierarchy=true;
         overlay.Refresh();
         var child=G.child;
+        var cache=child.texture as RenderTexture;
         Check(!original.enabled && child.enabled && !child.raycastTarget && G.parent==original.transform &&
-              child.sprite==map.MapImage && original.sprite==old,"native sprite and transform");
+              child.color.alpha==222 && original.sprite==old,"terrain tint and transform");
+        Check(cache.width==2048 && cache.height==2048 && cache.useMipMap && cache.filterMode==FilterMode.Trilinear &&
+              RenderTexture.active==null && RenderTexture.mips==1,"mip chain");
+        var ac=new Aircraft();
+        overlay.Move(ac,.5f);
+        Check(original.rectTransform.anchoredPosition==new Vector2(-150,100),"terrain translation");
         long start=GC.GetAllocatedBytesForCurrentThread();
-        for(int i=0;i<10000;i++)overlay.Refresh();
+        for(int i=0;i<10000;i++){overlay.Refresh();ac.x++;overlay.Move(ac,.5f);}
         long bytes=GC.GetAllocatedBytesForCurrentThread()-start;
-        Check(bytes==0 && child.writes==1,"steady terrain refresh");
+        Check(bytes==0 && child.writes==1 && RenderTexture.mips==1,"steady terrain refresh");
+        overlay.Refresh(5);
+        Check(child.texture==map.MapImage.texture,"close range");
+        overlay.Refresh(80);
+        Check(child.texture==cache && RenderTexture.mips==1,"zoom reuse");
         for(int i=0;i<3;i++){
             map.MapImage=new Sprite();
+            map.MapImage.texture.width=i==0?4096:8192;
+            map.MapImage.texture.height=i==2?8192:4096;
             overlay.Refresh();
-            Check(child.sprite==map.MapImage && G.created==1,"map switch");
+            Check(child.texture.width==2048 && child.texture.height==(i==1?1024:2048) &&
+                  !cache.created && RenderTexture.temps==0 && G.created==1,"map switch");
+            cache=(RenderTexture)child.texture;
         }
+        cache.Release();
+        overlay.Refresh();
+        Check(cache.created && RenderTexture.mips==5,"lost render target recovery");
+        RenderTexture.fail=true;
+        map.MapImage=new Sprite();
+        overlay.Refresh();
+        Check(child.texture==map.MapImage.texture && !cache.created,"GPU fallback");
+        RenderTexture.fail=false;
         map.MapImage.texture=null;
         overlay.Refresh();
         Check(original.enabled && !child.enabled,"missing texture fallback");
@@ -80,6 +152,7 @@ class TerrainDetailTest {
         overlay=new CnoExtensions.TerrainDetail(original);
         overlay.Refresh();overlay.Dispose();
         Check(!original.enabled && G.created==1,"disabled source");
-        Console.WriteLine("Terrain: source reuse, map switches, loss and restoration passed; 10000 unchanged updates, zero mock allocations");
+        CnoExtensions.TerrainFilter.Release();
+        Console.WriteLine("Terrain: brightness, motion, mip reuse, zoom, map changes and fallback passed; 10000 moving updates, zero mock allocations");
     }
 }

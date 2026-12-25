@@ -10,11 +10,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.5.0.20")]
+[assembly: AssemblyVersion("0.5.0.21")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.20")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.5.0.21")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -75,7 +75,7 @@ namespace CnoExtensions
             toggle = Config.Bind("Display", "Toggle", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftControl),
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
-            Logger.LogInfo("Development build 0.5.0.20 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
+            Logger.LogInfo("Development build 0.5.0.21 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+F10 toggles original displays.");
         }
 
         static Plugin instance;
@@ -163,6 +163,7 @@ namespace CnoExtensions
                 views[i]=null;
                 pages[i]=null;
             }
+            TerrainFilter.Release();
             if (stores != null) stores.Dispose();
             stores = null;
             if(center!=null)center.Dispose();
@@ -176,6 +177,10 @@ namespace CnoExtensions
         void LateUpdate()
         {
             UpdateDisplays();
+            try{
+                for(int i=0;i<views.Length;i++)
+                    if(views[i]!=null)views[i].MoveTerrain(aircraft);
+            }catch(Exception e){Report("Terrain motion",e);}
             if(contactFailure)return;
             try{contacts.Frame(aircraft);}
             catch(Exception e){ContactError(e);}

@@ -59,6 +59,12 @@ namespace CnoExtensions
         public readonly bool MapRequested;
         public readonly bool DetailRequested;
         TerrainDetail terrainDetail;
+        float nativeMapRadius;
+        public void MoveTerrain(Aircraft ac){
+            if(terrainDetail==null)return;
+            float range=Page.RangeState;
+            if(range>0)terrainDetail.Move(ac,nativeMapRadius/(range*1000f));
+        }
         readonly bool wideTerrain;
         readonly MapLayout mapLayout;
         TextMeshProUGUI nativeCard;
@@ -110,6 +116,7 @@ namespace CnoExtensions
                 var terrain=clip.Find("TerrainRot/Terrain").GetComponent<Image>();
                 if(terrain){
                     terrainDetail=new TerrainDetail(terrain);
+                    nativeMapRadius=native;
                     restore.Add(terrainDetail.Dispose);
                 }
             }
