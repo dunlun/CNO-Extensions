@@ -33,11 +33,18 @@ namespace CnoExtensions
 
         static bool Near(Vector2 a,Vector2 b){
             // Squared chord for 15 degrees, including the boundary and north wrap.
-            return (a-b).sqrMagnitude<=.068149f;
+            float x=a.x-b.x,y=a.y-b.y;
+            return x*x+y*y<=.068149f;
         }
-        float Clearance(Vector2 p){
+        float Clearance(Vector2 p,float best){
             float nearest=float.MaxValue;
-            for(int i=0;i<count;i++)nearest=Math.Min(nearest,(positions[i]-p).sqrMagnitude);
+            for(int i=0;i<count;i++){
+                float x=positions[i].x-p.x,y=positions[i].y-p.y;
+                float squared=x*x+y*y;
+                // Adding more neighbours can only reduce the minimum.
+                if(squared<=best)return squared;
+                if(squared<nearest)nearest=squared;
+            }
             return nearest;
         }
         public bool Place(Vector2 dir,float radius,float min,float max,float gap,out Vector2 pos){
@@ -48,15 +55,21 @@ namespace CnoExtensions
                 for(int j=0;j<i;j++)
                     if(Near(dir,directions[j]) && Near(directions[i],directions[j]))return false;
             }
-            float best=Clearance(pos),required=gap*gap;
+            float best=Clearance(pos,-1),required=gap*gap;
+            bool atMax=radius>=max,atMin=radius<=min;
             // Only move along the actual bearing. Prefer outward on equal offsets.
             for(int step=1;step<=32 && best<required;step++){
                 float delta=(max-min)*step/32;
                 for(int sign=1;sign>=-1 && best<required;sign-=2){
-                    Vector2 candidate=dir*Math.Min(max,Math.Max(min,radius+delta*sign));
-                    float clearance=Clearance(candidate);
+                    if(sign>0?atMax:atMin)continue;
+                    float trial=radius+delta*sign;
+                    if(sign>0 && trial>=max)atMax=true;
+                    if(sign<0 && trial<=min)atMin=true;
+                    Vector2 candidate=dir*Math.Min(max,Math.Max(min,trial));
+                    float clearance=Clearance(candidate,best);
                     if(clearance>best){best=clearance;pos=candidate;}
                 }
+                if(atMax && atMin)break;
             }
             directions[count]=dir;positions[count++]=pos;
             return true;
@@ -116,8 +129,10 @@ namespace CnoExtensions
         }
         bool Place(Vector2 direction,float distance,int level){
             Vector2 pos=direction*(.26f+.56f*distance);
-            for(int j=0;j<count;j++)
-                if((marks[j].position-pos).sqrMagnitude<.27f*.27f)return false;
+            for(int j=0;j<count;j++){
+                float x=marks[j].position.x-pos.x,y=marks[j].position.y-pos.y;
+                if(x*x+y*y<.27f*.27f)return false;
+            }
             marks[count++]=new Mark{position=pos,direction=direction,level=level,id="M"};
             return true;
         }

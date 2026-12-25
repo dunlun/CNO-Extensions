@@ -66,6 +66,18 @@ All cases allocated zero managed bytes after warm-up. The mock excludes Unity re
 
 For each timing window, `rx_samples` counts refreshes with a valid receiver. `emitters_max`, `tracks_max` (locks plus guidance) and `missiles_max` are separate peaks. `warnings`, `copilot` and `popup` count refreshes with active warnings, an independent copilot display and an EOTS popup respectively. `busy` counts receiver samples with a lock, guidance, missile, warning or at least 16 emitters. `busy_us` and `quiet_us` average the full extension refresh work in those two groups. A missing group reports -1. These are local counts from existing readings. No additional sensor scans are performed.
 
+### 0.5.0.26: crowded receiver comparison
+
+The missile placement search skips repeated endpoints and stops checking a candidate as soon as its minimum separation cannot beat the current best. Cockpit and Q-4D overlap checks use squared component distances. The reference test matched all 116,021 placement decisions and coordinates across 5,000 randomized layouts.
+
+| Three mock panels, moving bearings | 0.5.0.25 rerun | 0.5.0.26 |
+|---|---:|---:|
+| 16 emitters + 2 missiles | 2.80 µs | 2.38 µs |
+| 64 emitters + 8 missiles | 12.34 µs | 8.90 µs |
+| 101 emitters + 12 missiles | 26.74 µs | 13.83 µs |
+
+These are elapsed times per receiver refresh over 2,000 iterations per case, with zero managed allocations after warm-up. Flight FPS and Unity rendering costs are outside this test.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

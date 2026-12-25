@@ -199,7 +199,53 @@ namespace CnoExtensions{
   Check(GC.GetAllocatedBytesForCurrentThread()==before,"unchanged map card allocations");
   Console.WriteLine("{0} TSD layouts: corner clearance, range scaling, degraded tracks and cached target card passed",layouts);
  }
+ // Exhaustive candidate scan from 0.5.0.25, including clamped repeats.
+ static bool ReferencePlace(Vector2[] dirs,Vector2[] points,int n,Vector2 dir,float radius,
+                             float min,float max,float gap,out Vector2 pos){
+  pos=dir*Math.Min(max,Math.Max(min,radius));
+  for(int i=0;i<n;i++){
+   if((dir-dirs[i]).sqrMagnitude>.068149f)continue;
+   for(int j=0;j<i;j++)
+    if((dir-dirs[j]).sqrMagnitude<=.068149f && (dirs[i]-dirs[j]).sqrMagnitude<=.068149f)return false;
+  }
+  float best=-1;
+  for(int trial=0;trial<=64 && best<gap*gap;trial++){
+   int step=(trial+1)/2;
+   float delta=(max-min)*step/32;
+   var candidate=dir*Math.Min(max,Math.Max(min,radius+(trial%2==1?delta:-delta)));
+   float clearance=float.MaxValue;
+   for(int j=0;j<n;j++)clearance=Math.Min(clearance,(points[j]-candidate).sqrMagnitude);
+   if(clearance>best){best=clearance;pos=candidate;}
+  }
+  return true;
+ }
+ static void LayoutEquivalence(){
+  var rng=new System.Random(412);
+  var layout=new MissileLayout();
+  var dirs=new Vector2[16];var points=new Vector2[16];
+  int attempts=0;
+  for(int frame=0;frame<5000;frame++){
+   layout.Clear();
+   int n=0;
+   bool cockpit=frame%2==0;
+   float min=cockpit?.26f:36,gap=cockpit?.24f:35;
+   for(int i=0;i<32 && n<16;i++){
+    float angle=(frame%3==0?rng.Next(-16,17):rng.Next(360))*Mathf.Deg2Rad;
+    var dir=new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle));
+    float max=cockpit?.82f:dir.y<0 && Math.Abs(dir.x)<.53f?108:130;
+    float radius=i%4==0?min:i%4==1?max:min+(max-min)*(float)rng.NextDouble();
+    Vector2 expected,actual;
+    bool accepted=ReferencePlace(dirs,points,n,dir,radius,min,max,gap,out expected);
+    bool shown=layout.Place(dir,radius,min,max,gap,out actual);
+    Check(accepted==shown && expected.x==actual.x && expected.y==actual.y,"missile layout equivalence");
+    if(accepted){dirs[n]=dir;points[n++]=expected;}
+    attempts++;
+   }
+  }
+  Console.WriteLine("{0} missile placements matched exhaustive search exactly",attempts);
+ }
  static void ScopeTest(){
+  LayoutEquivalence();
   MapTest();
   for(int n=3500;n<=5200;n++){
    float width=n*.1f;

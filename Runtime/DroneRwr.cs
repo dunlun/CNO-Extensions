@@ -108,7 +108,10 @@ namespace CnoExtensions
                     if(!layout.Place(dir,Mathf.Min(max,item.radius),36,max,35,out pos))continue;
                 }else{
                     bool overlap=false;
-                    for(int j=0;j<n;j++)if((placed[j]-pos).sqrMagnitude<34*34){overlap=true;break;}
+                    for(int j=0;j<n;j++){
+                        float dx=placed[j].x-pos.x,dy=placed[j].y-pos.y;
+                        if(dx*dx+dy*dy<34*34){overlap=true;break;}
+                    }
                     if(overlap || (alert && pos.y< -108 && Mathf.Abs(pos.x)<66))continue;
                     order.Remember(item.emitter);
                 }
