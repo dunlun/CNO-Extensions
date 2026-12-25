@@ -35,7 +35,10 @@ namespace CnoExtensions
                 var matrix=r.localToWorldMatrix;
                 float l=1e9f,t=1e9f,b=-1e9f,right=-1e9f;
                 bool behind=false;
+                // Flat bounds share corners. Skip only exactly equal coordinates.
+                int duplicate=(min.x==max.x?1:0)|(min.y==max.y?2:0)|(min.z==max.z?4:0);
                 for(int i=0;i<8;i++){
+                    if((i&duplicate)!=0)continue;
                     var corner=new Vector3((i&1)==0?min.x:max.x,(i&2)==0?min.y:max.y,(i&4)==0?min.z:max.z);
                     var v=camera.WorldToViewportPoint(matrix.MultiplyPoint3x4(corner));
                     if(v.z<=0){behind=true;break;}
@@ -64,11 +67,14 @@ namespace CnoExtensions
         }
         public void Line(Panel panel,float x,float y,float u,float v,Color ink,float width){
             float dx=u-x,dy=v-y,start=0;
+            float left=Mathf.Min(x,u),right=Mathf.Max(x,u),top=Mathf.Min(y,v),bottom=Mathf.Max(y,v);
             Color dim=ink;dim.a*=.4f;
             // Merge overlapping intervals so multiple instruments cannot compound the fade.
             while(start<1){
                 float first=1,last=1;
                 foreach(var b in boxes){
+                    // Keep equal edges for horizontal and vertical strokes.
+                    if(bottom<b.top || top>b.bottom || right<b.left || left>b.right)continue;
                     float a=start,z=1;
                     if(!Clip(x,dx,b.left,b.right,ref a,ref z) || !Clip(y,dy,b.top,b.bottom,ref a,ref z))continue;
                     if(a<first){first=a;last=z;}

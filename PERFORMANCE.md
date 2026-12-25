@@ -108,6 +108,10 @@ The dial scales share 21 tick directions and 24 arc samples. One visible dial av
 
 10,000 mock dials with varying positions, radii and mesh offsets matched the previous fixed arcs and tick vertices, colors and caps. The same test checked percentage and angle formatting and string reuse. These checks do not measure in-game frame time.
 
+### 0.5.0.32: HMD overlap fade
+
+The HMD projects each distinct corner of an instrument's local bounds once. A stroke skips detailed clipping against boxes outside its extent. A synthetic scene of 32 flat and 32 volumetric instruments needed 384 projections per sample, down from 512. A warmed replay of 100,000 short strokes took 55 ms before and 14 ms after in one local comparison, with the same aggregate faded length and zero managed allocations in the stroke loop. Timing excludes projection, Unity rendering and the rest of the plugin. Actual savings depend on instrument geometry and placement.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.

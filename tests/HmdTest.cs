@@ -73,7 +73,8 @@ public class DynamicMap{public static bool mapMaximized;}
 namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Object{public static PhysicalHUDRoot i=new PhysicalHUDRoot();public bool isActiveAndEnabled=true;public Aircraft CurrentAircraft;public PhysicalHUDRoot HUDOverlayCamera{get{return this;}}
  public List<Renderer> parts=new List<Renderer>();
  public void GetComponentsInChildren<T>(bool include,List<T> results){results.Clear();results.AddRange((List<T>)(object)parts);}
- public Vector3 WorldToViewportPoint(Vector3 v){return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
+ public int projections;
+ public Vector3 WorldToViewportPoint(Vector3 v){projections++;return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
 }}
 namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool IsLocated(TriangulationTrack t){return t.located;}}}
 public class Missile:Unit{}
@@ -132,8 +133,61 @@ namespace CnoExtensions{
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
  if(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900)throw new Exception("clipped hook");}
  public void Center(float x,float y,float w,float h,string s,Color c){if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
- class Test{
- static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
+  class Test{
+  static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
+ static void MaskTest(){
+  var root=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i;
+  var mask=new HmdMask();var p=new Panel();var ink=new Color{a=1};
+  // Exact binary viewport coordinates. Each row has overlapping pairs
+  // plus a gap between pairs. Alternate flat and volumetric bounds.
+  for(int row=0;row<8;row++)for(int col=0;col<8;col++){
+   float x=-400+200*(col/2)+30*(col%2),y=180+28.125f*row;
+   root.parts.Add(new Renderer{min=new Vector3(x,y,1),max=new Vector3(x+40,y+11.25f,1+col%2)});
+  }
+  root.projections=0;mask.Sample(1);
+  int calls=root.projections;
+  Check(calls==384,"flat and volumetric projection counts");
+  for(int row=0;row<8;row++){
+   float y=180+28.125f*row;
+   foreach(float dy in new[]{-6f,0,17.25f,19f}){
+    bool hit=dy<=17.25f;
+    for(int dir=-1;dir<=1;dir+=2){
+     p.Begin();mask.Line(p,-420*dir,y+dy,420*dir,y+dy,ink,2);
+     Check(Math.Abs(p.dimLength-(hit?328:0))<.002,"merged fade boundary");
+     if(row==7)Check(mask.Label(-400,y+dy+14,0,ink).a==(hit?.4f:1),"label boundary");
+    }
+   }
+  }
+  var timer=new System.Diagnostics.Stopwatch();
+  for(int run=0;run<2;run++){
+   double total=0;
+   long start=GC.GetAllocatedBytesForCurrentThread();
+   timer.Restart();
+   for(int i=0;i<100000;i++){
+    float x=(i*17%800)-400,y=(i*31%800)-400;
+    p.Begin();mask.Line(p,x,y,x+(i%41)-20,y+(i%29)-14,ink,2);
+    total+=p.dimLength;
+   }
+   timer.Stop();
+   Check(start==GC.GetAllocatedBytesForCurrentThread(),"mask allocations");
+   Check(Math.Abs(total-125101.2932)<.01,"pre-optimization fade replay");
+   if(run==1)Console.WriteLine("Mask: {0} projections, 100000 strokes x 64 boxes, {1} ms, faded length {2:F4}",calls,timer.ElapsedMilliseconds,total);
+  }
+  for(int axes=0;axes<8;axes++){
+   root.parts.Clear();mask.Clear();root.projections=0;
+   int nx=1+(axes&1),ny=1+((axes>>1)&1),nz=1+((axes>>2)&1);
+   root.parts.Add(new Renderer{min=new Vector3(200,225,1),max=new Vector3(200+40*(nx-1),225+45*(ny-1),nz)});
+   mask.Sample(1);
+   Check(root.projections==nx*ny*nz,"unique corners");
+   Check(mask.Label(200+40*(nx-1),225+45*(ny-1),0,ink).a==.4f,"far corner");
+   p.Begin();mask.Line(p,200,175,200,315,ink,2);
+   Check(Math.Abs(p.dimLength-(12+45*(ny-1)))<.001,"vertical stroke");
+   root.parts[0].min.z=-1;
+   mask.Sample(1);
+   Check(mask.Label(200,225,0,ink).a==1,"behind camera");
+  }
+  root.parts.Clear();
+ }
  static void StrokeTest(){
   var mesh=new UnityEngine.UI.VertexHelper();
   foreach(float scale in new float[]{.5f,.75f,1,1.5f})
@@ -595,6 +649,7 @@ namespace CnoExtensions{
   }
  }
  public static void Main(){
+  MaskTest();
   RotorTest();
   CombatTest();
   ReadoutTest();

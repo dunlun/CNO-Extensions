@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.31 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.32 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.31]
-       Development build 0.5.0.31 ready
+       Loading [CNO Extensions 0.5.0.32]
+       Development build 0.5.0.32 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - HMD: check bearing lines, hooks and labels crossing native instruments.
+    Overlaps should retain 40% opacity and clear immediately on separation.
   - Sweep power from idle to full. Check dial tick alignment, moving
     needles and fuel/throttle percentages. Compare all four VL-49
     turbine panels and the EW-25 commanded and actual nozzle angles.
