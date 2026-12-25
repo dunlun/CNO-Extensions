@@ -177,17 +177,20 @@ function drawStudy(mode,s,tools,polar,at){
      line(cx+u*(r-5),cy+v*(r-5),cx+u*(r+4),cy+v*(r+4),rimInk,1.6)
      text(cx+u*(r-14),cy+v*(r-14),label,11,rimInk)
    }
+   // Concentric rails keep a constant radial gap to the dashed range ring.
+   const railRadius=r+35
    for(const [x,y,first,second,ink] of [
      [9,31,fmt(heading),'282 KT',green],[411,31,range+' KM','12 450 FT',green],
      [9,278,s.id,s.rng,amber],[411,278,'BRG '+primary,'VC '+s.vc,amber]
    ]){
      const sign=x<210?1:-1,align=sign===1?'left':'right'
      g.save()
-     // Mirror one continuous stroke so the rail meets the curve without a gap.
+     const join=sign*(cx-x)-Math.sqrt(railRadius**2-(cy-y)**2)
+     const end=sign*(cx-x)-Math.sqrt(railRadius**2-(cy-y-31)**2)
      g.translate(x,y)
      g.scale(sign,1)
      g.lineJoin='round'
-     path(y<100?'M0 31V0H82 Q67 14 64 31':'M0 31V0H70 Q73 17 88 31',ink,null,1.35)
+     path(`M0 31V0H${join} A${railRadius} ${railRadius} 0 0 0 ${end} 31`,ink,null,1.35)
      g.restore()
      text(x+sign*5,y+10,first,13,ink,align,65)
      text(x+sign*5,y+25,second,11,dim,align,65)
