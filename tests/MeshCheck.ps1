@@ -108,6 +108,7 @@ class Panel {
  public static void Check(){
  CircleCheck();
  GridCheck();
+ MapCheck();
  PageTest.Check();
  var p=new Panel();
  for(int i=0;i<10000;i++){
@@ -127,6 +128,48 @@ $src+=(Slice 'public void Begin' 'public void Text') -replace '(?s)for\(int i=us
 $src+=(Slice 'public void Fill' 'protected override void OnPopulateMesh')
 $file=Get-Content "$PSScriptRoot\..\Runtime\OpenScope.cs" -Raw
 $src+=Slice 'public static void DrawGrid' 'public void Draw('
+$file=Get-Content "$PSScriptRoot\..\Runtime\WideTsd.cs" -Raw
+$src+=Slice 'static int MapGeometryKey' 'TextMeshProUGUI nativeCard'
+$src+=Slice 'struct MapLayout' 'sealed class MapCard'
+$src+=@'
+ static readonly Color warning=new Color{r=204},dark=new Color{r=64};
+ static void MapCheck(){
+  var cached=new Panel();var full=new Panel();
+  int previous=-1,skips=0;
+  var layout=new MapLayout(421.4847f,296);
+  for(int i=0;i<10000;i++){
+   bool frames=i%211<164,alert=i%113>=70,flash=i%5<3;
+   int key=MapGeometryKey(frames,alert,flash);
+   bool same=previous==key;
+   int before=cached.updates;
+   cached.Begin();full.Begin();
+   if(same){cached.KeepGeometry();skips++;}
+   for(int pass=0;pass<(same?1:2);pass++){
+    var p=pass==0?full:cached;
+    if(frames)for(int side=-1;side<=1;side+=2)for(int row=0;row<2;row++){
+     float dy=row==0?-layout.Far:layout.Near;
+     float x=210+side*201,y=layout.Center+dy,last=210+side*layout.Reach(dy);
+     p.Line(x,y,x,y+31,Green);p.Line(x,y,last,y,Green);
+     for(int j=1;j<=8;j++){
+      float d=dy+j*31f/8,next=210+side*layout.Reach(d);
+      p.Line(last,layout.Center+d-31f/8,next,layout.Center+d,Green);
+      last=next;
+     }
+    }
+    if(alert)p.Band(147,273,2,130,290,22,flash?warning:dark);
+    if(frames||alert)p.Line(frames?1:130,22,frames?419:290,22,Green);
+   }
+   cached.End();full.End();
+   if(cached.quads.Count!=full.quads.Count || (same && cached.updates!=before))throw new Exception("map reuse");
+   for(int j=0;j<full.quads.Count;j++){
+    Quad a=cached.quads[j],b=full.quads[j];
+    if(a.A!=b.A||a.B!=b.B||a.C!=b.C||a.D!=b.D||a.Ink!=b.Ink)throw new Exception("map state");
+   }
+   previous=key;
+  }
+  Console.WriteLine("10000 simulated map frames matched, {0} geometry passes skipped",skips);
+ }
+'@
 $file=Get-Content "$PSScriptRoot\..\Runtime\Instruments.cs" -Raw
 $src+=@'
  class PageTest {

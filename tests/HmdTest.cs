@@ -328,6 +328,21 @@ namespace CnoExtensions{
  }
  static void ReadoutTest(){
   var f=new FlightSample();var ac=new Aircraft();
+  Check(f.LoadText=="G 0.0" && f.PeakText=="MAX 0.0","initial G header");
+  f.Load=-1.24f;f.Peak=4.26f;
+  Check(f.LoadText=="G -1.2" && f.PeakText=="MAX 4.3","negative G header");
+  f.Load=1.02f;
+  Check(f.LoadText=="G +1.0" && f.PeakText=="MAX 4.3","positive G header");
+  Check(FlightSample.Quantity(0)=="0" && FlightSample.Quantity(255)=="255" &&
+        FlightSample.Quantity(750)=="750" && f.Reading(1)=="--","stores independent of RWR");
+  for(int i=1;i<=7;i++)FlightSample.Quantity(i);
+  long initial=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++){
+   Check(f.LoadText=="G +1.0" && f.PeakText=="MAX 4.3","unchanged G header");
+   for(int j=1;j<=7;j++)Check(FlightSample.Quantity(j).Length==1,"station quantity");
+  }
+  Check(initial==GC.GetAllocatedBytesForCurrentThread(),"header and station allocations");
+  Console.WriteLine("10000 steady G headers and seven station counts: zero allocations");
   var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=ac};
   var t=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.Track,SignalStrength01=.625f};
   receiver.ActiveThreats.Add(t);

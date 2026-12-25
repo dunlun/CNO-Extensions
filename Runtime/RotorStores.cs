@@ -103,7 +103,7 @@ namespace CnoExtensions
             int n=0;
             foreach(var s in ac.weaponStations)if(s!=null && s.Cargo)
                 foreach(var item in s.Weapons)if(item && item.IsAttached())n+=Mathf.Max(0,item.GetAmmoLoaded());
-            return n.ToString();
+            return FlightSample.Quantity(n);
         }
         public static string Bay(Aircraft ac,string key){
             var wm=ac.weaponManager;

@@ -289,7 +289,7 @@ namespace CnoExtensions
             dirty=false;
         }
 
-        static bool IsGun(Weapon item) { return item && item.info && item.info.gun; }
+        static readonly Predicate<Weapon> IsGun = item => item && item.info && item.info.gun;
 
         public void Refresh()
         {
@@ -388,7 +388,7 @@ namespace CnoExtensions
             }
             if(key=="cargoMount1" && current!=null && current.Cargo)selected=true;
             Color ink=selected?Panel.Dark:amount>0?Panel.Green:Panel.Dim;
-            string value=!found?"?":amount==0?"-":amount.ToString();
+            string value=!found?"?":amount==0?"-":FlightSample.Quantity(amount);
             if(selected)ui.Fill(x,y,width,height,Panel.Green);
             else Frame(x,y,width,height,amount>0?Panel.Curve:Panel.Edge,1.3f);
             if(height<30){
@@ -442,7 +442,7 @@ namespace CnoExtensions
                 float x=4+i*33;
                 if(selected)ui.Fill(x,5,30,44,Panel.Green);else Frame(x,5,30,44,Panel.Edge,1);
                 ui.Center(x+15,17,28,12,Groups[i],selected?Panel.Dark:Panel.Dim);
-                ui.Center(x+15,36,28,15,found?n.ToString():"-",selected?Panel.Dark:Panel.Green);
+                ui.Center(x+15,36,28,15,found?FlightSample.Quantity(n):"-",selected?Panel.Dark:Panel.Green);
             }
         }
 
@@ -508,12 +508,14 @@ namespace CnoExtensions
                 int remaining=0;
                 bool active=false;
                 var slot=points[i];
-                foreach(Weapon item in slot.Weapons)
-                {
-                    if (!item || (slot.Mount.part!=null && slot.Mount.part.IsDetached())) continue;
-                    int count=Mathf.Max(0,item.GetAmmoTotal());
-                    remaining+=count;
-                    if (count>0 && current.Weapons.Contains(item)) active=true;
+                var part=slot.Mount.part;
+                if(part==null || !part.IsDetached()){
+                    foreach(Weapon item in slot.Weapons){
+                        if(!item)continue;
+                        int count=Mathf.Max(0,item.GetAmmoTotal());
+                        remaining+=count;
+                        if(count>0 && !active && current.Weapons.Contains(item))active=true;
+                    }
                 }
                 Color col=active?Panel.Green:remaining>0?Panel.Dim:Panel.Edge;
                 float start=Mathf.Abs(localX)<12 ? y+Mathf.Sqrt(144-localX*localX) : y+2-Mathf.Abs(localX)*.023f;
@@ -525,8 +527,7 @@ namespace CnoExtensions
                     ui.Arc(x,py,3.3f*k,0,360,col,1);
                 }
                 if (stagger && i%2==1) ui.Line(x,py+4,x,ly-8,col,.7f);
-                string mark=remaining>0?remaining.ToString():"-";
-                if(remaining>0 && slot.Weapons.Count>0 && slot.Weapons.TrueForAll(IsGun))mark="G";
+                string mark=remaining<=0?"-":slot.Weapons.TrueForAll(IsGun)?"G":FlightSample.Quantity(remaining);
                 Badge(x,ly,k,mark,active,remaining==0);
             }
         }

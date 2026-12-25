@@ -61,6 +61,12 @@ namespace CnoExtensions
             used=written=arcIndex=0;
         }
 
+        // After Begin, keep the last completed mesh and refresh labels only.
+        public void KeepGeometry(){
+            written=quads.Count;
+            arcIndex=arcs.Count;
+        }
+
         public void End()
         {
             for(int i=used;i<labels.Count;i++)

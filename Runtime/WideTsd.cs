@@ -67,6 +67,12 @@ namespace CnoExtensions
         }
         readonly bool wideTerrain;
         readonly MapLayout mapLayout;
+        int mapGeometry=-1;
+        // For a fitted 09B page, only the frame switch and warning phase
+        // change its mesh. Terrain, contacts and the grid have separate layers.
+        static int MapGeometryKey(bool frames,bool alert,bool flash){
+            return (frames?1:0) | (alert?(flash?4:2):0);
+        }
         TextMeshProUGUI nativeCard;
         MapCard mapCard;
         Readout indicated,altitude,mapRange;
@@ -195,7 +201,7 @@ namespace CnoExtensions
         }
 
         void DrawMap(Aircraft ac,FlightSample f,bool frames){
-            HeaderPair("G "+F(f.Load,"+0.0;-0.0;0.0"),"MAX "+F(f.Peak,"0.0"),Panel.Green,Panel.Dim);
+            HeaderPair(f.LoadText,f.PeakText,Panel.Green,Panel.Dim);
             if(!f.MissileAlert)ui.Center(cx,12,BannerHalf*1.22f,Mathf.Min(11,BannerHalf*.26f),"HDG UP",Cyan);
             Vector3 nose=ac.transform.forward;
             string heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);

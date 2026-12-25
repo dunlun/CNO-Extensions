@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.26 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.27 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27560655, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.26]
-       Development build 0.5.0.26 ready
+       Loading [CNO Extensions 0.5.0.27]
+       Development build 0.5.0.27 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -40,6 +40,8 @@ Controls (defaults)
   Left Shift + page key   Cycle range on supported pages
 
 Test checklist
+  - On 09B check G and MAX during a turn. Verify both missile warning
+    phases and the return to HDG UP. Fire a store and check its badge.
   - On Inverno, hold 40 km for 35 seconds, 5 km for 35 seconds, then
     return to 40 km. Check the first zoom change for a hitch. Expect
     terrain_KiB to settle at 43690, 32768 and 43690 with brightness 1.5.

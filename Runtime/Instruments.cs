@@ -33,6 +33,26 @@ namespace CnoExtensions
     sealed class FlightSample
     {
         public float Fuel, Load, Peak;
+        float lastLoad,lastPeak;
+        string loadText,peakText;
+        public string LoadText {
+            get{
+                if(loadText==null || lastLoad!=Load){
+                    loadText="G "+Load.ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture);
+                    lastLoad=Load;
+                }
+                return loadText;
+            }
+        }
+        public string PeakText {
+            get{
+                if(peakText==null || lastPeak!=Peak){
+                    peakText="MAX "+Peak.ToString("0.0",CultureInfo.InvariantCulture);
+                    lastPeak=Peak;
+                }
+                return peakText;
+            }
+        }
         public string Endurance = "--:--";
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
@@ -45,7 +65,10 @@ namespace CnoExtensions
         static readonly string[] numbers=new string[256],bearings=new string[360],percentages=new string[101];
         public string Reading(int value){
             if(!HasReceiver || value<0)return "--";
-            if(value>=numbers.Length)return value.ToString(CultureInfo.InvariantCulture);
+            return Quantity(value);
+        }
+        public static string Quantity(int value){
+            if(value<0 || value>=numbers.Length)return value.ToString(CultureInfo.InvariantCulture);
             return numbers[value]??(numbers[value]=value.ToString(CultureInfo.InvariantCulture));
         }
         public static string Bearing(float angle){
@@ -510,9 +533,15 @@ namespace CnoExtensions
             if(terrainDetail!=null)terrainDetail.Refresh(Page.RangeState);
             ui.Begin();
             if(wideTerrain && !rotor){
-                DrawMap(ac,flight,frames);
-                if(flight.MissileAlert || frames)Banner(flight.MissileAlert,flight.Flash,frames);
+                int key=MapGeometryKey(frames,flight.MissileAlert,flight.Flash);
+                bool reuse=mapGeometry==key;
+                mapGeometry=-1;
+                if(reuse)ui.KeepGeometry();
+                DrawMap(ac,flight,frames && !reuse);
+                if(!reuse && (flight.MissileAlert || frames))Banner(flight.MissileAlert,flight.Flash,frames);
+                else if(flight.MissileAlert)WarningText(MapLayout.HeaderBottom,BannerHalf,flight.Flash);
                 ui.End();
+                mapGeometry=key;
                 return;
             }
             if(rotor)RotorLayout(ac,flight,frames,rwr);
@@ -570,7 +599,10 @@ namespace CnoExtensions
                     ui.Line(x,bottom-inset,x-side*slope*.7f,2+inset,stripe,1.45f);
                 }
             }
-            if(alert)ui.Center(cx,(bottom+2)*.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
+            if(alert)WarningText(bottom,half,flash);
+        }
+        void WarningText(float bottom,float half,bool flash){
+            ui.Center(cx,(bottom+2)*.5f,half*1.22f,Mathf.Min(15,half*.31f),"MISSILE",flash?Color.white:AlertRed);
         }
 
         internal static string F(float n, string fmt) { return n.ToString(fmt,CultureInfo.InvariantCulture); }
@@ -588,7 +620,7 @@ namespace CnoExtensions
             float alt = ac.GlobalPosition().y;
             // Equivalent airspeed from the local air density, in knots.
             string knots=ac.rb?F(IndicatedKnots(ac),"0"):"--";
-            HeaderPair("G "+F(f.Load,"+0.0;-0.0;0.0"),"MAX "+F(f.Peak,"0.0"),Panel.Green,Panel.Dim);
+            HeaderPair(f.LoadText,f.PeakText,Panel.Green,Panel.Dim);
             string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
             string mach="M "+F(ac.speed/LevelInfo.GetSpeedOfSound(alt),"0.00");
             Color fuel = f.Fuel < .15f ? G.Amber : Panel.Green;

@@ -78,6 +78,12 @@ The missile placement search skips repeated endpoints and stops checking a candi
 
 These are elapsed times per receiver refresh over 2,000 iterations per case, with zero managed allocations after warm-up. Flight FPS and Unity rendering costs are outside this test.
 
+### 0.5.0.27: TSD geometry and weapons labels
+
+The fixed-wing 09B page keeps its corner and header mesh until the separator setting or missile warning phase changes. Live text still refreshes and terrain motion remains independent. A synthetic replay with separator switches and alternating warning phases matched the reference geometry over 10,000 updates, skipping 8,266 geometry passes. This measures avoided CPU work preparing geometry; the previous build already suppressed uploads of unchanged meshes.
+
+The G and MAX labels reuse the last formatted values. Stores and cargo counts reuse the existing number cache for 0–255. A mock test of 10,000 unchanged header pairs and seven station quantities allocated zero managed bytes after warm-up. This test excludes game ammunition formatting, changing readings and Unity rendering.
+
 ### Repeatable comparison
 
 Use the same aircraft, mission, map, cockpit view, graphics settings, frame generation setting and zoom. Fly straight for 35 seconds, use Left Ctrl + Home for 35 seconds, then toggle back for 35 seconds. Repeat during a sustained turn. Compare like windows and keep loading and page changes separate. Baseline retains CNO-EVIL and other mods. In 0.5.0.24 the comparison shortcut requires FrameSummary. Avoid F10 during tests because CNO-EVIL also binds it. Layout -2 marks a missing portal on a previously identified aircraft and must be analyzed separately.
