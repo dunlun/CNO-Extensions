@@ -34,7 +34,7 @@ footer{margin-top:16px}
 #status{color:#ffd27b}
 #beam{color:#83ebc7;font:15px Chakra,sans-serif;letter-spacing:.4px}
 #views.focus{display:block}#views.focus article{margin:auto;max-width:min(100%,108vh)}
-#views.focus #helmet{max-width:min(100%,132vh)}
+#views.focus #helmet{max-width:min(100%,114vh)}
 #views.focus .screen{cursor:zoom-out}
 [hidden]{display:none!important}
 @media(max-width:1050px){#views{grid-template-columns:1fr}#receiver{max-width:760px;margin:auto;width:100%}main{margin:12px auto}}
@@ -50,8 +50,6 @@ footer{margin-top:16px}
  <label>Heading <input id="heading" type="range" min="0" max="359" value="298"><output id="hdg"></output></label>
  <label>Units <select id="units"><option>Metric</option><option>Imperial</option></select></label>
  <label>Weapon <select id="weapon"><optgroup label="Vanilla"><option>AAM-29 Scythe</option><option>IRM-S2</option><option>20 mm rotary cannon</option></optgroup><optgroup label="AryxWeaponsPack"><option>MRM-S4 Broadsword</option><option>IRM-S5 Gladius</option></optgroup></select></label>
- <label>Bank <input id="bank" type="range" min="-60" max="60" value="18"><output id="roll"></output></label>
- <label>Radar altitude <input id="alt" type="range" min="0" max="600" value="82"><output id="height"></output></label>
  <label>Flares <input id="cm" type="range" min="0" max="40" value="6"><output id="qty"></output></label>
  <label><input id="busy" type="checkbox" checked>Crowded</label>
  <label><input id="limited" type="checkbox">Limited data</label>
@@ -62,7 +60,7 @@ footer{margin-top:16px}
   <div class="screen"></div><div class="modes"></div><p id="beam"></p><p class="description"></p>
  </article>
  <article id="helmet">
-  <div class="row"><h2><b>0.8.0</b>Helmet display</h2><button>Enlarge ↗</button></div>
+  <div class="row"><h2><b>0.8.0.2</b>Helmet display · Missile cues</h2><button>Enlarge ↗</button></div>
   <div class="screen"></div><div class="modes"></div><p class="description"></p>
  </article>
 </div>
@@ -71,5 +69,5 @@ footer{margin-top:16px}
 <label>Preview local icons <input type="file" id="icons" accept="image/png,image/webp" multiple style="width:auto"><span id="iconSource"></span></label>
 </main>
 <script src="display.js"></script>
-<script src="defense.js?v=8"></script>
+<script src="defense.js?v=9"></script>
 </html>

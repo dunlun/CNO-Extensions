@@ -183,9 +183,9 @@ namespace CnoExtensions
             bool on=Mathf.Repeat(Time.unscaledTime-start,1f/3)<1f/6;
             if(on!=bright){bright=on;pulse.alpha=on?1:.15f;}
         }
-        public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font,FlightSample flight=null,
-                           float bank=0,float altitude=-1,bool low=false,int flares=-1){
+        public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font,FlightSample flight=null,int flares=-1){
             int count=source==null || source.Count==0?0:Resolve(ac,source);
+            if(flight!=null && !flight.MissileAlert && (flares<0 || flares>8))flight=null;
             if(count==0 && flight==null){Hide();return;}
             if(canvas && currentFont!=font)Release();
             if(!canvas)Create(font);
@@ -198,7 +198,7 @@ namespace CnoExtensions
                 if(!flightPanel)flightPanel=Panel.Create(canvas.transform,font,"Flight",Vector2.zero,Vector2.one*900,900,900);
                 if(flightPanel.transform.localScale!=size)flightPanel.transform.localScale=size;
                 flightPanel.Begin(pixel);
-                instruments.Draw(flightPanel,mask,flight,bank,altitude,low,flares);
+                instruments.Draw(flightPanel,mask,flight,flares);
                 flightPanel.End();
             }else if(flightPanel){flightPanel.Begin();flightPanel.End();}
             steady.Begin(pixel);flash.Begin(pixel);

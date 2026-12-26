@@ -9,11 +9,28 @@ const modes=[
   ['B · Sectors','Colored arcs mark threat sectors. Inward missile chevrons mean closing; outward means opening. Two missiles can share one bearing.'],
   ['C · Beam','Steer a green diamond to 12 o’clock for a perpendicular heading. Each missile bearing gets a pair; a primary radar lock supplies the pair before launch. The red arc marks the missile bearing.']
  ],[
-  ['A · Minimal','Missile chevrons and low flare warnings. Secondary emitter cues hide during a launch.'],
-  ['B · Flight','Adds a bank scale and a radar altitude warning below 100 m / 328 ft. Target engagement cues retain their vanilla positions.']
+  ['A · Slim pair','Narrow open chevrons with fine strokes and sharp tips.'],
+  ['B · Tapered','Solid tapered wings converge on two sharp inward points.'],
+  ['C · Spearhead','A filled tip leads a single open chevron.'],
+  ['Current −15%','Original double chevron reduced by 15%. All options retain the upright M.']
  ]
 ]
 const views=[$('receiver'),$('helmet')],selected=[2,1]
+const glyphs=[
+ ['M-6 -12L0 -2L6 -12M-6 -2L0 8L6 -2',1.8],
+ ['M-7.5 -12L0 -5L7.5 -12L0 0Z M-7.5 -3L0 4L7.5 -3L0 9Z',0],
+ ['M-7 -12L0 -4L7 -12',2,'M-6.5 -4L0 9L6.5 -4L0 0Z'],
+ ['M-7.5 -12L0 0L7.5 -12M-7.5 -3L0 9L7.5 -3',2.8]
+].map(([d,width,tip])=>[new Path2D(d),width,tip&&new Path2D(tip)])
+function missileGlyph(g,mode){
+ const [shape,width,tip]=glyphs[mode]
+ g.save();g.scale(.85,.85)
+ g.lineJoin='miter';g.lineCap=mode===3?'round':'butt'
+ g.fillStyle=g.strokeStyle=red
+ if(width){g.lineWidth=width;g.stroke(shape)}else g.fill(shape)
+ if(tip)g.fill(tip)
+ g.restore()
+}
 const scope=pen(420,296),hud=pen(1280,720)
 const sky=new Image()
 let playing=false,elapsed=0,last=0,frame=0,expanded=-1
@@ -39,6 +56,13 @@ views.forEach((v,i)=>{
  modes[i].forEach(([title],k)=>{
   const btn=document.createElement('button')
   btn.textContent=title;btn.onclick=()=>{choose(i,k);render()}
+  if(i===1){
+   const icon=document.createElement('canvas'),ctx=icon.getContext('2d')
+   icon.width=96;icon.height=84
+   icon.style.cssText='width:48px;height:42px;margin:0 auto 5px;background:#102941;border-radius:4px'
+   ctx.translate(48,42);ctx.rotate(Math.PI/3);ctx.scale(3.2,3.2)
+   missileGlyph(ctx,k);btn.prepend(icon)
+  }
   v.querySelector('.modes').append(btn)
  })
  choose(i,selected[i])
@@ -48,7 +72,7 @@ function sample(){
  const off=scene===5,lost=scene===4,alert=scene===2||scene===3,live=!off&&!lost
  const heading=+$('heading').value
  const t=elapsed,a=+$('bearing').value-heading+(live?18*Math.sin(t*.43):0)
- const busy=$('busy').checked,cm=+$('cm').value,alt=+$('alt').value,bank=+$('bank').value
+ const busy=$('busy').checked,cm=+$('cm').value
  const height=v=>metric?Math.round(v)+' M':Math.round(v*3.28084)+' FT'
  const id=limited?'U':'20',contacts=[]
  if(live){
@@ -63,7 +87,7 @@ function sample(){
   if(scene===3)missiles.push({a:dir,r:102,closing:true},{a:a-135,r:56,closing:false})
  }
  const strength=x=>Math.round(71+13*Math.sin(x*1.5)+5*Math.cos(x*3.1))
- return {scene,metric,limited,off,lost,alert,live,t,a,heading,cm,alt,bank,height,id,contacts,missiles,strength,
+ return {scene,metric,limited,off,lost,alert,live,t,a,heading,cm,height,id,contacts,missiles,strength,
   blink:Math.floor(t*6)%2===0,flash:Math.floor(t*4)%2===0,trail:lost?Math.max(0,1-t/3):0}
 }
 function rotate(g,a,fn){g.save();g.rotate(a*rad);fn();g.restore()}
@@ -203,7 +227,6 @@ $('icons').onchange=async e=>{
 }
 function helmet(s,mode){
  const {g,line,arc,box,text,path}=hud
- const critical=s.alert&&mode!==1
  const bg=g.createLinearGradient(0,0,0,720)
  bg.addColorStop(0,'#102941');bg.addColorStop(1,'#335777')
  g.fillStyle=bg;g.fillRect(0,0,1280,720)
@@ -217,11 +240,6 @@ function helmet(s,mode){
  write(0,-301,bearing(s.heading),19)
  for(let i=-6;i<=6;i++)stroke(i*18,-285,i*18,-285+(i%3?5:10))
  path('M-5 -268L0 -275L5 -268',lime,lime)
- if(mode>0){
-  for(let a=-60;a<=60;a+=10)rotate(g,a,()=>stroke(0,-241,0,a%30?-235:-229))
-  rotate(g,s.bank,()=>path('M-6 -217L0 -228L6 -217Z',lime,lime))
-  write(100,-262,Math.abs(s.bank)+'°',15)
- }
  const side=295
  write(-side,-42,s.metric?'634 KM/H':'342 KT',18,lime,'right')
  write(side,-42,s.metric?'+19 M/S':'+3740 FPM',18,lime,'left')
@@ -247,17 +265,7 @@ function helmet(s,mode){
  write(0,35,weapon.name,16)
  write(0,57,'× '+weapon.qty,17)
  g.restore()
- if(mode>0&&!s.limited){
-  const warn=s.alt<100
-  const col=warn?(s.flash?red:gold):lime
-  write(0,246,'RALT  '+s.height(s.alt),19,col)
-  if(warn){
-   path('M-100 236V256H-84M100 236V256H84',col,null,2)
-   write(0,275,'LOW ALTITUDE',18,col)
-  }
- }
  for(const q of s.contacts){
-  if(critical&&!q.primary)continue
   const col=[lime,gold,red][q.state],r=192.5
   rotate(g,q.a,()=>{
    if(!q.primary&&q.state===1)g.setLineDash([6,4])
@@ -274,16 +282,13 @@ function helmet(s,mode){
  s.missiles.forEach((q,i)=>rotate(g,q.a,()=>{
   // Leave room for the second cue's upright M on a shared bearing.
   const r=i===1?99:146
-  g.lineJoin='miter';g.lineCap='round'
-  for(let j=0;j<2;j++){
-   const y=-r+j*9
-   path(`M-7.5 ${y-12}L0 ${y}L7.5 ${y-12}`,red,null,2.8)
-  }
-  g.translate(0,-r-24);g.rotate(-q.a*rad)
+  g.translate(0,-r)
+  missileGlyph(g,mode)
+  g.translate(0,-22);g.rotate(-q.a*rad)
   write(0,0,'M',18,red)
  }))
  if(s.off)write(0,80,'RWR OFF',17,gold)
- if(s.alert)write(0,68,'MISSILE  × '+s.missiles.length,19,red)
+ if(s.alert)write(0,68,'MISSILE  × '+s.missiles.length,19*.8,red)
  g.restore()
 }
 function render(){
@@ -294,7 +299,7 @@ function render(){
  $('beam').textContent=s.beams.length?
   s.beams.map((pair,i)=>(s.alert?'MSL AXIS '+(i+1):'LOCK')+'  ·  '+pair.map(a=>bearing(s.heading+a)).sort().join(' / ')).join('     |     '):
   'No live bearing for a beam cue'
- $('brg').value=s.live?bearing(s.heading+s.a):'--';$('roll').value=s.bank+'°';$('height').value=s.height(s.alt);$('qty').value=s.cm
+ $('brg').value=s.live?bearing(s.heading+s.a):'--';$('qty').value=s.cm
  if(expanded!==1)rwr(s,selected[0])
  if(expanded!==0)helmet(s,selected[1])
  $('status').textContent=s.off?'Receiver unavailable · no threat cues':s.lost?(s.trail?'Last bearing only · '+(3*s.trail).toFixed(1)+' s':'History cleared'):s.alert?
@@ -315,7 +320,7 @@ function scenario(){elapsed=0;render()}
 $('scene').oninput=scenario
 $('cycle').onclick=()=>{$('scene').selectedIndex=($('scene').selectedIndex+1)%6;scenario()}
 $('run').onclick=()=>play(!playing)
-for(const id of ['units','weapon','bearing','heading','bank','alt','cm','busy','limited'])$(id).oninput=render
+for(const id of ['units','weapon','bearing','heading','cm','busy','limited'])$(id).oninput=render
 $('reset').onclick=()=>{
  play(false);elapsed=0
  for(const el of document.querySelectorAll('input')){if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue}

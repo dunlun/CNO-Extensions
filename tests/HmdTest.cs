@@ -123,6 +123,7 @@ namespace CnoExtensions{
  public bool cockpit;
   public int ticks,rays,diamonds;
   public bool flightCue;
+  public float warningSize;
  public float rayStart,rayEnd;
  public float x,y,tx,ty;
  public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
@@ -138,7 +139,7 @@ namespace CnoExtensions{
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
   if(!flightCue&&(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900))throw new Exception("clipped hook");}
- public void Center(float x,float y,float w,float h,string s,Color c){if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
+  public void Center(float x,float y,float w,float h,string s,Color c){if(flightCue && y==586)warningSize=h;if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
   class Test{
   static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
  static void MaskTest(){
@@ -728,17 +729,19 @@ namespace CnoExtensions{
   var own=new Aircraft();
   var p=new Panel{cockpit=true,flightCue=true};
   var mask=new HmdMask();var cues=new FlightCues();
-  Check(FlightCues.Bank(0,1)==0 && Math.Abs(FlightCues.Bank(-1,0)-90)<.01 && float.IsNaN(FlightCues.Bank(0,0)),"bank projection");
-  Check(FlightCues.Warn(82,100,false,false)&&!FlightCues.Warn(100,100,false,false)&&!FlightCues.Warn(-1,100,false,false)
-    &&!FlightCues.Warn(50,100,true,false)&&!FlightCues.Warn(5,100,false,true),"altitude gating");
+  f.MissileAlert=false;
+  p.Begin();cues.Draw(p,mask,f,9);
+  Check(p.text==0 && p.lines==0,"no additional flight indicators");
+  f.MissileAlert=true;
   for(int a=0;a<360;a++){
    pic.Clear();pic.Missile(a,.6f);pic.Missile(a,.4f);pic.ResolveMissiles();
    p.Begin();pic.Draw(p,200,200,132,a%2==0,true);
    Check(p.diamonds==2 && p.text==2,"shared perpendicular pair");
    Vector2 aim=new Vector2(p.tx-200,p.ty-200);
    Check(Math.Abs(Vector2.Dot(aim,pic.MissileDirection(0)))<.001,"perpendicular to missile");
-   p.Begin();cues.Draw(p,mask,f,18,82,true,6);
-   Check(p.text==7 && p.label=="M" && p.lines==27,"two double chevrons, bank, flare, low altitude");
+   p.Begin();cues.Draw(p,mask,f,6);
+   Check(p.text==4 && p.label=="M" && p.lines==8,"two double chevrons, missile count and flare warning");
+   Check(Math.Abs(p.first-.85*Math.Sqrt(24*24+15*15))<.001 && Math.Abs(p.warningSize-25.6)<.001,"HMD warning and chevron scale");
    pic.Missile(a+45,.5f);pic.ResolveMissiles();
    p.Begin();pic.Draw(p,200,200,132,true,true);
    Check(p.diamonds==4,"two independent missile axes");
@@ -750,7 +753,7 @@ namespace CnoExtensions{
   Check(p.diamonds==0,"no invented missile direction");
   pic.Clear();p.Begin();pic.Draw(p,200,200,132,true);
   Check(p.diamonds==0 && p.text==0,"no stale beam");
-  Console.WriteLine("Defense: 360 bearings, beam pairs, salvo chevrons, bank and low altitude gates passed");
+  Console.WriteLine("Defense: 360 bearings, beam pairs, reduced salvo chevrons and HMD warning size passed");
  }
  public static void Main(){
   DefenseTest();
