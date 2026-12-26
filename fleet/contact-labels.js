@@ -2,7 +2,7 @@
 const contactStyles=[
  ['Direct','Red numerals','Speed above and altitude below, in the same color as the hostile symbol.'],
  ['Selection contrast','White selected · coral others','The selected pair is larger and brighter. Other tracks keep smaller coral numbers.'],
- ['Explicit units','KT / FT','Green selected readings and vector · Coral hostile readings'],
+ ['Explicit units','KT / FT','Thin selection ring · Secondary readings match each hostile symbol'],
  ['Offset pair','Short leader','A short leader keeps both values clear of the motion line and selection ring.']
 ]
 
@@ -17,6 +17,21 @@ function contactReadings(t,now){
  return values
 }
 
+// Approximate the lighter SDF weight at the same cap height. Trim only
+// the glyph mask, leaving the underlying terrain and vector untouched.
+const thinGlyph=document.createElement('canvas')
+thinGlyph.width=256;thinGlyph.height=64
+const glyph=thinGlyph.getContext('2d')
+function thinReading(g,value,x,y){
+ glyph.setTransform(4,0,0,4,128,32)
+ glyph.clearRect(-32,-8,64,16)
+ glyph.font=g.font;glyph.textAlign='center';glyph.textBaseline='middle'
+ glyph.fillStyle=g.fillStyle;glyph.fillText(value,0,0)
+ glyph.globalCompositeOperation='destination-out'
+ glyph.lineWidth=.25;glyph.strokeText(value,0,0)
+ glyph.globalCompositeOperation='source-over'
+ g.drawImage(thinGlyph,x-32,y-8,64,16)
+}
 function drawContactLabels(p,style,s){
  const {g,line,path,arc}=p
  const {x,y,angle,d,valid,speed,hdg,k,state,time}=s
@@ -70,7 +85,7 @@ function drawContactLabels(p,style,s){
   if(!readings.length)continue
   const size=centered ? .81*(t.selected?11:9.5) : t.selected?12:style===0?10:9.5
   const ink=t.selected&&centered?($('readoutColor').selectedIndex===0?vectorInk():green):
-   t.selected&&style!==0?'#fff5cf':style===0?'#ff7463':'#ffa093'
+   centered?hostile:t.selected&&style!==0?'#fff5cf':style===0?'#ff7463':'#ffa093'
   g.save()
   g.font=`${size}px Chakra, sans-serif`;g.textAlign='center';g.textBaseline='middle'
   g.lineJoin='round';g.lineWidth=2.6;g.strokeStyle='#041011';g.fillStyle=ink
@@ -95,8 +110,8 @@ function drawContactLabels(p,style,s){
    }
    boxes.forEach(([u,v,m,n],j)=>{
     g.strokeStyle='#041011';g.lineWidth=2.6
-    if(!centered)g.strokeText(labels[j].text,u,v)
-    g.fillText(labels[j].text,u,v)
+    if(centered)thinReading(g,labels[j].text,u,v)
+    else {g.strokeText(labels[j].text,u,v);g.fillText(labels[j].text,u,v)}
     reserve(u,v,m,n)
    })
    count++

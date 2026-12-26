@@ -113,6 +113,7 @@ namespace CnoExtensions
             if (t.text != value) t.text = value;
         }
 
+        internal TextMeshProUGUI LastLabel {get{return labels[used-1];}}
         public void Center(float x, float y, float width, float size, string value, Color ink)
         {
             Text(x - width * .5f, y, width, size, value, ink, TextAlignmentOptions.Center);

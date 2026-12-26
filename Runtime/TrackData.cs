@@ -45,7 +45,6 @@ namespace CnoExtensions
         const BindingFlags TrackFlags=BindingFlags.NonPublic|BindingFlags.Instance;
         static readonly FieldInfo PoolField=typeof(PortalPagePlan).GetField("_symbols",TrackFlags);
         static readonly FieldInfo ItemsField=typeof(PortalSymbolPool).GetField("_items",TrackFlags);
-        static readonly Color Coral=new Color32(255,160,147,255);
         sealed class TrackLayer
         {
             public Panel Panel;
@@ -55,16 +54,41 @@ namespace CnoExtensions
             public readonly Readout[] Speed=new Readout[16],Altitude=new Readout[16];
             public readonly Rect[] Boxes=new Rect[100];
             public int Count,Used;
-            public Image Hidden;
-            public void Replace(Image icon){
-                if(Hidden==icon)return;
-                if(Hidden)Hidden.enabled=true;
-                Hidden=null;
-                if(icon && icon.enabled){Hidden=icon;icon.enabled=false;}
+            Image hiddenIcon,hiddenRing;
+            readonly Dictionary<TMP_FontAsset,Material> materials=new Dictionary<TMP_FontAsset,Material>(2);
+            static readonly int Dilate=Shader.PropertyToID("_FaceDilate");
+            public void Label(float x,float y,float size,string text,Color ink){
+                Panel.Center(x,y,64,size,text,ink);
+                var label=Panel.LastLabel;
+                var face=label.font;
+                if(!face)return;
+                Material thin;
+                if(!materials.TryGetValue(face,out thin)){
+                    // Font replacement can occur after the first refresh. Share a
+                    // lightweight SDF preset without altering the cockpit material.
+                    var source=face.material;
+                    if(!source || !source.HasProperty(Dilate))return;
+                    thin=new Material(source);
+                    thin.SetFloat(Dilate,source.GetFloat(Dilate)-.12f);
+                    materials.Add(face,thin);
+                }
+                if(label.fontSharedMaterial!=thin)label.fontSharedMaterial=thin;
+            }
+            static void Cover(ref Image previous,Image next){
+                if(previous==next)return;
+                if(previous)previous.enabled=true;
+                previous=null;
+                if(next && next.enabled){previous=next;next.enabled=false;}
+            }
+            public void Replace(Image icon,Image ring){
+                Cover(ref hiddenIcon,icon);
+                Cover(ref hiddenRing,ring);
             }
             public void Dispose(){
-                Replace(null);
+                Replace(null,null);
                 if(Panel){Panel.gameObject.SetActive(false);UnityEngine.Object.Destroy(Panel.gameObject);}
+                foreach(var material in materials.Values)UnityEngine.Object.Destroy(material);
+                materials.Clear();
             }
         }
         TrackLayer tracks;
@@ -85,7 +109,7 @@ namespace CnoExtensions
             if(t==null)return;
             t.Panel.Begin();
             t.Live.Clear();t.Count=t.Used=0;
-            Image replace=null;
+            Image replace=null,ring=null;
             if(TrackData && ac.NetworkHQ && km>=5 && km<=80){
                 foreach(var c in contacts)
                     if(c.Hostile && c.Live && !c.PassiveFix && !c.Unlocated && c.Unit is Aircraft && c.Unit)
@@ -126,8 +150,12 @@ namespace CnoExtensions
                             float alt=track.LastKnownGlobalPosition.y;
                             bool hasAlt=TrackVector.Fresh(now,track.LastKnownTime) && !float.IsNaN(alt) && !float.IsInfinity(alt);
                             if(!hasSpeed && !hasAlt)continue;
-                            Color ink=locked?item.Lock.color:Coral;
+                            Color ink=locked?item.Lock.color:item.Icon.color;
                             Vector2 center=p+new Vector2(w*.5f,h*.5f);
+                            if(locked){
+                                ring=item.Lock;
+                                t.Panel.Arc(center.x,center.y,9.33f*t.Scale,0,360,ink,1.05f*t.Scale);
+                            }
                             if(locked && hasSpeed){
                                 Vector2 delta=TrackVector.Project(v,nose,30*radius/(km*1000));
                                 float len=delta.magnitude;
@@ -154,15 +182,15 @@ namespace CnoExtensions
                             }
                             t.Boxes[t.Count++]=box;
                             int slot=t.Used++;
-                            if(hasSpeed)t.Panel.Center(center.x,center.y-offset,64,size,
+                            if(hasSpeed)t.Label(center.x,center.y-offset,size,
                                 t.Speed[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Air(speed)),DisplayUnits.Speed),ink);
-                            if(hasAlt)t.Panel.Center(center.x,center.y+offset,64,size,
+                            if(hasAlt)t.Label(center.x,center.y+offset,size,
                                 t.Altitude[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Alt(alt)),DisplayUnits.Height),ink);
                         }
                     }
                 }
             }
-            t.Replace(replace);
+            t.Replace(replace,ring);
             t.Panel.End();
         }
     }

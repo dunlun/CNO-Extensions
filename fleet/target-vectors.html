@@ -69,7 +69,7 @@ header a{color:#a6bbc2;margin-right:12px;font-size:13px}
 <footer><span id="note"></span><span id="keys">Simulated tracks · Click a display to enlarge · A–F / Esc</span></footer>
 </main>
 <script src="display.js"></script>
-<script src="contact-labels.js"></script>
+<script src="contact-labels.js?v=602"></script>
 <script>
 face='Chakra'
 const $=id=>document.getElementById(id)
@@ -206,7 +206,7 @@ function draw(rebuild=false){
    else path(`M${u-5} ${v+2}l5 -5 5 5`,hostile,null,1.6)
   }
   path(`M${c} 149l4 15 -4 -2 -4 2Z`,green,green)
-  if(state!==4&&state!==6)arc(x,y,10.3,state===1?dim:green,1.65)
+  if(state!==4&&state!==6)arc(x,y,10.3,state===1?dim:green,dataMode&&i===2?1.05:1.65)
   if(state!==6){
   g.save();g.translate(x,y);g.rotate(live||state===4?angle:-Math.PI/2)
   if(state===1){g.strokeStyle=dim;g.lineWidth=1.4;g.stroke(targetShape)}
