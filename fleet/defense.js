@@ -1,0 +1,280 @@
+face='Chakra'
+const $=id=>document.getElementById(id)
+const rad=Math.PI/180,red='#ff6359',lime='#97ffaf',gold='#ffca60'
+const bearing=n=>((Math.round(n)%360+360)%360).toString().padStart(3,'0')+'°'
+const point=(a,r)=>[Math.sin(a*rad)*r,-Math.cos(a*rad)*r]
+const modes=[
+ [
+  ['A · Priority','Corner brackets isolate the primary emitter. A short signal history sits below its strength. After signal loss, a dashed bearing fades over three seconds.'],
+  ['B · Sectors','Colored arcs mark threat sectors. Inward missile chevrons mean closing; outward means opening. Two missiles can share one bearing.'],
+  ['C · Beam','Open green diamonds show the two directions perpendicular to the primary radar lock. They are bearing references only. The red arc marks the missile sector.']
+ ],[
+  ['A · Minimal','Missile chevrons, an off-screen target pointer and low flare warnings. Secondary contacts hide during a launch.'],
+  ['B · Flight','Adds a bank scale and a radar altitude warning below 100 m / 328 ft. The selected target pointer stays visible during launch.'],
+  ['C · Engagement','Adds a selected-target range scale with a sample launch window. During launch the scale retracts to prioritize missile direction and low flares.']
+ ]
+]
+const views=[$('receiver'),$('helmet')],selected=[1,1]
+const scope=pen(420,296),hud=pen(1280,720)
+const sky=new Image()
+let playing=false,elapsed=0,last=0,frame=0,expanded=-1
+function focusView(index){
+ expanded=index
+ $('views').classList.toggle('focus',index>=0)
+ views.forEach((v,i)=>{
+  v.hidden=index>=0&&index!==i
+  v.querySelector('button').textContent=index===i?'← Both displays':'Enlarge ↗'
+ })
+ render()
+}
+function choose(i,k){
+ selected[i]=k
+ const v=views[i]
+ Array.from(v.querySelector('.modes').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===k)))
+ v.querySelector('p').textContent=modes[i][k][1]
+}
+views.forEach((v,i)=>{
+ const screen=v.querySelector('.screen')
+ screen.append(i?hud.canvas:scope.canvas)
+ screen.onclick=v.querySelector('button').onclick=()=>focusView(expanded===i?-1:i)
+ modes[i].forEach(([title],k)=>{
+  const btn=document.createElement('button')
+  btn.textContent=title;btn.onclick=()=>{choose(i,k);render()}
+  v.querySelector('.modes').append(btn)
+ })
+ choose(i,selected[i])
+})
+function sample(){
+ const scene=$('scene').selectedIndex,metric=$('units').selectedIndex===0,limited=$('limited').checked
+ const off=scene===5,lost=scene===4,alert=scene===2||scene===3,live=!off&&!lost
+ const t=elapsed,a=+$('bearing').value+(live?18*Math.sin(t*.43):0)
+ const busy=$('busy').checked,cm=+$('cm').value,alt=+$('alt').value,bank=+$('bank').value
+ const height=v=>metric?Math.round(v)+' M':Math.round(v*3.28084)+' FT'
+ const range=v=>metric?v.toFixed(1)+' KM':(v/1.852).toFixed(1)+' NM'
+ const id=limited?'U':'20',contacts=[]
+ if(live){
+  contacts.push({a,id,state:Math.min(scene,2),r:78,primary:true})
+  if(busy)for(const [offset,label,r,state] of [[-98,'12',95,0],[110,'SAM',80,scene?1:0],[180,'NAV',103,0],[-153,'U',69,0]])
+   contacts.push({a:a+offset,id:limited?'U':label,r,state})
+ }
+ const missiles=[]
+ if(alert){
+  const dir=a+24+5*Math.sin(t*.7),closing=Math.cos(t*.75)>=0
+  missiles.push({a:dir,r:65-16*Math.sin(t*.75),closing})
+  if(scene===3)missiles.push({a:dir,r:102,closing:true},{a:a-135,r:56,closing:false})
+ }
+ const strength=x=>Math.round(71+13*Math.sin(x*1.5)+5*Math.cos(x*3.1))
+ return {scene,metric,limited,off,lost,alert,live,t,a,cm,alt,bank,height,range,id,contacts,missiles,strength,
+  blink:Math.floor(t*6)%2===0,flash:Math.floor(t*4)%2===0,trail:lost?Math.max(0,1-t/3):0}
+}
+function rotate(g,a,fn){g.save();g.rotate(a*rad);fn();g.restore()}
+function rwr(s,mode){
+ const {g,line,arc,box,text,path,band,caution}=scope
+ const cx=210,cy=158,r=125.5,outer=134
+ const ink=[green,amber,red],color=s.alert?red:s.scene===1?amber:green
+ const count=n=>s.off?'--':s.contacts.filter(q=>q.state===n).length
+ box(0,0,420,296,dark);box(1,1,418,294,edge,false)
+ box(5,4,46,15,green,false);text(28,12,'RWR',10)
+ text(71,12,'SRCH '+count(0),8.5);text(110,12,'LOCK '+count(1),8.5,count(1)>0?amber:green)
+ text(326,12,'GUIDE '+count(2),8.5,s.alert?red:green)
+ box(361,5,54,14,s.off?edge:color,false)
+ text(388,12,s.off?'OFF':s.lost?'CLEAR':s.alert?'LAUNCH':s.scene?'TRACK':'SEARCH',9,s.off?dim:color)
+ caution(cx,80,2,22,s.alert,s.flash,true)
+ const reach=y=>Math.sqrt(outer**2-(y-cy)**2)
+ for(const side of [-1,1]){
+  for(const y of [86,147,208])band(cx+side*206,cx+side*reach(y),y,-side)
+  const a=side<0?180:0
+  arc(cx,cy,outer,bright,1,a-76,a+76)
+ }
+ function field(side,y,key,value,col=green){
+  const x=cx+side*201,align=side<0?'left':'right'
+  text(x,y,key,9.5,dim,align);line(x,y+6,cx+side*(reach(y+6)+5),y+6,edge)
+  text(x,y+17,value,13,col,align,60)
+ }
+ field(-1,43,'PRIMARY',s.live?s.id:'--',color)
+ field(-1,99,'SIGNAL',s.live&&!s.limited?s.strength(s.t)+'%':'--')
+ field(-1,165,'REL BRG',s.live?bearing(s.a):'--')
+ field(1,43,'DECOY','RDY');field(1,103,'MODE','MAN');field(1,165,'CM SEL','FLARE')
+ if(s.live&&!s.limited){
+  if(mode===0)for(let i=0;i<29;i++){
+   const y=j=>139-(s.strength(s.t+(j-29)*.14)-45)*.34
+   line(9+2*i,y(i),11+2*i,y(i+1),color,1.15)
+  }
+  else for(let j=0;j<10;j++)box(9+j*6,130,4,4,j*10<s.strength(s.t)?color:edge)
+ }
+ text(9,220,'CONTACTS',9.5,dim,'left');line(9,226,86,226,edge)
+ selectedSide(g,cx,cy,outer,213,230,413)
+ for(let i=0;i<4;i++){
+  const y=236+14.8*i
+  text(9,y,['AIR','SAM','OTH','MSL'][i],11,green,'left')
+  const totals=s.live?[s.contacts.length>1?2:1,+(s.contacts.length>1),s.contacts.length>1?2:0,s.missiles.length]:[0,0,0,0]
+  text(51,y,s.off?'--':s.limited&&i<3?(i===2?s.contacts.length:0):totals[i],11,i===3&&s.alert?red:dim)
+  text(346,222+i*18,cmNames[i],10.5,i?dim:dark,'left')
+  text(411,222+i*18,[s.cm,'82%','24','2'][i],10.5,i?dim:dark,'right')
+ }
+ g.save();g.translate(cx,cy)
+ arc(0,0,r,green,1.4);arc(0,0,r/2,edge)
+ for(let i=0;i<12;i++)rotate(g,i*30,()=>{
+  if(i===3||i===9){for(const sign of [-1,1])line(7*sign,-r,6*sign,12-r,green,1.4)}
+  else line(0,-r,0,-r+(i%3?5:10),dim)
+ })
+ line(-6,0,6,0,green);line(0,-6,0,6,green)
+ if(s.off)text(0,-34,'RWR OFF',15,amber)
+ if(s.trail){
+  g.save();g.globalAlpha=s.trail*.72;g.setLineDash([3,4])
+  line(...point(s.a,56),...point(s.a,122),dim,1.5);g.restore()
+  const [x,y]=point(s.a,78);g.save();g.globalAlpha=s.trail;text(x,y,'LAST',10,dim);g.restore()
+ }
+ if(mode===2&&s.live&&s.scene>0){
+  for(const sign of [-1,1])rotate(g,s.a+sign*90,()=>{
+   path('M0 -123L6 -114L0 -105L-6 -114Z',green,null,1.6)
+   line(0,-99,0,-89,green,1.3)
+  })
+ }
+ for(const q of s.contacts){
+  const col=ink[q.state]
+  if(mode===1&&q.state)arc(0,0,r-4,col,4,q.a-101,q.a-79)
+  if(q.state)line(...point(q.a,q.r+15),...point(q.a,r-1),col,1.6)
+  const [x,y]=point(q.a,q.r)
+  g.save();g.translate(x,y)
+  if(q.primary&&mode===0)path('M-20 -9V-19H-10M10 -19H20V-9M20 9V19H10M-10 19H-20V9',col,null,1.6)
+  if(q.state===2&&!s.blink)g.globalAlpha=.42
+  if(q.state)path('M0 -15L18 0L0 15L-18 0Z',col,null,1.6)
+  text(0,0,q.id,q.id.length>2?11:14,col);g.restore()
+ }
+ for(const q of s.missiles){
+  rotate(g,q.a,()=>{
+   if(mode!==0)arc(0,0,r-4,red,4,-98,-82)
+   line(0,-q.r-11,0,-r+1,red,1.8)
+   if(!s.limited){
+    g.translate(0,-q.r+(q.closing?16:-16));if(!q.closing)g.rotate(Math.PI)
+    path('M-5 -3L0 2L5 -3',red,null,1.8)
+   }
+  })
+  const [x,y]=point(q.a,q.r);arc(x,y,10.5,red,1.8);text(x,y,'M',13,red)
+ }
+ g.restore()
+}
+function helmet(s,mode){
+ const {g,line,arc,box,text,path}=hud
+ const critical=s.alert&&mode!==1
+ const bg=g.createLinearGradient(0,0,0,720)
+ bg.addColorStop(0,'#102941');bg.addColorStop(1,'#335777')
+ g.fillStyle=bg;g.fillRect(0,0,1280,720)
+ if(sky.naturalWidth){
+  g.save();g.globalAlpha=.72;g.drawImage(sky,25,90,992,558,0,0,1280,720);g.restore()
+ }
+ g.save();g.translate(640,360)
+ const write=(x,y,v,size=16,col=lime,align='center')=>text(x,y,v,size,col,align)
+ const stroke=(x,y,u,v,col=lime,t=1.6)=>line(x,y,u,v,col,t)
+ path('M-24 0H-10L0 6L10 0H24',lime,null,1.7);arc(0,0,3,lime,1.5)
+ write(0,-301,'298°',19)
+ for(let i=-6;i<=6;i++)stroke(i*18,-285,i*18,-285+(i%3?5:10))
+ path('M-5 -268L0 -275L5 -268',lime,lime)
+ if(mode>0){
+  for(let a=-60;a<=60;a+=10)rotate(g,a,()=>stroke(0,-241,0,a%30?-235:-229))
+  rotate(g,s.bank,()=>path('M-6 -217L0 -228L6 -217Z',lime,lime))
+  write(100,-262,Math.abs(s.bank)+'°',15)
+ }
+ const side=295
+ write(-side,-42,s.metric?'634 KM/H':'342 KT',18,lime,'right')
+ write(side,-42,s.metric?'+19 M/S':'+3740 FPM',18,lime,'left')
+ write(side,-16,s.height(812),18,lime,'left')
+ if(!critical){
+  write(-side,-16,'α   1.4°',16,lime,'right');write(-side,8,'M   0.52',16,lime,'right')
+  write(-side,32,'G   1.1',16,lime,'right')
+  write(side,8,'ID   '+(s.limited?'U':'20'),16,lime,'left')
+  write(side,32,'RCS   0.13',16,lime,'left')
+ }
+ for(const sign of [-1,1])stroke(sign*290,59,sign*393,59,lime,1.2)
+ const low=s.cm<=8,cmInk=s.cm<=3?red:low?gold:lime
+ g.save();g.translate(-342,98)
+ path('M0 -16L-6 2L-17 10M0 -16L6 2L17 10M0 -9V13M-10 13L-7 17M10 13L7 17',cmInk,null,1.8)
+ write(0,35,'FLARE  '+s.cm,17,cmInk)
+ if(low)write(0,57,s.cm?'LOW':'EMPTY',15,cmInk)
+ g.restore()
+ write(343,94,'AAM',17);write(343,118,'×  2',16)
+ if(mode>0&&!s.limited){
+  const warn=s.alt<100
+  const col=warn?(s.flash?red:gold):lime
+  write(0,246,'RALT  '+s.height(s.alt),19,col)
+  if(warn){
+   path('M-100 236V256H-84M100 236V256H84',col,null,2)
+   write(0,275,'LOW ALTITUDE',18,col)
+  }
+ }
+ if(!s.limited){
+  const tx=-536,ty=-110+35*Math.sin(s.t*.4)
+  g.save();g.translate(tx,ty)
+  path('M-30 0L-10 -12L-14 0L-10 12Z',lime,null,2.4)
+  write(0,-10,'TGT',16,lime,'left');write(0,11,s.range(8.4),16,lime,'left');g.restore()
+  if(mode===2&&!critical){
+   const x=480,y=0,py=km=>y+100-10*km
+   stroke(x,py(0),x,py(20),lime,1.2)
+   for(let j=0;j<=20;j+=5)stroke(x-6,py(j),x+6,py(j))
+   stroke(x+8,py(2),x+8,py(14),lime,5)
+   write(x+19,py(14),s.range(14),15,lime,'left');write(x+19,py(2),s.range(2),15,lime,'left')
+   write(x,-125,'AAM',16)
+   path(`M${x-4} ${py(8.4)}l-12 -6v12Z`,gold,gold)
+   write(x-21,py(8.4),s.range(8.4),15,gold,'right')
+  }
+ }
+ for(const q of s.contacts){
+  if(critical&&!q.primary)continue
+  const col=[lime,gold,red][q.state],r=192.5
+  rotate(g,q.a,()=>{
+   if(!q.primary&&q.state===1)g.setLineDash([6,4])
+   stroke(0,-171,0,-171+[20,43,60][q.state],col,1.7);g.setLineDash([])
+   if(q.state===2&&!s.blink)g.globalAlpha=.38
+   const y=-r-(q.id.length>2?17:13)
+   for(const sign of [-1,1]){
+    stroke(sign*9,y,0,y-5,col,1.4);stroke(sign*9,y,sign*9,y-4,col,1.4)
+    if(q.state)stroke(sign*9,y-4,0,y-9,col,1.4)
+   }
+   g.translate(0,-r);g.rotate(-q.a*rad);write(0,0,q.id,16,col)
+  })
+ }
+ s.missiles.forEach((q,i)=>rotate(g,q.a,()=>{
+  const r=i===1?108:145
+  for(let j=0;j<(mode===0?1:2);j++){
+   const y=-r+j*11
+   path(`M-13 ${y-7}L0 ${y+1}L13 ${y-7}`,red,null,3)
+  }
+ }))
+ if(s.off)write(0,80,'RWR OFF',17,gold)
+ if(s.alert)write(0,68,'MISSILE  × '+s.missiles.length,19,red)
+ g.restore()
+}
+function render(){
+ const s=sample()
+ $('brg').value=bearing(s.a);$('roll').value=s.bank+'°';$('height').value=s.height(s.alt);$('qty').value=s.cm
+ if(expanded!==1)rwr(s,selected[0])
+ if(expanded!==0)helmet(s,selected[1])
+ $('status').textContent=s.off?'Receiver unavailable · no threat cues':s.lost?(s.trail?'Last bearing only · '+(3*s.trail).toFixed(1)+' s':'History cleared'):s.alert?
+  `${s.missiles.length} incoming · ${s.limited?'motion unknown':s.missiles[0].closing?'first missile closing':'first missile opening'}${selected[1]===2?' · range scale retracted':''}`:
+  s.scene===1?'Radar lock · no launch detected':'Search only · no lock'
+}
+function tick(now){
+ if(!playing)return
+ if(now-last>=50){elapsed+=Math.min(.2,(now-last)/1000);last=now;render()}
+ frame=requestAnimationFrame(tick)
+}
+function play(on){
+ playing=on;cancelAnimationFrame(frame)
+ $('run').setAttribute('aria-pressed',String(on));$('run').textContent=on?'Ⅱ Pause':'▶ Play'
+ if(on){last=performance.now();frame=requestAnimationFrame(tick)}
+}
+function scenario(){elapsed=0;render()}
+$('scene').oninput=scenario
+$('cycle').onclick=()=>{$('scene').selectedIndex=($('scene').selectedIndex+1)%6;scenario()}
+$('run').onclick=()=>play(!playing)
+for(const id of ['units','bearing','bank','alt','cm','busy','limited'])$(id).oninput=render
+$('reset').onclick=()=>{
+ play(false);elapsed=0
+ for(const el of document.querySelectorAll('input')){if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue}
+ $('scene').selectedIndex=2;$('units').selectedIndex=0;choose(0,1);choose(1,1);focusView(-1)
+}
+document.onkeydown=e=>{if(e.key==='Escape')focusView(-1)}
+sky.onload=render;sky.src='photos/HMD-warning.jpg'
+document.fonts.load('14px Chakra').then(render)
+render()

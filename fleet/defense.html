@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNO Extensions · Defensive avionics preview</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e3efee;background:#090f13;font:14px system-ui,sans-serif}
+main{width:min(96%,1780px);margin:24px auto}
+header,nav,.row,.actions,label,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+h1,h2,button,select,b,output,small{font-family:Chakra,sans-serif;font-weight:normal}
+h1{font-size:clamp(23px,2vw,34px);margin:3px 0}
+small,b{letter-spacing:1.6px;color:#83ebc7;font-size:13px}
+h2{font-size:19px;margin:0}h2 b{margin-right:12px}
+button,select{cursor:pointer;background:#15232b;color:#ebf9fc;padding:8px 13px;font-size:14px;border:1px solid #354952;border-radius:5px}
+button:hover,select:hover{border-color:#83ebc7}
+button[aria-pressed=true]{color:#071513;background:#83ebc7;border-color:#83ebc7}
+nav{border-block:1px solid #2a3840;margin:16px 0;padding:13px 0;gap:12px 22px}
+label,footer,p{color:#afc3ca;font-size:13px;line-height:1.5}
+label{gap:7px}output{color:#eefaf9;font-size:14px;min-width:40px}
+input{accent-color:#83ebc7;width:100px;margin:0}input[type=checkbox]{width:16px;height:16px}
+#views{display:grid;grid-template-columns:42fr 58fr;gap:16px}
+article{background:#101b22;border:1px solid #2b3c44;border-radius:8px;overflow:hidden;min-width:0}
+.row{padding:10px 14px}.row button{font-size:13px;padding:5px 10px}
+.screen{display:flex;align-items:center;background:#03090c;aspect-ratio:420/296;cursor:zoom-in}
+#helmet .screen{aspect-ratio:580/296;background:#07161e}
+canvas{display:block;width:100%;height:auto}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:14px 14px 8px}
+.modes button{flex:1;padding:8px 6px;white-space:nowrap}
+p{margin:8px 14px 14px}
+footer{margin-top:16px}
+#status{color:#ffd27b}
+#views.focus{display:block}#views.focus article{margin:auto;max-width:min(100%,108vh)}
+#views.focus #helmet{max-width:min(100%,132vh)}
+#views.focus .screen{cursor:zoom-out}
+[hidden]{display:none!important}
+@media(max-width:1050px){#views{grid-template-columns:1fr}#receiver{max-width:760px;margin:auto;width:100%}main{margin:12px auto}}
+</style>
+<main>
+<header>
+ <div><small>CNO EXTENSIONS &nbsp; / &nbsp; FS-12 &nbsp; / &nbsp; SIMULATED FLIGHT</small><h1>Defensive avionics</h1></div>
+ <div class="actions"><button id="run" aria-pressed="false">▶ Play</button><button id="cycle">Next scenario →</button><button id="reset">Reset</button></div>
+</header>
+<nav>
+ <label>Scenario <select id="scene"><option>Search</option><option>Hard lock</option><option selected>Missile launch</option><option>Salvo</option><option>Signal lost</option><option>Receiver off</option></select></label>
+ <label>Bearing <input id="bearing" type="range" min="0" max="359" value="47"><output id="brg"></output></label>
+ <label>Units <select id="units"><option>Metric</option><option>Imperial</option></select></label>
+ <label>Bank <input id="bank" type="range" min="-60" max="60" value="18"><output id="roll"></output></label>
+ <label>Radar altitude <input id="alt" type="range" min="0" max="600" value="82"><output id="height"></output></label>
+ <label>Flares <input id="cm" type="range" min="0" max="40" value="6"><output id="qty"></output></label>
+ <label><input id="busy" type="checkbox" checked>Crowded</label>
+ <label><input id="limited" type="checkbox">Limited data</label>
+</nav>
+<div id="views">
+ <article id="receiver">
+  <div class="row"><h2><b>0.7.0</b>Radar warning receiver</h2><button>Enlarge ↗</button></div>
+  <div class="screen"></div><div class="modes"></div><p></p>
+ </article>
+ <article id="helmet">
+  <div class="row"><h2><b>0.8.0</b>Helmet display</h2><button>Enlarge ↗</button></div>
+  <div class="screen"></div><div class="modes"></div><p></p>
+ </article>
+</div>
+<footer><span id="status"></span><span>Simulated readings only · Click a display to enlarge · Esc to return</span></footer>
+<p style="margin:12px 0">Limited data removes identification, signal strength, missile trend, target range and radio altitude. Weapon limits and beam marks are illustrative; game data availability remains unverified.</p>
+</main>
+<script src="display.js"></script>
+<script src="defense.js?v=2"></script>
+</html>
