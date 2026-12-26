@@ -312,7 +312,7 @@ function weaponStrip(a,img,weapon,count){
  })
  return canvas
 }
-function stores(a,img,ratio,weapon){
+function stores(a,img,ratio,weapon,overlay){
  const w=300,h=w/ratio,portrait=h>215
  const p=pen(w,h),{canvas,g,line,text,path,box,arc}=p
  const racks=a.racks.map(s=>s.split(':')),fixed=a.gun?.[0]===weapon
@@ -324,6 +324,7 @@ function stores(a,img,ratio,weapon){
   const k=Math.min(1.39,split/114)
   g.scale(k,k)
   rearModel(a.id,p)
+  if(overlay)overlay(p)
   const pitch=Math.min(40,188/racks.length),narrow=pitch<22
   function badge(x,y,s,on){
    const d=narrow?7:9
