@@ -7,14 +7,14 @@ const modes=[
  [
   ['A · Priority','Corner brackets isolate the primary emitter. A short signal history sits below its strength. After signal loss, a dashed bearing fades over three seconds.'],
   ['B · Sectors','Colored arcs mark threat sectors. Inward missile chevrons mean closing; outward means opening. Two missiles can share one bearing.'],
-  ['C · Beam','Open green diamonds show the two directions perpendicular to the primary radar lock. They are bearing references only. The red arc marks the missile sector.']
+  ['C · Beam','Steer a green diamond to 12 o’clock for a perpendicular heading. Each missile bearing gets a pair; a primary radar lock supplies the pair before launch. The red arc marks the missile bearing.']
  ],[
   ['A · Minimal','Missile chevrons, an off-screen target pointer and low flare warnings. Secondary contacts hide during a launch.'],
   ['B · Flight','Adds a bank scale and a radar altitude warning below 100 m / 328 ft. The selected target pointer stays visible during launch.'],
   ['C · Engagement','Adds a selected-target range scale with a sample launch window. During launch the scale retracts to prioritize missile direction and low flares.']
  ]
 ]
-const views=[$('receiver'),$('helmet')],selected=[1,1]
+const views=[$('receiver'),$('helmet')],selected=[2,1]
 const scope=pen(420,296),hud=pen(1280,720)
 const sky=new Image()
 let playing=false,elapsed=0,last=0,frame=0,expanded=-1
@@ -31,7 +31,7 @@ function choose(i,k){
  selected[i]=k
  const v=views[i]
  Array.from(v.querySelector('.modes').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===k)))
- v.querySelector('p').textContent=modes[i][k][1]
+ v.querySelector('.description').textContent=modes[i][k][1]
 }
 views.forEach((v,i)=>{
  const screen=v.querySelector('.screen')
@@ -47,7 +47,8 @@ views.forEach((v,i)=>{
 function sample(){
  const scene=$('scene').selectedIndex,metric=$('units').selectedIndex===0,limited=$('limited').checked
  const off=scene===5,lost=scene===4,alert=scene===2||scene===3,live=!off&&!lost
- const t=elapsed,a=+$('bearing').value+(live?18*Math.sin(t*.43):0)
+ const heading=+$('heading').value
+ const t=elapsed,a=+$('bearing').value-heading+(live?18*Math.sin(t*.43):0)
  const busy=$('busy').checked,cm=+$('cm').value,alt=+$('alt').value,bank=+$('bank').value
  const height=v=>metric?Math.round(v)+' M':Math.round(v*3.28084)+' FT'
  const range=v=>metric?v.toFixed(1)+' KM':(v/1.852).toFixed(1)+' NM'
@@ -64,10 +65,23 @@ function sample(){
   if(scene===3)missiles.push({a:dir,r:102,closing:true},{a:a-135,r:56,closing:false})
  }
  const strength=x=>Math.round(71+13*Math.sin(x*1.5)+5*Math.cos(x*3.1))
- return {scene,metric,limited,off,lost,alert,live,t,a,cm,alt,bank,height,range,id,contacts,missiles,strength,
+ return {scene,metric,limited,off,lost,alert,live,t,a,heading,cm,alt,bank,height,range,id,contacts,missiles,strength,
   blink:Math.floor(t*6)%2===0,flash:Math.floor(t*4)%2===0,trail:lost?Math.max(0,1-t/3):0}
 }
 function rotate(g,a,fn){g.save();g.rotate(a*rad);fn();g.restore()}
+function beamPairs(s){
+ if(!s.live)return []
+ const sources=s.missiles.length?s.missiles:s.contacts.filter(q=>q.primary&&q.state===1)
+ const pairs=[]
+ for(const q of sources){
+  if(!Number.isFinite(q.a))continue
+  const axis=((q.a+90)%180+180)%180
+  // Opposite bearings have the same two perpendicular directions.
+  if(pairs.some(pair=>Math.abs(pair[0]-axis)<1e-6))continue
+  pairs.push([axis,axis+180])
+ }
+ return pairs
+}
 function rwr(s,mode){
  const {g,line,arc,box,text,path,band,caution}=scope
  const cx=210,cy=158,r=125.5,outer=134
@@ -125,12 +139,6 @@ function rwr(s,mode){
   line(...point(s.a,56),...point(s.a,122),dim,1.5);g.restore()
   const [x,y]=point(s.a,78);g.save();g.globalAlpha=s.trail;text(x,y,'LAST',10,dim);g.restore()
  }
- if(mode===2&&s.live&&s.scene>0){
-  for(const sign of [-1,1])rotate(g,s.a+sign*90,()=>{
-   path('M0 -123L6 -114L0 -105L-6 -114Z',green,null,1.6)
-   line(0,-99,0,-89,green,1.3)
-  })
- }
  for(const q of s.contacts){
   const col=ink[q.state]
   if(mode===1&&q.state)arc(0,0,r-4,col,4,q.a-101,q.a-79)
@@ -153,6 +161,11 @@ function rwr(s,mode){
   })
   const [x,y]=point(q.a,q.r);arc(x,y,10.5,red,1.8);text(x,y,'M',13,red)
  }
+ // Keep beam cues steady and above all flashing symbols and sector arcs.
+ if(mode===2)for(const pair of s.beams)for(const angle of pair)rotate(g,angle,()=>{
+  path('M0 -124L5 -117L0 -110L-5 -117Z',green,null,1.8)
+  line(0,-107,0,-98,green,1.4)
+ })
  g.restore()
 }
 function helmet(s,mode){
@@ -168,7 +181,7 @@ function helmet(s,mode){
  const write=(x,y,v,size=16,col=lime,align='center')=>text(x,y,v,size,col,align)
  const stroke=(x,y,u,v,col=lime,t=1.6)=>line(x,y,u,v,col,t)
  path('M-24 0H-10L0 6L10 0H24',lime,null,1.7);arc(0,0,3,lime,1.5)
- write(0,-301,'298°',19)
+ write(0,-301,bearing(s.heading),19)
  for(let i=-6;i<=6;i++)stroke(i*18,-285,i*18,-285+(i%3?5:10))
  path('M-5 -268L0 -275L5 -268',lime,lime)
  if(mode>0){
@@ -247,7 +260,13 @@ function helmet(s,mode){
 }
 function render(){
  const s=sample()
- $('brg').value=bearing(s.a);$('roll').value=s.bank+'°';$('height').value=s.height(s.alt);$('qty').value=s.cm
+ s.beams=beamPairs(s)
+ $('hdg').value=bearing(s.heading)
+ $('beam').hidden=selected[0]!==2
+ $('beam').textContent=s.beams.length?
+  s.beams.map((pair,i)=>(s.alert?'MSL AXIS '+(i+1):'LOCK')+'  ·  '+pair.map(a=>bearing(s.heading+a)).sort().join(' / ')).join('     |     '):
+  'No live bearing for a beam cue'
+ $('brg').value=s.live?bearing(s.heading+s.a):'--';$('roll').value=s.bank+'°';$('height').value=s.height(s.alt);$('qty').value=s.cm
  if(expanded!==1)rwr(s,selected[0])
  if(expanded!==0)helmet(s,selected[1])
  $('status').textContent=s.off?'Receiver unavailable · no threat cues':s.lost?(s.trail?'Last bearing only · '+(3*s.trail).toFixed(1)+' s':'History cleared'):s.alert?
@@ -268,11 +287,11 @@ function scenario(){elapsed=0;render()}
 $('scene').oninput=scenario
 $('cycle').onclick=()=>{$('scene').selectedIndex=($('scene').selectedIndex+1)%6;scenario()}
 $('run').onclick=()=>play(!playing)
-for(const id of ['units','bearing','bank','alt','cm','busy','limited'])$(id).oninput=render
+for(const id of ['units','bearing','heading','bank','alt','cm','busy','limited'])$(id).oninput=render
 $('reset').onclick=()=>{
  play(false);elapsed=0
  for(const el of document.querySelectorAll('input')){if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue}
- $('scene').selectedIndex=2;$('units').selectedIndex=0;choose(0,1);choose(1,1);focusView(-1)
+ $('scene').selectedIndex=2;$('units').selectedIndex=0;choose(0,2);choose(1,1);focusView(-1)
 }
 document.onkeydown=e=>{if(e.key==='Escape')focusView(-1)}
 sky.onload=render;sky.src='photos/HMD-warning.jpg'

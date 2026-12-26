@@ -32,6 +32,7 @@ canvas{display:block;width:100%;height:auto}
 p{margin:8px 14px 14px}
 footer{margin-top:16px}
 #status{color:#ffd27b}
+#beam{color:#83ebc7;font:15px Chakra,sans-serif;letter-spacing:.4px}
 #views.focus{display:block}#views.focus article{margin:auto;max-width:min(100%,108vh)}
 #views.focus #helmet{max-width:min(100%,132vh)}
 #views.focus .screen{cursor:zoom-out}
@@ -45,7 +46,8 @@ footer{margin-top:16px}
 </header>
 <nav>
  <label>Scenario <select id="scene"><option>Search</option><option>Hard lock</option><option selected>Missile launch</option><option>Salvo</option><option>Signal lost</option><option>Receiver off</option></select></label>
- <label>Bearing <input id="bearing" type="range" min="0" max="359" value="47"><output id="brg"></output></label>
+ <label>Emitter bearing <input id="bearing" type="range" min="0" max="359" value="345"><output id="brg"></output></label>
+ <label>Heading <input id="heading" type="range" min="0" max="359" value="298"><output id="hdg"></output></label>
  <label>Units <select id="units"><option>Metric</option><option>Imperial</option></select></label>
  <label>Bank <input id="bank" type="range" min="-60" max="60" value="18"><output id="roll"></output></label>
  <label>Radar altitude <input id="alt" type="range" min="0" max="600" value="82"><output id="height"></output></label>
@@ -56,16 +58,16 @@ footer{margin-top:16px}
 <div id="views">
  <article id="receiver">
   <div class="row"><h2><b>0.7.0</b>Radar warning receiver</h2><button>Enlarge ↗</button></div>
-  <div class="screen"></div><div class="modes"></div><p></p>
+  <div class="screen"></div><div class="modes"></div><p id="beam"></p><p class="description"></p>
  </article>
  <article id="helmet">
   <div class="row"><h2><b>0.8.0</b>Helmet display</h2><button>Enlarge ↗</button></div>
-  <div class="screen"></div><div class="modes"></div><p></p>
+  <div class="screen"></div><div class="modes"></div><p class="description"></p>
  </article>
 </div>
 <footer><span id="status"></span><span>Simulated readings only · Click a display to enlarge · Esc to return</span></footer>
 <p style="margin:12px 0">Limited data removes identification, signal strength, missile trend, target range and radio altitude. Weapon limits and beam marks are illustrative; game data availability remains unverified.</p>
 </main>
 <script src="display.js"></script>
-<script src="defense.js?v=2"></script>
+<script src="defense.js?v=4"></script>
 </html>
