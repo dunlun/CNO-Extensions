@@ -97,7 +97,7 @@ namespace CnoEvil.Components{
  }
  public class MissileWarningModel{
   public bool Warned,HasKinematics;
-  public Missile Missile;public Vector3 Position;
+  public Missile Missile;public Vector3 Position,Velocity;
   public static Dictionary<Missile,MissileWarningModel> warnings;
   public static Dictionary<Missile,MissileWarningModel> GetWarnings(Aircraft ac){return warnings;}
  }
@@ -118,24 +118,26 @@ namespace CnoExtensions{
   }
  }
  class Fleet{public const int Ibis=11,Chicane=12,Tarantula=13;public static string[] Names={"FS-12","VT-7"};}
-  class Panel{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
+  class Panel:UnityEngine.Object{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
  public bool cockpit;
- public int ticks,rays;
+  public int ticks,rays,diamonds;
+  public bool flightCue;
  public float rayStart,rayEnd;
  public float x,y,tx,ty;
  public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
  public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
  public float alpha,dimLength;
- public void Begin(float pixel=0){ticks=rays=lines=text=0;label=null;dimLength=0;}public void End(){}
+ public void Begin(float pixel=0){diamonds=ticks=rays=lines=text=0;label=null;dimLength=0;}public void End(){}
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
  if(cockpit){tx=(a+c)*.5f;ty=(b+d)*.5f;}
- if(cockpit&&w==4)ticks++;
+  if(cockpit&&w==4)ticks++;
+  if(cockpit&&w==1.4f)diamonds++;
   if(cockpit&&(w==1.7f||w==2.4f)){rays++;rayStart=a;rayEnd=c;}
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
- if(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900)throw new Exception("clipped hook");}
+  if(!flightCue&&(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900))throw new Exception("clipped hook");}
  public void Center(float x,float y,float w,float h,string s,Color c){if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
   class Test{
   static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
@@ -720,7 +722,38 @@ namespace CnoExtensions{
    }
   }
  }
+ static void DefenseTest(){
+  var f=new FlightSample{MissileAlert=true,Missiles=2};
+  var pic=f.Picture;pic.Beams=true;
+  var own=new Aircraft();
+  var p=new Panel{cockpit=true,flightCue=true};
+  var mask=new HmdMask();var cues=new FlightCues();
+  Check(FlightCues.Bank(0,1)==0 && Math.Abs(FlightCues.Bank(-1,0)-90)<.01 && float.IsNaN(FlightCues.Bank(0,0)),"bank projection");
+  Check(FlightCues.Warn(82,100,false,false)&&!FlightCues.Warn(100,100,false,false)&&!FlightCues.Warn(-1,100,false,false)
+    &&!FlightCues.Warn(50,100,true,false)&&!FlightCues.Warn(5,100,false,true),"altitude gating");
+  for(int a=0;a<360;a++){
+   pic.Clear();pic.Missile(a,.6f);pic.Missile(a,.4f);pic.ResolveMissiles();
+   p.Begin();pic.Draw(p,200,200,132,a%2==0,true);
+   Check(p.diamonds==2 && p.text==2,"shared perpendicular pair");
+   Vector2 aim=new Vector2(p.tx-200,p.ty-200);
+   Check(Math.Abs(Vector2.Dot(aim,pic.MissileDirection(0)))<.001,"perpendicular to missile");
+   p.Begin();cues.Draw(p,mask,f,18,82,true,6);
+   Check(p.text==7 && p.label=="M" && p.lines==27,"two double chevrons, bank, flare, low altitude");
+   pic.Missile(a+45,.5f);pic.ResolveMissiles();
+   p.Begin();pic.Draw(p,200,200,132,true,true);
+   Check(p.diamonds==4,"two independent missile axes");
+  }
+  pic.Clear();f.Contacts.Add(new RwrThreatEntry{EmitterUnit=new Aircraft(),State=RwrThreatState.Track,RelativeBearing=30},"AIR");
+  pic.Resolve(own,f.Contacts);p.Begin();pic.Draw(p,200,200,132,true);
+  Check(p.diamonds==2,"before launch lock reference");
+  p.Begin();pic.Draw(p,200,200,132,true,true);
+  Check(p.diamonds==0,"no invented missile direction");
+  pic.Clear();p.Begin();pic.Draw(p,200,200,132,true);
+  Check(p.diamonds==0 && p.text==0,"no stale beam");
+  Console.WriteLine("Defense: 360 bearings, beam pairs, salvo chevrons, bank and low altitude gates passed");
+ }
  public static void Main(){
+  DefenseTest();
   MaskTest();
   RotorTest();
   CombatTest();

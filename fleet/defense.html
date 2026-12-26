@@ -49,6 +49,7 @@ footer{margin-top:16px}
  <label>Emitter bearing <input id="bearing" type="range" min="0" max="359" value="345"><output id="brg"></output></label>
  <label>Heading <input id="heading" type="range" min="0" max="359" value="298"><output id="hdg"></output></label>
  <label>Units <select id="units"><option>Metric</option><option>Imperial</option></select></label>
+ <label>Weapon <select id="weapon"><optgroup label="Vanilla"><option>AAM-29 Scythe</option><option>IRM-S2</option><option>20 mm rotary cannon</option></optgroup><optgroup label="AryxWeaponsPack"><option>MRM-S4 Broadsword</option><option>IRM-S5 Gladius</option></optgroup></select></label>
  <label>Bank <input id="bank" type="range" min="-60" max="60" value="18"><output id="roll"></output></label>
  <label>Radar altitude <input id="alt" type="range" min="0" max="600" value="82"><output id="height"></output></label>
  <label>Flares <input id="cm" type="range" min="0" max="40" value="6"><output id="qty"></output></label>
@@ -66,8 +67,9 @@ footer{margin-top:16px}
  </article>
 </div>
 <footer><span id="status"></span><span>Simulated readings only · Click a display to enlarge · Esc to return</span></footer>
-<p style="margin:12px 0">Limited data removes identification, signal strength, missile trend, target range and radio altitude. Weapon limits and beam marks are illustrative; game data availability remains unverified.</p>
+<p style="margin:12px 0">ID and RCS are simulated flight readouts. Target engagement cues remain game-controlled. In-game weapon icons come from the selected station. The browser uses illustrative shapes unless you supply matching icons.</p>
+<label>Preview local icons <input type="file" id="icons" accept="image/png,image/webp" multiple style="width:auto"><span id="iconSource"></span></label>
 </main>
 <script src="display.js"></script>
-<script src="defense.js?v=4"></script>
+<script src="defense.js?v=8"></script>
 </html>

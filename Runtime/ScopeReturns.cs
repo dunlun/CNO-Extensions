@@ -47,7 +47,7 @@ namespace CnoExtensions
     {
         public struct Return {
             public float bearing,radius;
-            public int priority;
+            public int priority,trend;
             public string id;
             public object emitter;
             public float strength;
@@ -57,7 +57,7 @@ namespace CnoExtensions
         public Return this[int index] { get {return items[index];} }
         public void Clear(){Array.Clear(items,0,Count);Count=0;}
 
-        public void Add(float bearing,float radius,int priority,string id,object emitter=null,float strength=0){
+        public void Add(float bearing,float radius,int priority,string id,object emitter=null,float strength=0,int trend=0){
             if(float.IsNaN(bearing)||float.IsInfinity(bearing)||float.IsNaN(radius)||float.IsInfinity(radius))return;
             // Stable ties keep equal-strength symbols from swapping each frame.
             int low=0,high=Count;
@@ -69,7 +69,7 @@ namespace CnoExtensions
             }
             if(Count==items.Length)Array.Resize(ref items,Count*2);
             if(low<Count)Array.Copy(items,low,items,low+1,Count-low);
-            items[low]=new Return{bearing=bearing,radius=radius,priority=priority,id=id,emitter=emitter,strength=strength};
+            items[low]=new Return{bearing=bearing,radius=radius,priority=priority,id=id,emitter=emitter,strength=strength,trend=trend};
             Count++;
         }
     }

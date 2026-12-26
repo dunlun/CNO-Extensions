@@ -1,6 +1,12 @@
 # CNO Extensions
 
-**0.6.0.2 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.8.0.1 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+
+The [defensive avionics preview](fleet/defense.html) illustrates RWR C and HMD B. New `[Display]` settings:
+
+- `RWRBeams = true`: Green diamonds mark perpendicular headings for displayed missile bearings. Before a warning, the primary hard lock supplies the reference. No bearing means no steering cue. The diamonds do not confirm a radar notch. Motion chevrons require warning kinematics; seeker signal strength alone cannot establish closure.
+- `HmdFlight = true`: Bank scale, radar altitude, low selected flares (eight or fewer), missile count and inward double chevrons with upright M labels. The bank pointer stops at ±60° and turns amber beyond the scale. `LowAltitudeMetres = 100` sets the warning threshold in metres in either unit system; zero disables the warning. Landed aircraft and slow rotorcraft suppress it.
+- `HmdWeaponName = true`: Expand short weapon designations using the station's full name. The game retains its own icons, ammunition, safety colors, ID, RCS and engagement cues. Aryx weapons use the same station interface as vanilla weapons.
 
 Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.
 

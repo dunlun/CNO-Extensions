@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.6.0.2")]
+[assembly: AssemblyVersion("0.8.0.1")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.6.0.2")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.8.0.1")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -41,7 +41,10 @@ namespace CnoExtensions
         int layout;
         float perfRange;
         bool cameraRwrFailed;
-        ConfigEntry<bool> contactsSetting;
+        ConfigEntry<bool> contactsSetting,beamSetting,flightSetting,weaponNameSetting;
+        ConfigEntry<float> lowSetting;
+        readonly HmdWeaponName weaponName=new HmdWeaponName();
+        bool weaponNameFailed;
         bool contactFailure;
         float nextFontScan;
         ConfigEntry<bool> iconSetting;
@@ -78,6 +81,10 @@ namespace CnoExtensions
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
             contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
+            beamSetting=Config.Bind("Display","RWRBeams",true,"Green perpendicular references for missile bearings or a primary radar lock before launch.");
+            flightSetting=Config.Bind("Display","HmdFlight",true,"HMD B: bank, radar altitude, low flare warning and missile chevrons.");
+            weaponNameSetting=Config.Bind("Display","HmdWeaponName",true,"Use the full weapon designation alongside the native HMD weapon sprite and ammo.");
+            lowSetting=Config.Bind("Display","LowAltitudeMetres",100f,new ConfigDescription("Low radar altitude warning threshold in metres. Zero disables the warning.",new AcceptableValueRange<float>(0,1000)));
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
             enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
             mapSetting=Config.Bind("Display","WideTSD",true,"09B heading-up tactical map. Rotorcraft retain hover instruments. Uses CNO-EVIL's TSD terrain setting.");
@@ -91,7 +98,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.6.0.2 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.8.0.1 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -165,6 +172,7 @@ namespace CnoExtensions
             drone.Release();droneOwner=null;
             cameraRwr.Dispose();cameraRwrFailed=false;
             contacts.Release();contactFailure=false;nextFontScan=0;
+            weaponName.Reset();weaponNameFailed=false;
             flight.Reset();
             flight.Motion=null;
             flight.Cargo=null;
@@ -365,7 +373,7 @@ namespace CnoExtensions
                     }
                 }
                 bool collect=false;
-                if(!contactFailure && contactsSetting.Value){
+                if(!contactFailure && (contactsSetting.Value || flightSetting.Value)){
                     try{collect=HmdContacts.Visible(ac);}
                     catch(Exception e){ContactError(e);}
                 }
@@ -373,6 +381,8 @@ namespace CnoExtensions
                     (model>=8 && model<=10 && crewSetting.Value && (!crewTried || crew!=null));
                 for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
                 flight.Enhanced=enhancedSetting.Value && needsScope;
+                flight.Picture.Beams=beamSetting.Value && flight.Enhanced;
+                flight.HmdMissiles=collect && flightSetting.Value;
                 Mark("setup");
                 flight.Sample(ac,collect);
                 Mark("flight_sample");
@@ -429,8 +439,29 @@ namespace CnoExtensions
                     }
                 }else if(lettering.Applied){lettering.Restore();nextFontScan=0;}
                 Mark("font");
+                if(!weaponNameFailed){
+                    try{
+                        if(weaponNameSetting.Value && PlayerSettings.hudWeapons==0 && HmdContacts.Visible(ac))weaponName.Refresh(ac);
+                        else weaponName.Reset();
+                    }catch(Exception e){
+                        weaponName.Reset();weaponNameFailed=true;
+                        Logger.LogWarning("Keeping native weapon names: "+e.Message);
+                    }
+                }
                 if(collect){
-                    try{contacts.Sample(ac,flight.Contacts,fontSetting.Value && lettering.Face?lettering.Face:portal.Font);}
+                    try{
+                        var font=fontSetting.Value && lettering.Face?lettering.Face:portal.Font;
+                        var source=contactsSetting.Value?flight.Contacts:null;
+                        if(flight.HmdMissiles){
+                            var tr=ac.transform;
+                            float bank=FlightCues.Bank(tr.right.y,tr.up.y);
+                            float alt=ac.radarAlt;
+                            bool low=FlightCues.Warn(alt,lowSetting.Value,ac.IsLanded(),model>=Fleet.Ibis && ac.speed<6.2f);
+                            int[] cm=flight.Countermeasures(ac);
+                            contacts.Sample(ac,source,font,flight,bank,alt,low,
+                                PlayerSettings.hudWeapons==0 && flight.SelectedCM==0?cm[0]:-1);
+                        }else contacts.Sample(ac,source,font);
+                    }
                     catch(Exception e){ContactError(e);}
                     Mark("hmd_sample");
                 }

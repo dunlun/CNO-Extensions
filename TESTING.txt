@@ -1,4 +1,4 @@
-CNO Extensions 0.6.0.2 | Nuclear Option | Windows development build
+CNO Extensions 0.8.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.6.0.2]
-       Development build 0.6.0.2 ready
+       Loading [CNO Extensions 0.8.0.1]
+       Development build 0.8.0.1 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,6 +50,14 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
+  - RWR C: check opposite green diamonds 90 degrees from a hard lock and
+    each visible missile bearing. Shared axes should use one pair. Check
+    warning-only counts do not produce a false bearing. Lose the receiver.
+  - HMD B: roll both ways, cross 100 m / 328 ft, check low flares at 8,
+    and compare single and stacked M chevrons. Switch camera and map.
+    Cycle vanilla and installed Aryx stations; inspect full names, icons,
+    ID, RCS and ammo. Check toggling off restores native names.
+  - RWRBeams, HmdFlight and HmdWeaponName may be disabled individually.
   - Fixed-wing 09B, 10 or 20 km: select a live moving hostile aircraft.
     Check centered green speed above and altitude below, a centered red
     symbol and continuous green 30-second arrow with 10-second ticks.

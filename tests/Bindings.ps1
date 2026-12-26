@@ -48,6 +48,7 @@ try{
     Fields $gameAssembly 'StatusGauges+Gauge' 'circle:Image reading:TextMeshProUGUI maxValue:Single'
     $hmd='NuclearOption.PhysicalHUD.PhysicalCounterMeasureIndicator'
     Fields $gameAssembly $hmd 'counterImage:MeshRenderer counterName:TextMeshPro counterAmmo:TextMeshPro'
+    Fields $gameAssembly 'NuclearOption.PhysicalHUD.PhysicalWeaponIndicator' 'weaponNameText:TextMeshPro weaponImageRenderer:MeshRenderer weaponAmmoText:TextMeshPro'
     # Desktop CLR cannot load Aircraft's Unity interfaces with default methods.
     # Verify the inherited Harmony field by name and declaring class instead.
     $aircraft=$gameAssembly.GetType($hmd).GetField('aircraft',$flags)

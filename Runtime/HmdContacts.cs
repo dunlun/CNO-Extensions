@@ -55,7 +55,8 @@ namespace CnoExtensions
             Red=new Color32(255,99,89,255),Unknown=new Color32(195,215,217,255);
         Canvas canvas;
         CanvasGroup pulse;
-        Panel steady,flash;
+        Panel steady,flash,flightPanel;
+        readonly FlightCues instruments=new FlightCues();
         TMP_FontAsset currentFont;
         readonly HmdMask mask=new HmdMask();
         bool flashing,bright;
@@ -164,7 +165,7 @@ namespace CnoExtensions
         public void Release(){
             Hide();
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
-            canvas=null;steady=flash=null;pulse=null;
+            canvas=null;steady=flash=flightPanel=null;pulse=null;
             currentFont=null;
             profiles.Clear();weapons.Clear();mask.Clear();
         }
@@ -182,16 +183,24 @@ namespace CnoExtensions
             bool on=Mathf.Repeat(Time.unscaledTime-start,1f/3)<1f/6;
             if(on!=bright){bright=on;pulse.alpha=on?1:.15f;}
         }
-        public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font){
-            int count=source.Count==0?0:Resolve(ac,source);
-            if(count==0){Hide();return;}
+        public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font,FlightSample flight=null,
+                           float bank=0,float altitude=-1,bool low=false,int flares=-1){
+            int count=source==null || source.Count==0?0:Resolve(ac,source);
+            if(count==0 && flight==null){Hide();return;}
             if(canvas && currentFont!=font)Release();
             if(!canvas)Create(font);
             float scale=Mathf.Min(Screen.width/900f,Screen.height/1440f);
-            mask.Sample(scale);
+            if(count>0 || (flight!=null && flight.Picture.MissileCount>0))mask.Sample(scale);
             Vector3 size=new Vector3(scale,scale,1);
             if(steady.transform.localScale!=size)steady.transform.localScale=flash.transform.localScale=size;
             float pixel=1f/Mathf.Max(.01f,scale);
+            if(flight!=null){
+                if(!flightPanel)flightPanel=Panel.Create(canvas.transform,font,"Flight",Vector2.zero,Vector2.one*900,900,900);
+                if(flightPanel.transform.localScale!=size)flightPanel.transform.localScale=size;
+                flightPanel.Begin(pixel);
+                instruments.Draw(flightPanel,mask,flight,bank,altitude,low,flares);
+                flightPanel.End();
+            }else if(flightPanel){flightPanel.Begin();flightPanel.End();}
             steady.Begin(pixel);flash.Begin(pixel);
             float thin=Mathf.Max(2f,1.25f*pixel),heavy=Mathf.Max(2.5f,1.5f*pixel);
             int drawn=0;

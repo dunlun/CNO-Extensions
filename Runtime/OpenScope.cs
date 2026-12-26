@@ -82,7 +82,7 @@ namespace CnoExtensions
         struct Mark {
             public Vector2 direction,position;
             public string id;
-            public int level;
+            public int level,trend;
         }
         readonly Mark[] marks=new Mark[16];
         readonly ScopeReturns missiles=new ScopeReturns();
@@ -92,6 +92,10 @@ namespace CnoExtensions
         public int PrimaryIndex { get; private set; }
         public void Forget(){order.Reset();}
         int count,rimCount;
+        public bool Beams;
+        public int MissileCount {get;private set;}
+        public Vector2 MissileDirection(int i){return marks[i].direction;}
+        Vector2 lockDirection;
         static readonly string[] codes=Codes();
         static string[] Codes(){
             var result=new string[Fleet.Names.Length];
@@ -101,9 +105,9 @@ namespace CnoExtensions
             }
             return result;
         }
-        public void Clear(){missiles.Clear();count=rimCount=0;}
-        public void Missile(float bearing,float distance){
-            if(!float.IsInfinity(distance))missiles.Add(bearing,.26f+.56f*Mathf.Clamp01(distance),4,"M");
+        public void Clear(){missiles.Clear();count=rimCount=MissileCount=0;lockDirection=Vector2.zero;}
+        public void Missile(float bearing,float distance,int trend=0){
+            if(!float.IsInfinity(distance))missiles.Add(bearing,.26f+.56f*Mathf.Clamp01(distance),4,"M",trend:trend);
         }
         static string Identify(Aircraft ac,ContactBuffer.Entry entry,bool classify){
             if(!classify)return "U";
@@ -140,7 +144,7 @@ namespace CnoExtensions
             marks[count++]=new Mark{position=pos,direction=direction,level=level,id="M"};
             return true;
         }
-        public string Resolve(Aircraft ac,ContactBuffer source){
+        public void ResolveMissiles(){
             count=rimCount=0;
             layout.Clear();
             for(int i=0;i<missiles.Count && count<marks.Length;i++){
@@ -149,12 +153,17 @@ namespace CnoExtensions
                 Vector2 dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
                 Vector2 pos;
                 if(!layout.Place(dir,entry.radius,.26f,.82f,.24f,out pos))continue;
-                marks[count++]=new Mark{position=pos,direction=dir,level=4,id="M"};
+                marks[count++]=new Mark{position=pos,direction=dir,level=4,id="M",trend=entry.trend};
                 // Nearly identical directions share a tick but retain both M labels.
                 int j=0;
                 while(j<rimCount && (rim[j]-dir).sqrMagnitude>=.16f*.16f)j++;
                 if(j==rimCount)rim[rimCount++]=dir;
             }
+            MissileCount=count;
+            lockDirection=Vector2.zero;
+        }
+        public string Resolve(Aircraft ac,ContactBuffer source){
+            ResolveMissiles();
             string primary=null;
             order.BeginRanking();
             for(int i=0;i<source.Count;i++){
@@ -168,9 +177,11 @@ namespace CnoExtensions
                 var t=entry.Threat;
                 float a=t.RelativeBearing*Mathf.Deg2Rad;
                 int level=t.State==RwrThreatState.MissileGuidance?3:t.State==RwrThreatState.Track?2:1;
-                if(float.IsNaN(t.SignalStrength01))continue;
+                if(float.IsNaN(t.SignalStrength01)||float.IsNaN(a)||float.IsInfinity(a))continue;
                 float d=1-(float)Math.Sqrt(Math.Max(0,Math.Min(1,t.SignalStrength01)));
-                bool visible=count<marks.Length && Place(new Vector2(Mathf.Sin(a),-Mathf.Cos(a)),d,level);
+                var dir=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
+                if(i==0 && level==2)lockDirection=dir;
+                bool visible=count<marks.Length && Place(dir,d,level);
                 if(!visible && i!=0)continue;
                 string id=Identify(ac,entry,source.Classify);
                 if(visible){
@@ -196,7 +207,7 @@ namespace CnoExtensions
             ui.Line(x-6*k,y,x+6*k,y,Panel.Green);
             ui.Line(x,y-6*k,x,y+6*k,Panel.Green);
         }
-        public void Draw(Panel ui,float x,float y,float r,bool flash){
+        public void Draw(Panel ui,float x,float y,float r,bool flash,bool warning=false){
             float k=r/132;
             // Continuous rays beneath the glyphs. No knockout around other contacts.
             for(int i=count-1;i>=0;i--){
@@ -215,6 +226,11 @@ namespace CnoExtensions
                     float gap=(missile?13:17)*k;
                     if(missile){
                         ui.Arc(u,v,gap,0,360,Red,2*k);
+                        if(Beams && m.trend!=0){
+                            Vector2 d=m.direction*(m.trend*k);
+                            for(int s=-1;s<=1;s+=2)
+                                ui.Line(u+d.x*16-s*d.y*5,v+d.y*16+s*d.x*5,u+d.x*21,v+d.y*21,Red,1.8f*k);
+                        }
                     }else{
                         if(m.level==3 && !flash)ink=new Color32(209,76,68,255);
                         for(int s=-1;s<=1;s+=2){
@@ -227,8 +243,33 @@ namespace CnoExtensions
             }
             for(int i=0;i<rimCount;i++){
                 float dx=rim[i].x,dy=rim[i].y;
+                if(Beams){
+                    float angle=Mathf.Atan2(dy,dx)*Mathf.Rad2Deg;
+                    ui.Arc(x,y,r-4*k,angle-8,angle+8,Red,4*k);
+                    continue;
+                }
                 float tx=x+dx*(r-2*k),ty=y+dy*(r-2*k);
                 ui.Line(tx-9*k*dy,ty+9*k*dx,tx+9*k*dy,ty-9*k*dx,Red,4*k);
+            }
+            if(!Beams)return;
+            if(!warning && MissileCount==0 && lockDirection.sqrMagnitude>.9f)Beam(ui,x,y,k,lockDirection);
+            for(int i=0;i<MissileCount;i++){
+                Vector2 d=marks[i].direction;
+                int j=0;
+                while(j<i && Mathf.Abs(Vector2.Dot(d,marks[j].direction))<.99999f)j++;
+                if(j==i)Beam(ui,x,y,k,d);
+            }
+        }
+        static void Beam(Panel ui,float x,float y,float k,Vector2 d){
+            for(int sign=-1;sign<=1;sign+=2){
+                Vector2 axis=new Vector2(-d.y,d.x)*(sign*k);
+                Vector2 mid=new Vector2(x,y)+axis*122;
+                for(int s=-1;s<=1;s+=2){
+                    Vector2 tip=mid+axis*(s*7);
+                    ui.Line(tip.x,tip.y,mid.x+5*k*d.x,mid.y+5*k*d.y,Panel.Green,1.8f*k);
+                    ui.Line(tip.x,tip.y,mid.x-5*k*d.x,mid.y-5*k*d.y,Panel.Green,1.8f*k);
+                }
+                ui.Line(x+axis.x*112,y+axis.y*112,x+axis.x*103,y+axis.y*103,Panel.Green,1.4f*k);
             }
         }
     }

@@ -9,9 +9,8 @@ const modes=[
   ['B · Sectors','Colored arcs mark threat sectors. Inward missile chevrons mean closing; outward means opening. Two missiles can share one bearing.'],
   ['C · Beam','Steer a green diamond to 12 o’clock for a perpendicular heading. Each missile bearing gets a pair; a primary radar lock supplies the pair before launch. The red arc marks the missile bearing.']
  ],[
-  ['A · Minimal','Missile chevrons, an off-screen target pointer and low flare warnings. Secondary contacts hide during a launch.'],
-  ['B · Flight','Adds a bank scale and a radar altitude warning below 100 m / 328 ft. The selected target pointer stays visible during launch.'],
-  ['C · Engagement','Adds a selected-target range scale with a sample launch window. During launch the scale retracts to prioritize missile direction and low flares.']
+  ['A · Minimal','Missile chevrons and low flare warnings. Secondary emitter cues hide during a launch.'],
+  ['B · Flight','Adds a bank scale and a radar altitude warning below 100 m / 328 ft. Target engagement cues retain their vanilla positions.']
  ]
 ]
 const views=[$('receiver'),$('helmet')],selected=[2,1]
@@ -51,7 +50,6 @@ function sample(){
  const t=elapsed,a=+$('bearing').value-heading+(live?18*Math.sin(t*.43):0)
  const busy=$('busy').checked,cm=+$('cm').value,alt=+$('alt').value,bank=+$('bank').value
  const height=v=>metric?Math.round(v)+' M':Math.round(v*3.28084)+' FT'
- const range=v=>metric?v.toFixed(1)+' KM':(v/1.852).toFixed(1)+' NM'
  const id=limited?'U':'20',contacts=[]
  if(live){
   contacts.push({a,id,state:Math.min(scene,2),r:78,primary:true})
@@ -65,7 +63,7 @@ function sample(){
   if(scene===3)missiles.push({a:dir,r:102,closing:true},{a:a-135,r:56,closing:false})
  }
  const strength=x=>Math.round(71+13*Math.sin(x*1.5)+5*Math.cos(x*3.1))
- return {scene,metric,limited,off,lost,alert,live,t,a,heading,cm,alt,bank,height,range,id,contacts,missiles,strength,
+ return {scene,metric,limited,off,lost,alert,live,t,a,heading,cm,alt,bank,height,id,contacts,missiles,strength,
   blink:Math.floor(t*6)%2===0,flash:Math.floor(t*4)%2===0,trail:lost?Math.max(0,1-t/3):0}
 }
 function rotate(g,a,fn){g.save();g.rotate(a*rad);fn();g.restore()}
@@ -168,6 +166,41 @@ function rwr(s,mode){
  })
  g.restore()
 }
+// Illustrative line silhouettes for the simulated FS-12 loadout.
+const weapons=[
+ {name:'AAM-29 SCYTHE',qty:2,sprite:'weaponIcon_AAM2',
+  icon:'M-43 0L-30 -3.5H-3L11 -11H16L12 -3.5H31L39 -10H42L40 -3.5V3.5L42 10H39L31 3.5H12L16 11H11L-3 3.5H-30Z M-24 -3.5V3.5M-17 -3.5V3.5M-3 0H14M31 0H40'},
+ {name:'IRM-S2',qty:4,sprite:'weaponIcon_AAM3',
+  icon:'M-36 0L-30 -3H-18L-12 -9H-9L-11 -3H25L32 -10H35V10H32L25 3H-11L-9 9H-12L-18 3H-30Z M-27 -3V3M-18 0H-10M25 0H35'},
+ {name:'20 MM ROTARY CANNON',qty:750,sprite:'weaponIcon_gatlingGun',
+  icon:'M-39 -5H8V5H-39Z M-39 0H8M-34 -6V6M-25 -6V6M0 -6V6M8 -8H28V8H8Z M28 -5H37V5H28M13 -5V5M18 -5V5M23 -5V5'},
+ {name:'MRM-S4 BROADSWORD',qty:2,sprite:'Aryx_LRIRM1_Icon',
+  icon:'M-44 0L-32 -4H-9L14 -10H18L13 -4H31L41 -11V11L31 4H13L18 10H14L-9 4H-32Z M-26 -4V4M-7 0H13M32 0H41'},
+ {name:'IRM-S5 GLADIUS',qty:4,sprite:'Aryx_SRIRM1_Icon',
+  icon:'M-35 0L-29 -3H-14L-9 -8H-6L-7 -3H21L30 -10H34L32 -3V3L34 10H30L21 3H-7L-6 8H-9L-14 3H-29Z M-25 -3V3M21 0H32'}
+]
+// Optional local artwork stays in this tab. The game already resolves the
+// station's WeaponInfo.weaponIcon, including content registered by mods.
+function iconStatus(){
+ const w=weapons[$('weapon').selectedIndex]
+ $('iconSource').textContent=(w.image?'Loaded: ':'Expected: ')+w.sprite+'.png'
+}
+$('icons').onchange=async e=>{
+ for(const file of e.target.files){
+  const key=file.name.replace(/\.(png|webp)$/i,'').toLowerCase()
+  const weapon=weapons.find(w=>w.sprite.toLowerCase()===key)
+  if(!weapon)continue
+  const img=await createImageBitmap(file).catch(()=>null)
+  if(!img)continue
+  const tile=document.createElement('canvas'),ctx=tile.getContext('2d')
+  const k=Math.min(344/img.width,100/img.height)
+  tile.width=Math.max(1,Math.round(img.width*k));tile.height=Math.max(1,Math.round(img.height*k))
+  ctx.drawImage(img,0,0,tile.width,tile.height);img.close()
+  ctx.globalCompositeOperation='source-in';ctx.fillStyle=lime;ctx.fillRect(0,0,tile.width,tile.height)
+  weapon.image=tile
+ }
+ iconStatus();render()
+}
 function helmet(s,mode){
  const {g,line,arc,box,text,path}=hud
  const critical=s.alert&&mode!==1
@@ -193,12 +226,11 @@ function helmet(s,mode){
  write(-side,-42,s.metric?'634 KM/H':'342 KT',18,lime,'right')
  write(side,-42,s.metric?'+19 M/S':'+3740 FPM',18,lime,'left')
  write(side,-16,s.height(812),18,lime,'left')
- if(!critical){
-  write(-side,-16,'α   1.4°',16,lime,'right');write(-side,8,'M   0.52',16,lime,'right')
-  write(-side,32,'G   1.1',16,lime,'right')
-  write(side,8,'ID   '+(s.limited?'U':'20'),16,lime,'left')
-  write(side,32,'RCS   0.13',16,lime,'left')
- }
+ write(-side,-16,'α   1.4°',16,lime,'right');write(-side,8,'M   0.52',16,lime,'right')
+ write(-side,32,'G   1.1',16,lime,'right')
+ // Native flight block, independent of receiver identification and selection.
+ write(side,8,'ID   HIGH',16,lime,'left')
+ write(side,32,'RCS   0.13',16,lime,'left')
  for(const sign of [-1,1])stroke(sign*290,59,sign*393,59,lime,1.2)
  const low=s.cm<=8,cmInk=s.cm<=3?red:low?gold:lime
  g.save();g.translate(-342,98)
@@ -206,7 +238,15 @@ function helmet(s,mode){
  write(0,35,'FLARE  '+s.cm,17,cmInk)
  if(low)write(0,57,s.cm?'LOW':'EMPTY',15,cmInk)
  g.restore()
- write(343,94,'AAM',17);write(343,118,'×  2',16)
+ const weapon=weapons[$('weapon').selectedIndex]
+ g.save();g.translate(342,98);g.lineJoin='round'
+ if(weapon.image){
+  const img=weapon.image
+  g.drawImage(img,-img.width/8,-img.height/8,img.width/4,img.height/4)
+ }else path(weapon.icon,lime,null,1.65)
+ write(0,35,weapon.name,16)
+ write(0,57,'× '+weapon.qty,17)
+ g.restore()
  if(mode>0&&!s.limited){
   const warn=s.alt<100
   const col=warn?(s.flash?red:gold):lime
@@ -214,22 +254,6 @@ function helmet(s,mode){
   if(warn){
    path('M-100 236V256H-84M100 236V256H84',col,null,2)
    write(0,275,'LOW ALTITUDE',18,col)
-  }
- }
- if(!s.limited){
-  const tx=-536,ty=-110+35*Math.sin(s.t*.4)
-  g.save();g.translate(tx,ty)
-  path('M-30 0L-10 -12L-14 0L-10 12Z',lime,null,2.4)
-  write(0,-10,'TGT',16,lime,'left');write(0,11,s.range(8.4),16,lime,'left');g.restore()
-  if(mode===2&&!critical){
-   const x=480,y=0,py=km=>y+100-10*km
-   stroke(x,py(0),x,py(20),lime,1.2)
-   for(let j=0;j<=20;j+=5)stroke(x-6,py(j),x+6,py(j))
-   stroke(x+8,py(2),x+8,py(14),lime,5)
-   write(x+19,py(14),s.range(14),15,lime,'left');write(x+19,py(2),s.range(2),15,lime,'left')
-   write(x,-125,'AAM',16)
-   path(`M${x-4} ${py(8.4)}l-12 -6v12Z`,gold,gold)
-   write(x-21,py(8.4),s.range(8.4),15,gold,'right')
   }
  }
  for(const q of s.contacts){
@@ -248,11 +272,15 @@ function helmet(s,mode){
   })
  }
  s.missiles.forEach((q,i)=>rotate(g,q.a,()=>{
-  const r=i===1?108:145
-  for(let j=0;j<(mode===0?1:2);j++){
-   const y=-r+j*11
-   path(`M-13 ${y-7}L0 ${y+1}L13 ${y-7}`,red,null,3)
+  // Leave room for the second cue's upright M on a shared bearing.
+  const r=i===1?99:146
+  g.lineJoin='miter';g.lineCap='round'
+  for(let j=0;j<2;j++){
+   const y=-r+j*9
+   path(`M-7.5 ${y-12}L0 ${y}L7.5 ${y-12}`,red,null,2.8)
   }
+  g.translate(0,-r-24);g.rotate(-q.a*rad)
+  write(0,0,'M',18,red)
  }))
  if(s.off)write(0,80,'RWR OFF',17,gold)
  if(s.alert)write(0,68,'MISSILE  × '+s.missiles.length,19,red)
@@ -270,7 +298,7 @@ function render(){
  if(expanded!==1)rwr(s,selected[0])
  if(expanded!==0)helmet(s,selected[1])
  $('status').textContent=s.off?'Receiver unavailable · no threat cues':s.lost?(s.trail?'Last bearing only · '+(3*s.trail).toFixed(1)+' s':'History cleared'):s.alert?
-  `${s.missiles.length} incoming · ${s.limited?'motion unknown':s.missiles[0].closing?'first missile closing':'first missile opening'}${selected[1]===2?' · range scale retracted':''}`:
+  `${s.missiles.length} incoming · ${s.limited?'motion unknown':s.missiles[0].closing?'first missile closing':'first missile opening'}`:
   s.scene===1?'Radar lock · no launch detected':'Search only · no lock'
 }
 function tick(now){
@@ -287,13 +315,15 @@ function scenario(){elapsed=0;render()}
 $('scene').oninput=scenario
 $('cycle').onclick=()=>{$('scene').selectedIndex=($('scene').selectedIndex+1)%6;scenario()}
 $('run').onclick=()=>play(!playing)
-for(const id of ['units','bearing','heading','bank','alt','cm','busy','limited'])$(id).oninput=render
+for(const id of ['units','weapon','bearing','heading','bank','alt','cm','busy','limited'])$(id).oninput=render
 $('reset').onclick=()=>{
  play(false);elapsed=0
  for(const el of document.querySelectorAll('input')){if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue}
- $('scene').selectedIndex=2;$('units').selectedIndex=0;choose(0,2);choose(1,1);focusView(-1)
+ $('scene').selectedIndex=2;$('units').selectedIndex=$('weapon').selectedIndex=0;iconStatus();choose(0,2);choose(1,1);focusView(-1)
 }
 document.onkeydown=e=>{if(e.key==='Escape')focusView(-1)}
+$('weapon').oninput=()=>{iconStatus();render()}
+iconStatus()
 sky.onload=render;sky.src='photos/HMD-warning.jpg'
 document.fonts.load('14px Chakra').then(render)
 render()

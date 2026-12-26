@@ -122,7 +122,7 @@ namespace CnoExtensions
         }
         public readonly ContactBuffer Contacts=new ContactBuffer();
         public readonly OpenScope Picture=new OpenScope();
-        public bool Enhanced;
+        public bool Enhanced,HmdMissiles;
         float launchUntil, flashStart;
         HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
         // A heard warning may be backed by the illuminator alone. Count its
@@ -178,6 +178,7 @@ namespace CnoExtensions
         {
             if(drone!=null)drone.Begin();
             bool enhanced=Enhanced && drone==null;
+            bool directions=enhanced || (HmdMissiles && drone==null);
             ClearReceiver();
             var receiver=PhysRWRReceiver.Get(ac);
             bool incoming=false;
@@ -195,9 +196,18 @@ namespace CnoExtensions
                     Missiles++;
                     if(heard)continue;
                     float bearing,distance;
-                    if((enhanced || drone!=null) && WarningBearing(ac,warning.Position,out bearing,out distance)){
+                    if((directions || drone!=null) && WarningBearing(ac,warning.Position,out bearing,out distance)){
                         if(drone!=null)drone.Warning(bearing,distance);
-                        else Picture.Missile(bearing,distance);
+                        else {
+                            int trend=0;
+                            if(Picture.Beams && ac.rb && warning.Velocity.magnitude>0){
+                                var dr=warning.Position-ac.transform.position;
+                                var dv=warning.Velocity-ac.rb.linearVelocity;
+                                float rate=dr.x*dv.x+dr.y*dv.y+dr.z*dv.z;
+                                if(!float.IsInfinity(rate))trend=rate<0?-1:rate>0?1:0;
+                            }
+                            Picture.Missile(bearing,distance,trend);
+                        }
                     }
                 }
                 foreach(var t in receiver.ActiveThreats){
@@ -210,7 +220,7 @@ namespace CnoExtensions
                         }else Missiles++;
                         incoming=true;
                         if(drone!=null)drone.Ping(t,"M");
-                        if(enhanced && !float.IsInfinity(t.SignalStrength01))
+                        if(directions && !float.IsInfinity(t.SignalStrength01))
                             Picture.Missile(t.RelativeBearing,1-Mathf.Sqrt(Mathf.Clamp01(t.SignalStrength01)));
                         continue;
                     }
@@ -243,7 +253,10 @@ namespace CnoExtensions
                     Primary=primary.Threat;
                     Kind=code??primary.Label;
                 }
-            }else Picture.Forget();
+            }else{
+                Picture.Forget();
+                if(directions && HasReceiver && Missiles>0)Picture.ResolveMissiles();
+            }
             var swap=previous;previous=guiding;guiding=swap;
             bool active=incoming || Time.time<launchUntil;
             if(active && !MissileAlert)flashStart=Time.unscaledTime;
@@ -724,7 +737,7 @@ namespace CnoExtensions
                 // its dynamically pooled child icons alive while covered.
                 Vector3 scale=custom?Vector3.zero:fittedScope;
                 if(nativeScope.localScale!=scale)nativeScope.localScale=scale;
-                if(custom)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash);
+                if(custom)flight.Picture.Draw(ui,cx,cy,radius,flight.Flash,flight.MissileAlert);
             }
             if(statusChip){
                 Vector3 scale=flight.HasReceiver?chipScale:Vector3.zero;
