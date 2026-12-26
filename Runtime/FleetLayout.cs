@@ -45,6 +45,14 @@ namespace CnoExtensions
 
     struct StationLayout
     {
+        public float Offset(int model,int count,int slot){
+            // Compass: spread the outer two pairs while keeping the bay centered.
+            if(model==1 && count>=5 && count<=8){
+                int pair=Math.Min(slot,count-1-slot);
+                if(pair<2)return (slot<count/2?-1:1)*(pair==0?94:62);
+            }
+            return (slot-(count-1)*.5f)*Pitch;
+        }
         // Lower edges measured on Rear.png in page units. X is the station
         // coordinate before applying the Revoker's horizontal artwork scale.
         public static float Root(int model,float localX,float y){
@@ -59,9 +67,14 @@ namespace CnoExtensions
                     if(x<71.5f)return Math.Min(115.5f,117-(x-66)*4.7f);
                     return 79.8f;
                 case 1:
+                    if(x>=48)return 83-(x-62)/32;
                     if(x<30)return Math.Min(106,109-x*.17f);
                     if(x<32)return 106+(x-30)*4;
                     return Math.Max(98,114-(x-32)*1.34f);
+                case 2:
+                    // The main wing is above the sloping tailplane in rear view.
+                    if(x>=38)return 88+(x-44)*.1f;
+                    return x<=15?108:108-(x-15)*.4f;
                 case 4:
                     if(x<16)return Math.Min(66,69-x*.38f);
                     if(x<30)return Math.Min(62,59+(30-x)*.6f);

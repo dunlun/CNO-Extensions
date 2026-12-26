@@ -849,16 +849,23 @@ namespace CnoExtensions{
   Console.WriteLine("Hybrid D: {0} formation cases, 16 coincident tracks {1:F2} us/layout, zero steady allocations",cases,clock.Elapsed.TotalMilliseconds*.5);
  }
  public static void Main(){
-  foreach(int model in new[]{0,1,4,6}){
+  foreach(int model in new[]{0,1,2,4,6}){
    for(int n=1;n<=16;n++){
-    float pitch=new StationLayout(n,model<2,model==4,1).Pitch;
+    var layout=new StationLayout(n,model<=2,model==4,1);
     for(int i=0;i<n;i++){
-     float x=(i-(n-1)*.5f)*pitch,y=StationLayout.Root(model,x,0);
-     Check(y==StationLayout.Root(model,-x,0) && y<(model<2?119.54f:model==4?68.76f:73)-Math.Abs(x)*.055f,"rear contour");
+     float x=layout.Offset(model,n,i),y=StationLayout.Root(model,x,0);
+     Check(x==-layout.Offset(model,n,n-1-i) && (i==0||x>layout.Offset(model,n,i-1)),"station order");
+     Check(y==StationLayout.Root(model,-x,0) && y<(model<=2?119.54f:model==4?68.76f:73)-Math.Abs(x)*.055f,"rear contour");
+     if(n==6 && (model==1||model==2)){
+      int pair=Math.Min(i,5-i);
+      float expected=model==1?new float[]{94,62,176f/12}[pair]:new float[]{176f*5/12,44,176f/12}[pair];
+      float root=model==1?new float[]{82,83,106}[pair]:new float[]{91,88,108}[pair];
+      Check(Math.Abs(Math.Abs(x)-expected)<.01f && Math.Abs(y-root)<.2f,"Compass/Vagrant wing stations");
+     }
     }
    }
   }
-  Check(StationLayout.Root(0,75,0)<81 && StationLayout.Root(1,73,0)==98 &&
+  Check(StationLayout.Root(0,75,0)<81 && StationLayout.Root(1,73,0)<83 &&
         StationLayout.Root(4,73,0)==54 && StationLayout.Root(6,77,0)<59,"clean wing connectors");
   VortexTest();
   FormationTest();

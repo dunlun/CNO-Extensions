@@ -498,7 +498,7 @@ namespace CnoExtensions
         {
             const float cx=142.5f;
             int n=points.Count;
-            float pitch=stations.Pitch,k=stations.Size;
+            float k=stations.Size;
             bool stagger=stations.Stagger;
             float y=model==6?55:split*.47f-12+(portrait?17:12);
             if (guns.Count>0)
@@ -510,7 +510,7 @@ namespace CnoExtensions
             }
             for(int i=0;i<n;i++)
             {
-                float localX=(i-(n-1)*.5f)*pitch,x=cx+localX*diagramScale;
+                float localX=stations.Offset(model,n,i),x=cx+localX*diagramScale;
                 float py=y+(portrait?32:21)-Mathf.Abs(localX)*.055f;
                 float ly=stagger?split-36+(i%2)*18:py+(portrait?30:18);
                 int remaining=0;
