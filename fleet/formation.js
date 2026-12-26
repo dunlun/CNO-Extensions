@@ -32,8 +32,8 @@ function setupFormation(){
   $('keys').textContent='Preview only · Click a display to enlarge · A / B / Esc'
   document.querySelector('nav').insertAdjacentHTML('beforebegin',`
    <nav>
-    <label>Selected aircraft <input type="range" id="primarySize" min="90" max="130" step="5" value="120"><output id="primaryPct"></output></label>
-    <label>Other aircraft <input type="range" id="otherSize" min="90" max="130" step="5" value="110"><output id="otherPct"></output></label>
+    <label>Selected aircraft <input type="range" id="primarySize" min="90" max="130" step="5" value="100"><output id="primaryPct"></output></label>
+    <label>Other aircraft <input type="range" id="otherSize" min="90" max="130" step="5" value="100"><output id="otherPct"></output></label>
     <button id="defaults">Match installed sizes</button>
    </nav>`)
   $('primarySize').oninput=$('otherSize').oninput=()=>{formationMemory[1].clear();draw()}
@@ -49,7 +49,7 @@ function setTrackOptions(){
  for(const m of formationMemory)m.clear()
 }
 function resetFormation(){
- if(custom){$('primarySize').value=120;$('otherSize').value=110}
+ if(custom){$('primarySize').value=$('otherSize').value=100}
  $('groupSize').value=4;$('pattern').selectedIndex=$('position').selectedIndex=$('units').selectedIndex=0
  $('spacing').value=28;time=Math.acos(-.44)*5/Math.PI;setTrackOptions();$('selectedTrack').selectedIndex=0
  unitsChanged();focus(-1)
