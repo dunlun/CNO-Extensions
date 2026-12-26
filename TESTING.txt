@@ -1,4 +1,4 @@
-CNO Extensions 0.12.0.5 | Nuclear Option | Windows development build
+CNO Extensions 0.13.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.12.0.5]
-       Development build 0.12.0.5 ready
+       Loading [CNO Extensions 0.13.0.1]
+       Development build 0.13.0.1 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,6 +50,10 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
+  - Fixed-wing TSD: verify TSDSelectedTextPercent and TSDOtherTextPercent
+    default to 100. Test 90/130 and 130/90 with close tracks, change the
+    selection and check speed/altitude placement in both unit systems.
+    Restore 100/100. Symbols, vector and corner text should stay unchanged.
   - T/A-30 and VT-7: verify the outer four connectors reach the main
     wing above the tailplane. Check the wider Compass spacing and cycle
     weapons to confirm each quantity stays under its station.

@@ -805,8 +805,10 @@ namespace CnoExtensions{
   layout.Begin(210,132);
   Check(layout.Place(ids[1],new Vector2(45,50),false,1,7.695f,0,20,out q)&&!q.Leader&&q.Altitude.x==45,"altitude only");
   Check(!layout.Place(ids[1],Vector2.zero,false,1,7.695f,0,0,out q),"no stale labels");
-  int cases=0;
-  foreach(int n in new[]{2,4,8,16})foreach(int edge in new[]{0,-1,1})
+   int cases=0;
+   Check(HybridLabels.TextSize(true,100)==8.91f && HybridLabels.TextSize(false,100)==7.695f,"original text sizes");
+   foreach(int selectedPercent in new[]{90,100,130})foreach(int otherPercent in new[]{90,100,130})
+   foreach(int n in new[]{2,4,8,16})foreach(int edge in new[]{0,-1,1})
   foreach(float spacing in new[]{0f,5f,15f,28f})foreach(int pattern in new[]{0,1,2,3})
   foreach(float width in new[]{148f,210f})foreach(bool metric in new[]{true,false}){
    layout.Begin(width,132);
@@ -817,7 +819,8 @@ namespace CnoExtensions{
     layout.Reserve(pos[i],i==0?10:6,i==0?10:6);
    }
    for(int i=0;i<n;i++){
-    float size=i==0?8.91f:7.695f,sw=size*.31f*(metric?9:6)+1,aw=size*.31f*(metric?7:8)+1;
+     float size=HybridLabels.TextSize(i==0,i==0?selectedPercent:otherPercent);
+     float sw=size*.31f*(metric?9:6)+1,aw=size*.31f*(metric?7:8)+1;
     Check(layout.Place(ids[i],pos[i],i==0,1,size,sw,aw,out q),"hybrid lost a pair");
     labels[2*i]=q.Speed;labels[2*i+1]=q.Altitude;
     widths[2*i]=sw;widths[2*i+1]=aw;heights[2*i]=heights[2*i+1]=size*.48f+1;

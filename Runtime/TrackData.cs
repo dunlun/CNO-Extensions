@@ -43,6 +43,9 @@ namespace CnoExtensions
     // relative positions, never the readings or the aircraft's coordinates.
     sealed class HybridLabels
     {
+        public static float TextSize(bool selected,int percent){
+            return (selected?8.91f:7.695f)*(percent/100f);
+        }
         struct Box {public float x,y,hw,hh;}
         struct Anchor {public object owner;public Vector2 delta;}
         public struct Placement {public Vector2 Speed,Altitude,End;public bool Leader;}
@@ -146,6 +149,7 @@ namespace CnoExtensions
     sealed partial class Instruments
     {
         public bool TrackData;
+        public float SelectedTextSize,OtherTextSize;
         const BindingFlags TrackFlags=BindingFlags.NonPublic|BindingFlags.Instance;
         static readonly FieldInfo PoolField=typeof(PortalPagePlan).GetField("_symbols",TrackFlags);
         static readonly FieldInfo ItemsField=typeof(PortalSymbolPool).GetField("_items",TrackFlags);
@@ -162,7 +166,7 @@ namespace CnoExtensions
             readonly Dictionary<TMP_FontAsset,Material> materials=new Dictionary<TMP_FontAsset,Material>(2);
             static readonly int Dilate=Shader.PropertyToID("_FaceDilate");
             public void Label(float x,float y,float size,string text,Color ink){
-                Panel.Center(x,y,64,size,text,ink);
+                Panel.Center(x,y,Mathf.Max(64,size*.62f*text.Length+2),size,text,ink);
                 var label=Panel.LastLabel;
                 var face=label.font;
                 if(!face)return;
@@ -276,7 +280,7 @@ namespace CnoExtensions
                                     t.Panel.AircraftMark(center,dir,t.Scale,item.Icon.color);
                                 }
                             }
-                            float size=locked?8.91f:7.695f;
+                            float size=locked?SelectedTextSize:OtherTextSize;
                             int slot=t.Used;
                             string above=hasSpeed?t.Speed[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Air(speed)),DisplayUnits.Speed):null;
                             string below=hasAlt?t.Altitude[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Alt(alt)),DisplayUnits.Height):null;
