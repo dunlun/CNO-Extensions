@@ -72,11 +72,13 @@ header a{color:#a6bbc2;margin-right:12px;font-size:13px}
 </main>
 <script src="display.js"></script>
 <script src="contact-labels.js?v=1000"></script>
+<script src="formation.js"></script>
 <script>
 face='Chakra'
 const $=id=>document.getElementById(id)
 const dataMode=location.hash!=='#vectors'
 const tactical=location.hash==='#tactical'
+const formation=location.hash==='#formation'
 const metric=()=>$('units').selectedIndex===0
 const air=v=>Math.round(v*(metric()?1.852:1))
 const heightValue=v=>Math.round(v*(metric()?.3048:1))
@@ -85,7 +87,8 @@ function unitsChanged(){
  const m=metric()
  for(const o of $('zoom').options)o.textContent=rangeText(+o.value,true)
  $('legend').innerHTML=`<strong>Above</strong> · ground speed (${m?'km/h':'kt'}) &nbsp; / &nbsp; <strong>Below</strong> · altitude (${m?'m':'ft'} MSL) &nbsp; / &nbsp; Green ring · selected &nbsp; / &nbsp; Vector · 30 seconds, ticks every 10 seconds`
-  if(tactical)$('legend').textContent='Aspect uses target ground track. Positive VC means closing; negative VC means separating. Adaptive labels keep symbols and prioritize the selected track.'
+   if(formation)$('legend').textContent='Speed above · Altitude below · Green = selected · Counts show individual readings placed without overlap. Hover a reading to trace its aircraft.'
+   else if(tactical)$('legend').textContent='Aspect uses target ground track. Positive VC means closing; negative VC means separating. Adaptive labels keep symbols and prioritize the selected track.'
   else if(dataMode)tiles[2].querySelector('em').textContent=m?'KM/H / M':'KT / FT'
  draw(true)
 }
@@ -107,7 +110,8 @@ if(dataMode){
 }else{
  $('switch').href='#readouts';$('switch').textContent='B · Contact data'
 }
-const choices=dataMode?contactStyles:[
+if(formation)setupFormation()
+const choices=formation?formationStyles:dataMode?contactStyles:[
  ['Clean arrow','Direction + distance','A single arrow ends at the projected position.'],
  ['Time ticks','10 s intervals','Crossbars at 10 and 20 seconds, arrowhead at 30 seconds.'],
  ['Stepping dots','Open endpoint','Three dots mark equal time steps. The hollow circle marks 30 seconds.'],
@@ -125,7 +129,8 @@ const images=maps.map(([src])=>{const im=new Image();im.onload=()=>draw(true);im
 choices.forEach(([title,desc],i)=>{
  const tile=document.createElement('button'),p=pen(w,h)
  tile.className='card'
- tile.innerHTML=`<div class="row"><span><b>${dataMode?'B'+(i+1):'ABCDEF'[i]}</b>${title}</span><em>${desc}</em></div>`
+  tile.innerHTML=`<div class="row"><span><b>${dataMode&&!formation?'B'+(i+1):'ABCDEF'[i]}</b>${title}</span><em>${desc}</em></div>`
+  if(formation)inspectFormation(p,i)
   tile.append(p.canvas);tile.onclick=()=>focus(focusIndex===i?-1:i)
   if(tactical){
    tile.onclick=null;tile.style.cursor='default'
@@ -193,6 +198,7 @@ function vector(p,i,x,y,a,d,speed){
 }
 function draw(rebuild=false){
   if(rebuild||tactical)background()
+  if(formation)return drawFormation()
  const hdg=+$('hdg').value,speed=+$('speed').value,km=+$('zoom').value,k=r/km,state=$('state').selectedIndex
   const course=tactical?+$('course').value:75,ms=speed*.514444,angle=(course-hdg-90)*rad
  const elapsed=dataMode&&[1,2,3,6].includes(state)?0:time
@@ -233,6 +239,11 @@ function draw(rebuild=false){
   g.restore()
   }
   g.restore()
+  corners(p,hdg,km,state,live,distance,bearing,vc,category,i)
+ })
+}
+function corners(p,hdg,km,state,live,distance,bearing,vc,category,i){
+  const {line,text}=p
   const rail=Math.hypot(c-76,cy-62)
   const noTarget=state===4||state===6||state===1||state===2
   if(tactical){
@@ -248,7 +259,6 @@ function draw(rebuild=false){
    for(let j=0;j<31;j++)line(reach(v+j),v+j,reach(v+j+1),v+j+1,ink,1.35)
    text(u-side*5,v+10,a,13,ink,align);text(u-side*5,v+25,b,11,dim,align)
   }
- })
 }
 function animate(now){
  if(!playing)return
@@ -256,13 +266,15 @@ function animate(now){
  frame=requestAnimationFrame(animate)
 }
 function play(on){
+ if(formation&&on)time=Math.acos(+$('spacing').value/50-1)*5/Math.PI
  playing=on;cancelAnimationFrame(frame);$('run').textContent=on?'Ⅱ Pause':'▶ Play';$('run').setAttribute('aria-pressed',String(on))
  if(on){last=performance.now();frame=requestAnimationFrame(animate)}
 }
 $('run').onclick=()=>play(!playing)
 $('all').onclick=()=>focus(-1)
 $('reset').onclick=()=>{
- play(false);time=0;$('map').selectedIndex=$('state').selectedIndex=0;$('zoom').value=10
+  play(false);time=0;$('map').selectedIndex=$('state').selectedIndex=0;$('zoom').value=10
+  if(formation)return resetFormation()
  $('hdg').value=dataMode?226:15;$('speed').value=dataMode?400:540;$('alt').value=7466
  $('scope').selectedIndex=$('readoutColor').selectedIndex=0;$('vectorColor').selectedIndex=1;$('traffic').checked=tactical;$('course').value=188;$('adaptive').checked=true;draw(true);focus(dataMode?2:-1)
 }
@@ -271,7 +283,8 @@ document.onkeydown=e=>{
   if(tactical)return
  if(e.key==='Escape')focus(-1)
  else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='SELECT'){
-  if(dataMode&&/^[1-4]$/.test(e.key))focus(+e.key-1)
+  if(formation&&/^[a-d]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65)
+  else if(dataMode&&/^[1-4]$/.test(e.key))focus(+e.key-1)
   if(!dataMode&&/^[a-f]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65)
  }
 }
@@ -279,6 +292,6 @@ document.fonts.load('14px Chakra').then(()=>draw(true))
 $('units').oninput=unitsChanged
 $('vectorColor').oninput=$('readoutColor').oninput=()=>draw()
 unitsChanged()
-if(dataMode)focus(2)
+if(dataMode&&!formation)focus(2)
 </script>
 </html>
