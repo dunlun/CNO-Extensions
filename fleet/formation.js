@@ -26,6 +26,19 @@ function setupFormation(){
  for(const key of ['pattern','position','selectedTrack'])$(key).onchange=()=>draw()
  $('spacing').oninput=()=>{play(false);time=Math.acos(+$('spacing').value/50-1)*5/Math.PI;draw()}
  $('merge').onclick=()=>{$('spacing').value=0;$('spacing').oninput()}
+ if(custom){
+  document.title=document.querySelector('h1').textContent='0.13 · TSD reading size'
+  $('switch').hidden=true
+  $('keys').textContent='Preview only · Click a display to enlarge · A / B / Esc'
+  document.querySelector('nav').insertAdjacentHTML('beforebegin',`
+   <nav>
+    <label>Selected aircraft <input type="range" id="primarySize" min="90" max="130" step="5" value="120"><output id="primaryPct"></output></label>
+    <label>Other aircraft <input type="range" id="otherSize" min="90" max="130" step="5" value="110"><output id="otherPct"></output></label>
+    <button id="defaults">Match installed sizes</button>
+   </nav>`)
+  $('primarySize').oninput=$('otherSize').oninput=()=>{formationMemory[1].clear();draw()}
+  $('defaults').onclick=()=>{$('primarySize').value=$('otherSize').value=100;$('primarySize').oninput()}
+ }
  setTrackOptions()
 }
 function setTrackOptions(){
@@ -36,6 +49,7 @@ function setTrackOptions(){
  for(const m of formationMemory)m.clear()
 }
 function resetFormation(){
+ if(custom){$('primarySize').value=120;$('otherSize').value=110}
  $('groupSize').value=4;$('pattern').selectedIndex=$('position').selectedIndex=$('units').selectedIndex=0
  $('spacing').value=28;time=Math.acos(-.44)*5/Math.PI;setTrackOptions();$('selectedTrack').selectedIndex=0
  unitsChanged();focus(-1)
@@ -52,6 +66,10 @@ function inspectFormation(p,i){
  p.canvas.onpointerleave=()=>{if(inspected!==-1){inspected=-1;draw()}}
 }
 function drawFormation(){
+ if(custom){
+  $('primaryPct').value=$('primarySize').value+'%'
+  $('otherPct').value=$('otherSize').value+'%'
+ }
  const n=+$('groupSize').value,pattern=$('pattern').selectedIndex,edge=$('position').selectedIndex
  const columns=pattern===0?Math.ceil(Math.sqrt(n)):pattern===2?1:n
  const rows=pattern===0?Math.ceil(n/columns):pattern===1?1:n
@@ -78,7 +96,8 @@ function drawFormation(){
  const vc=air(360*Math.cos((hdg-bearing)*rad)-primary.speed*Math.cos(primary.angle+(hdg+90-bearing)*rad))
  const d=primary.speed*.000514444*30*r/10
  $('note').textContent=inspected>=0?`Track #${inspected+1} · ${tracks[inspected].values.join(' · ')}`:
-  focusIndex>=0?formationStyles[focusIndex][2]:spacing?'Move spacing to zero or press Play to converge and separate.':'Exact overlap · All symbols share one position. Hover a reading to identify its pair.'
+   custom?'Both displays use Hybrid D. Only the speed and altitude text changes size.':
+   focusIndex>=0?formationStyles[focusIndex][2]:spacing?'Move spacing to zero or press Play to converge and separate.':'Exact overlap · All symbols share one position. Hover a reading to identify its pair.'
  tracks.sort((a,b)=>Number(b.selected)-Number(a.selected))
  panels.forEach((p,i)=>{
   if(tiles[i].hidden)return
@@ -86,7 +105,7 @@ function drawFormation(){
   g.drawImage(base.canvas,0,0,w,h)
   g.save();g.beginPath();g.rect(4,26,w-8,264);g.clip()
   vector(p,1,primary.x,primary.y,primary.angle,d,primary.speed)
-  const labels=placeFormation(p,i,tracks,hdg)
+  const labels=placeFormation(p,custom?3:i,tracks,hdg,i)
   p.readings=labels
   for(const q of labels)if(q.leader)leader(p,q)
   path(`M${c} 149l4 15 -4 -2 -4 2Z`,green,green)
@@ -122,8 +141,10 @@ function leader(p,q,ink=q.t.selected?green:hostile){
  const dx=endX-x,dy=endY-y,len=Math.hypot(dx,dy),start=q.t.selected?10:6
  if(len>start)p.line(x+dx*start/len,y+dy*start/len,endX,endY,ink,.85)
 }
-function placeFormation(p,mode,tracks,hdg){
- const used=[{x:c,y:cy,hw:10,hh:12}],out=[],memory=formationMemory[mode]
+function placeFormation(p,mode,tracks,hdg,panel=mode){
+ const used=[{x:c,y:cy,hw:10,hh:12}],out=[],memory=formationMemory[panel]
+ const selectedScale=custom&&panel===1?+$('primarySize').value/100:1
+ const otherScale=custom&&panel===1?+$('otherSize').value/100:1
  for(const x of [44,w-44])for(const y of [47,269])used.push({x,y,hw:38,hh:19})
  for(let i=0;i<4;i++){
   const a=(90*i-hdg)*rad
@@ -133,7 +154,7 @@ function placeFormation(p,mode,tracks,hdg){
  const free=q=>q.x-q.hw>=5&&q.x+q.hw<=w-5&&q.y-q.hh>=27&&q.y+q.hh<=289&&
   !used.some(b=>Math.abs(b.x-q.x)<b.hw+q.hw&&Math.abs(b.y-q.y)<b.hh+q.hh)
  for(const t of tracks){
-  const size=t.selected?8.91:7.695,hh=size*.48+1,offset=(t.selected?12:7)+hh
+  const size=t.selected?8.91*selectedScale:7.695*otherScale,hh=size*.48+1,offset=(t.selected?12:7)+hh
   p.g.font=`${size}px Chakra, sans-serif`
   const pair=t.values.map((value,j)=>({t,value,size,hw:p.g.measureText(value).width/2+1.4,hh,x:t.x,y:t.y+(j?offset:-offset)}))
   const put=q=>{out.push(q);used.push(q)}

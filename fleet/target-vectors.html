@@ -78,7 +78,8 @@ face='Chakra'
 const $=id=>document.getElementById(id)
 const dataMode=location.hash!=='#vectors'
 const tactical=location.hash==='#tactical'
-const formation=location.hash==='#formation'
+const custom=location.hash==='#custom'
+const formation=custom||location.hash==='#formation'
 const metric=()=>$('units').selectedIndex===0
 const air=v=>Math.round(v*(metric()?1.852:1))
 const heightValue=v=>Math.round(v*(metric()?.3048:1))
@@ -111,7 +112,7 @@ if(dataMode){
  $('switch').href='#readouts';$('switch').textContent='B · Contact data'
 }
 if(formation)setupFormation()
-const choices=formation?formationStyles:dataMode?contactStyles:[
+const choices=custom?[['Installed sizes',''],['Custom sizes','']]:formation?formationStyles:dataMode?contactStyles:[
  ['Clean arrow','Direction + distance','A single arrow ends at the projected position.'],
  ['Time ticks','10 s intervals','Crossbars at 10 and 20 seconds, arrowhead at 30 seconds.'],
  ['Stepping dots','Open endpoint','Three dots mark equal time steps. The hollow circle marks 30 seconds.'],
@@ -283,7 +284,8 @@ document.onkeydown=e=>{
   if(tactical)return
  if(e.key==='Escape')focus(-1)
  else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='SELECT'){
-  if(formation&&/^[a-d]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65)
+   if(custom){if(/^[ab]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65);return}
+   if(formation&&/^[a-d]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65)
   else if(dataMode&&/^[1-4]$/.test(e.key))focus(+e.key-1)
   if(!dataMode&&/^[a-f]$/i.test(e.key))focus(e.key.toUpperCase().charCodeAt(0)-65)
  }
