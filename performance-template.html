@@ -28,14 +28,21 @@ footer{margin:20px 0}#notice{color:#ffbf7d}
 <div><input id="files" type="file" accept=".log,.txt" multiple><label for="files">+ Add flight logs</label></div></header>
 <p id="notice" role="status"></p>
 <nav><select id="session" aria-label="Flight log"></select><select id="aircraft" aria-label="Aircraft"></select></nav>
-<div id="stats"></div>
+ <div id="stats"></div>
+ <h2>Flight coverage</h2>
+ <p id="fleetNote"></p>
+ <div class="box" id="fleet"></div>
+ <p id="missing"></p>
+ <p>Only enabled windows count. A dash means no measurement. Counts describe logged activity; visual correctness and multiplayer behavior require manual checks.</p>
 <h2>Display comparison</h2>
 <p>FPS before frame generation. Average FPS uses total frames divided by recorded time. Lows are medians of window 1% lows.</p>
 <div class="box" id="comparison"></div>
 <p id="note"></p>
 <h2>Flight sequence</h2>
 <div class="legend"><span class="on">● Extension on</span><span class="off">● Extension off</span><span class="warn">● Portal missing</span> Windows are shown in log order. Gaps are unmeasured.</div>
-<div class="box" id="sequence"></div>
+ <div class="box" id="sequence"></div>
+ <h2>Slow frame intervals</h2>
+ <p id="slowNote"></p><div class="box" id="slowWindows"></div>
 <h2>Across builds</h2>
 <p>One row per recording for the selected aircraft. Each flight can cover different conditions.</p>
 <div class="box" id="history"></div>
@@ -56,9 +63,17 @@ const $=id=>document.getElementById(id)
 const sessions=[]
 function parse(lines,date){
  let version='Unknown',rows=[],segment=0,attached=false
+ let added=false
+ function save(){
+  if(!rows.length)return
+  const key=JSON.stringify([version,rows])
+  if(sessions.some(s=>s.key===key))return
+  sessions.push({version,rows,date,key})
+  added=true
+ }
  for(const line of lines){
   const build=line.match(/Development build ([\d.]+)/)
-  if(build){version=build[1];continue}
+  if(build){save();version=build[1];rows=[];segment=0;attached=false;continue}
   if(line.startsWith('Portal ')){attached=true;continue}
   const hit=line.match(/^Perf ([\w/-]+) (.*)$/)
   if(!hit)continue
@@ -69,11 +84,8 @@ function parse(lines,date){
   if(attached && row.layout>=0){segment++;attached=false}
   rows.push({...row,plane:hit[1],id:rows.length+1,segment})
  }
- if(!rows.length)return false
- const key=JSON.stringify([version,rows])
- if(sessions.some(s=>s.key===key))return false
- sessions.push({version,rows,date,key})
- return true
+ save()
+ return added
 }
 const sum=(a,f)=>a.reduce((n,r)=>n+f(r),0)
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—'
@@ -101,6 +113,22 @@ function table(id,head,rows){
 function options(el,values){el.replaceChildren(...values.map((s,i)=>new Option(s,i)))}
 function coverage(selected){
  const logs=selected.version==='Unknown'?[selected]:sessions.filter(s=>s.version===selected.version)
+ const planes=['CI-22','T/A-30','VT-7','A-19','FS-12','FS-20','KR-67','EW-25','SFB-81','C-75','AB-4','UH-90','SAH-46','VL-49','Q-4D']
+ const enabled=logs.flatMap(s=>s.rows.filter(r=>r.layout>=0))
+ const flown=planes.filter(p=>enabled.some(r=>r.plane===p))
+ const missing=planes.filter(p=>!flown.includes(p))
+ $('fleetNote').textContent=`Build ${selected.version} · ${logs.length} recording(s) · ${flown.filter(p=>p!=='Q-4D').length} / 14 cockpit aircraft · Q-4D ${flown.includes('Q-4D')?'recorded':'pending'}`
+ $('missing').textContent=missing.length?'No enabled windows: '+missing.join(', '):'All profiles have enabled windows.'
+ $('fleet').replaceChildren()
+ if(flown.length)table('fleet',[['Aircraft','Time','Frames','Busy refreshes','Warnings','HMD entries','HMD continuing','Copilot','EOTS popup','≥2 ms']],flown.map(p=>{
+  const rows=enabled.filter(r=>r.plane===p)
+  const total=key=>rows.every(r=>Number.isFinite(r[key]))?sum(rows,r=>r[key]):'—'
+  const rx=rows.filter(r=>r.rx_samples>0)
+  const spikes=total('spikes_2ms')
+  return [[p,fmt(sum(rows,r=>r.seconds),1)+' s',sum(rows,r=>r.frames),rx.length?total('busy'):'—',
+    rx.length?total('warnings'):'—',p==='Q-4D'?'—':total('hmd_entries'),p==='Q-4D'?'—':total('hmd_repeats'),
+    ['SFB-81','C-75','AB-4'].includes(p)?total('copilot'):'—',p==='Q-4D'?'—':total('popup'),spikes],spikes>0?'warn':'on']
+ }))
  $('coverageNote').textContent=`${selected.version} · ${logs.length} recording(s), all aircraft. Only enabled windows count. Copilot counts indicate an attached display during refreshes.`
  table('coverage',[['Aircraft','Measured','Display evidence','Page layouts','TSD ranges','Peak ms']],['SFB-81','C-75','AB-4','VL-49'].map(plane=>{
   const rows=logs.flatMap(s=>s.rows.filter(r=>r.plane===plane&&r.layout>=0))
@@ -154,6 +182,11 @@ function render(){
   const m=metrics(g),p=g.map(r=>r.p99_ms),l=g[0].layout
   return [[kind,g.length,fmt(m.seconds)+' s',fmt(m.fps),fmt(m.low,1),fmt(Math.min(...p))+' – '+fmt(Math.max(...p)),m.slow,fmt(Math.max(...g.map(r=>r.peak_us)),1)],l===-2?'warn':l===-1?'off':'on']
  }))
+ const slowRows=rows.filter(r=>r.over33>0)
+ $('slowWindows').replaceChildren()
+ $('slowNote').textContent=slowRows.length?`${sum(slowRows,r=>r.over33)} intervals exceeded 33.33 ms. The plugin peak is for the whole window and may fall on a different frame. These summaries cannot identify the cause.`:'No recorded intervals exceeded 33.33 ms.'
+ if(slowRows.length)table('slowWindows',[['Window','Display state','Frames','>33 ms','1% low','p99 ms','Plugin peak ms','Plugin ≥2 ms']],slowRows.map(r=>
+   [[r.id,r.layout===-2?'Portal missing':r.layout===-1?'Off':layout(r.layout),r.frames,r.over33,fmt(r.low1,1),fmt(r.p99_ms),fmt(r.peak_us/1000,3),r.spikes_2ms??'—'],'warn']))
  const history=[]
  for(const log of sessions){
   const flight=log.rows.filter(r=>r.plane===plane)

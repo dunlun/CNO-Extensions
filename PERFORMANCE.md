@@ -153,6 +153,12 @@ On supported hardware, a first-use icon now requests asynchronous GPU readback, 
 
 The follow-up contained 18 windows, 24,281 intervals in 261.61 seconds (92.81 FPS), 18.68 µs mean measured plugin time and two intervals over 33.33 ms. The longest measured call took 0.873 ms, including 0.762 ms in stores. No plugin call reached 2 ms. The earlier peaks did not recur in this recording. Conditions differed, and the callback and worker are outside the measured region.
 
+### 0.13.0.2: FS-12 quiet flight
+
+The 40 km TSD and RWR recording covered 10,785 measured intervals over 110.87 seconds (97.28 FPS). Mean plugin time was 12.62 µs. The peak was 0.788 ms, including 0.715 ms in stores. No measured plugin call reached 2 ms. Of 13 intervals over 33.33 ms, 11 occurred in window 5, where the longest measured plugin call was 0.417 ms. The log does not establish a cause. No emitters, HMD contact entries, warnings or extension-off baseline were recorded.
+
+The dashboard's flight coverage table combines enabled windows from recordings of the selected build. It separates cockpit aircraft from the standalone Q-4D and excludes baseline and missing-portal windows. The slow interval table uses only the selected recording and aircraft. Dropping a combined log with several development build headers separates their measurements.
+
 ### Multi-display acceptance
 
 Optional offline check: run `python tests/CockpitGlass.py "<game>\NuclearOption_Data\resources.assets"` with UnityPy installed. On Steam 27635720, both sides matched the expected UV area within 0.11% for SFB-81, C-75 and AB-4. The VL-49 outer and center glass matched within 0.64%. This checks the mesh geometry against the CNO-EVIL 1.1.9 rectangles. Live GPU buffer access, material assignment and camera output still require a flight.
