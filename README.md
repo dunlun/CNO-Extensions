@@ -1,11 +1,10 @@
 # CNO Extensions
 
-**0.12.0.3 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.12.0.4 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
-The [KR-67 integration preview](fleet/integration.html) shows the first aircraft with damage and fuel information on existing instruments. Two `[Display]` settings default to true:
+The weapons display shows stations, selection and ammunition. Use the game's lower-right indicator for aircraft damage. The old `StoresDamage` setting is ignored.
 
-- `StoresDamage` highlights the wings and tail on the [FS-12 weapons display](FS12-damage.html) and the wings and engines on the KR-67. The FS-12 groups flaps and ailerons with their wing, and rudder and vertical stabilizers with the tail. Each section shows the worst observed damage. Amber indicates damage. Red indicates detachment or at most 25 of 100 hit points. Missing parts cannot be assessed. Unmarked areas are not a guarantee of airworthiness.
-- On the [FS-20](FS20-damage.html), `StoresDamage` tracks both wings, both fins and the engine independently. Wing readings include ailerons and elevators. The engine includes the nozzle and excludes the lift fan. Hardpoint connectors follow the lower silhouette even with damage cues disabled.
+On the KR-67, `[Display] EngineFuel` defaults to true:
 - `EngineFuel` adds fuel percentage and measured mass loss per minute to the left engine gauge, and endurance (hours:minutes) and RTB margin (minutes) to the right. After five seconds, the estimate uses recent fuel loss including leaks. RTB margin subtracts a direct flight to the nearest friendly base at current ground speed and a five-minute reserve. Negative values mean the reserve is at risk. Missing estimates show `--`.
 
 The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compares HMD missile cues. New `[Display]` settings:

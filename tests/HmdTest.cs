@@ -65,10 +65,6 @@ public class Body:UnityEngine.Object{
  public Vector3 linearVelocity{get{reads++;return value;}}
 }
 public class Aircraft:Unit{public Body rb;public float radarAlt;public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();
- public AeroPart[] parts;public T[] GetComponentsInChildren<T>(bool inactive){return parts as T[];}}
-public class AeroPart:UnityEngine.Object{
- public Unit parentUnit;public string name;public float hitPoints;public bool detached;
- public bool IsDetached(){return detached;}
 }
 namespace CnoEvil.Core{public static class PortalMFDGraphics{public static UnityEngine.Color Missile=new UnityEngine.Color{a=1},Amber=new UnityEngine.Color{a=1};}}
 public class Manager:UnityEngine.Object{public Set[] hardpointSets={new Set()};}
@@ -783,42 +779,9 @@ namespace CnoExtensions{
   Check(plan.Margin=="--","no groundspeed");
   plan.Update(.1f,600,0,12000,200,true);
   Check(plan.Margin=="--" && plan.Hours=="--" && plan.Flow=="--","refuel or no sample");
-  var ac=new Aircraft();var wing=new AeroPart{name="wing2_L",parentUnit=ac,hitPoints=84};
-  var engine=new AeroPart{name="engine_R",parentUnit=ac,hitPoints=100};
-  ac.parts=new[]{wing,engine,new AeroPart{name="engine_L",parentUnit=new Aircraft()},new AeroPart{name="store",parentUnit=ac}};
-  var diagram=new StoresDamage(ac,6);var p=new Panel{cockpit=true};
-  diagram.Draw(p,1,43);Check(p.text==1 && p.label=="L WING DMG","wing warning and owner filter");
-  engine.detached=true;wing.hitPoints=25;p.Begin();diagram.Draw(p,1,43);
-  Check(p.text==2 && p.label=="R ENG CRIT" && p.lines==11,"dual critical and detached engine");
-  engine.detached=false;wing.hitPoints=100;p.Begin();diagram.Draw(p,1,43);
-  Check(p.text==0 && p.lines==0,"repair clears warnings");
-  Console.WriteLine("KR-67: component mapping, owner filter, repairs, fuel units, reserve and missing readings passed");
+  Console.WriteLine("KR-67: fuel units, reserve and missing readings passed");
  }
  static void VortexTest(){
-  var ac=new Aircraft();var p=new Panel{cockpit=true};
-  var parts=new AeroPart[7];ac.parts=parts;
-  string[] names={"wingRoot_L","wing2b_R","rudder_L","vstab_R","nozzle","liftFan","engine"};
-  string[] labels={"L WING","R WING","L TAIL","R TAIL","ENG"};
-  for(int i=0;i<7;i++)parts[i]=new AeroPart{name=names[i],parentUnit=i==6?new Aircraft():ac,hitPoints=i<5?100:0};
-  var d=new StoresDamage(ac,5);
-  for(int mask=31;mask>=0;mask--){
-   int n=0,last=-1;
-   for(int i=0;i<5;i++){
-    bool hit=(mask&(1<<i))!=0;
-    parts[i].hitPoints=hit?60:100;
-    if(hit){n++;last=i;}
-   }
-   p.Begin();d.Draw(p,1,38.76f);
-   Check(p.text==n && (n==0?p.lines==0:p.label==labels[last]+" DMG"),"Vortex damage combination");
-   if(n==0)continue;
-   parts[last].detached=true;p.Begin();d.Draw(p,1,38.76f);
-   Check(p.label==labels[last]+" CRIT","Vortex detachment");
-   parts[last].detached=false;
-  }
-  for(int i=0;i<5;i++)parts[i].hitPoints=25;
-  long before=GC.GetAllocatedBytesForCurrentThread();
-  for(int i=0;i<10000;i++){p.Begin();d.Draw(p,1,38.76f);}
-  Check(GC.GetAllocatedBytesForCurrentThread()==before,"Vortex allocations");
   float[] roots={49.25f,49,55.75f,65,65,55.75f,49,49.25f};
   for(int n=1;n<=16;n++){
    var layout=new StationLayout(n,false,false,1);
@@ -828,29 +791,7 @@ namespace CnoExtensions{
     if(n==8)Check(Math.Abs(y-roots[i])<.2f,"Vortex artwork");
    }
   }
-  Console.WriteLine("FS-20: 32 damage combinations, 10000 zero-allocation draws and 1-16 mounts passed");
- }
- static void RevokerTest(){
-  var ac=new Aircraft();var p=new Panel{cockpit=true};
-  var left=new AeroPart{name="wing1b_L",parentUnit=ac,hitPoints=75};
-  var right=new AeroPart{name="aileron_R",parentUnit=ac,hitPoints=100};
-  var tail=new AeroPart{name="rudder",parentUnit=ac,hitPoints=100};
-  ac.parts=new[]{left,right,tail,new AeroPart{name="engine_R",parentUnit=ac},
-     new AeroPart{name="wing1a_R",parentUnit=new Aircraft()}};
-  var diagram=new StoresDamage(ac,4);
-  const float scale=74*1267.2f/(270*470.4f),center=108*.47f-12;
-  diagram.Draw(p,scale,center);
-  Check(p.text==1 && p.label=="L WING DMG" && p.x<100,"Revoker left damage");
-  left.hitPoints=100;right.hitPoints=25;p.Begin();diagram.Draw(p,scale,center);
-  Check(p.text==1 && p.label=="R WING CRIT" && p.x>200,"Revoker right critical");
-  left.hitPoints=64;tail.detached=true;p.Begin();diagram.Draw(p,scale,center);
-  Check(p.text==3 && p.label=="TAIL CRIT" && p.lines==22,"Revoker concurrent damage");
-  long before=GC.GetAllocatedBytesForCurrentThread();
-  for(int i=0;i<10000;i++){p.Begin();diagram.Draw(p,scale,center);}
-  Check(GC.GetAllocatedBytesForCurrentThread()==before,"Revoker damage allocations");
-  left.hitPoints=right.hitPoints=100;tail.detached=false;p.Begin();diagram.Draw(p,scale,center);
-  Check(p.text==0 && p.lines==0,"Revoker repair");
-  Console.WriteLine("FS-12: wing, aileron, tail, ownership, repairs and 10000 zero-allocation draws passed");
+  Console.WriteLine("FS-20: connectors for 1-16 mounts passed");
  }
  static void FormationTest(){
   var layout=new HybridLabels();var ids=new object[16];
@@ -920,7 +861,6 @@ namespace CnoExtensions{
   Check(StationLayout.Root(0,75,0)<81 && StationLayout.Root(1,73,0)==98 &&
         StationLayout.Root(4,73,0)==54 && StationLayout.Root(6,77,0)<59,"clean wing connectors");
   VortexTest();
-  RevokerTest();
   FormationTest();
   IfritTest();
   DefenseTest();
