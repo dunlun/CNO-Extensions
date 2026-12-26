@@ -54,6 +54,19 @@ class FrameWindowTest {
             line=w.Record(time+=10000,i,false,"FS-12",33,40);
         }
         Check(line.Contains("spikes_2ms=0 peak_stage=hmd_frame stage_us=1499.0 peak_refresh=0 following_ms=-1.00"));
+        for(int i=0;i<1500;i++){
+            w.Timer.Begin(time);
+            w.Timer.Mark("weapon_name",time+12);
+            if(i<3)w.Timer.Contacts(time+12+(i==0?2300:i*100),i==0);
+            line=w.Record(time+=10000,i==0?2400:300,true,"FS-12",33,40);
+        }
+        Check(line.Contains("peak_stage=hmd_entry stage_us=2300.0"));
+        Check(line.Contains("hmd_entries=1 entry_peak_us=2300.0 hmd_repeats=2 repeat_peak_us=200.0 repeat_us=150.0"));
+        for(int i=0;i<1500;i++){
+            w.Timer.Begin(time);
+            line=w.Record(time+=10000,20,true,"FS-12",33,40);
+        }
+        Check(line.Contains("hmd_entries=0 entry_peak_us=0.0 hmd_repeats=0 repeat_peak_us=0.0 repeat_us=0.0"));
         Console.WriteLine("Frame summaries: baseline, focus, zoom, peak stages, following intervals and zero allocations between reports passed");
     }
 }

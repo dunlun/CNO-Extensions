@@ -139,6 +139,8 @@ FPS uses total frames divided by recorded time. Plugin means are frame-weighted.
 
 With FrameSummary enabled, `spikes_2ms` counts measured LateUpdate calls taking at least 2 ms. For the slowest call in each window, `peak_stage` and `stage_us` identify the longest timed section, `peak_refresh` indicates a scheduled display refresh, and `following_ms` measures from that call's start to the next LateUpdate start within the window (-1 if unavailable). Timing includes scheduling pauses and any garbage collection during the section. A long section alone cannot establish cause. Layout transitions still start a new window and exclude the transition sample.
 
+Starting with 0.13.0.2, `weapon_name` is timed separately. `hmd_entries` counts the first refresh with contacts after an empty or hidden HMD, including the first acquisition. `entry_peak_us` records the slowest such refresh. `hmd_repeats`, `repeat_us` and `repeat_peak_us` give the count, mean and maximum for continuing contact refreshes. These can include new emitters while other contacts remain visible. Both measurements include simultaneous flight cues. A zero count means no samples for that category. Earlier `hmd_sample` peaks included weapon name processing and cannot be assigned to either category retrospectively.
+
 To repeat the SAH-46 test in Inverno free flight, keep the 40 km TSD visible. Fly 60 seconds with RWR, 60 seconds with another right page, then 60 seconds with RWR again. Keep focus and normal time scale throughout.
 
 ### 0.5.0.36: weapon icon readback

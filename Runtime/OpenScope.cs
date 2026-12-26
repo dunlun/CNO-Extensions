@@ -129,11 +129,16 @@ namespace CnoExtensions
             if(hq && unit is Aircraft && unit.definition && ThreatClassification.IsTrackedThreat(unit,hq) &&
                RWRTriangulationProcessor.TryPeekTrack(hq,unit,out track) && track.LastKnownTime>0 &&
                CnoEvil.Patches.UnitMapIcon_UpdateIcon_Patch.IsLocated(track) && TargetIdentification.GetTier(track)==IdentTier.High){
-                string name=TargetIdentification.GetLabel(unit,IdentTier.High);
-                for(int i=0;i<codes.Length;i++)
-                    if(string.Equals(name,Fleet.Names[i],StringComparison.OrdinalIgnoreCase))return codes[i];
+                return ModelCode(unit,"A");
             }
             return "A";
+        }
+        // Call only after the caller has verified high-quality identification.
+        internal static string ModelCode(Unit unit,string fallback){
+            string name=TargetIdentification.GetLabel(unit,IdentTier.High);
+            for(int i=0;i<codes.Length;i++)
+                if(string.Equals(name,Fleet.Names[i],StringComparison.OrdinalIgnoreCase))return codes[i];
+            return fallback;
         }
         bool Place(Vector2 direction,float distance,int level){
             Vector2 pos=direction*(.26f+.56f*distance);

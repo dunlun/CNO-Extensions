@@ -44,7 +44,9 @@ footer{margin:20px 0}#notice{color:#ffbf7d}
 <div class="box" id="coverage"></div>
 <p>Watch the right-seat RWR while cycling the pilot page with <kbd>;</kbd>. On the VL-49, compare the mirrored outer maps as you change range with <kbd>Left Shift + ;</kbd> and cycle the center page with <kbd>/</kbd>. Keys shown are defaults. Logs cannot confirm the displayed image.</p>
 <h2>Plugin timing peaks</h2>
-<p id="timing"></p><div class="box" id="peaks"></div>
+ <p id="timing"></p><div class="box" id="peaks"></div>
+ <h2>HMD contact timing</h2>
+ <p id="hmdNote"></p><div class="box" id="hmd"></div>
 <h2>Receiver workload</h2>
 <p id="rx"></p><div class="box" id="work"></div>
 <footer>Drop a BepInEx LogOutput.log anywhere on this page. Added logs stay in this tab until reload. No uploads. CPU timings cover the extension’s LateUpdate work. Terrain memory is an estimate.</footer>
@@ -166,7 +168,13 @@ function render(){
   const worst=timed.reduce((a,b)=>a&&a.peak_us>=b.peak_us?a:b,null)
   if(timed.length)table('peaks',[['Window','≥2 ms','Peak ms','Longest stage','Stage ms','Refresh','Interval ms']],timed.filter(r=>r.spikes_2ms>0||r===worst).map(r=>
     [[r.id,r.spikes_2ms,fmt(r.peak_us/1000,2),r.stage?.replaceAll('_',' ')||'—',fmt(r.stage_us/1000,2),r.peak_refresh?'Yes':'No',r.following_ms>0?fmt(r.following_ms,2):'—'],'']))
-  const measured=on.filter(r=>Number.isFinite(r.rx_samples))
+  const contacts=on.filter(r=>Number.isFinite(r.hmd_entries)&&Number.isFinite(r.hmd_repeats))
+  $('hmd').replaceChildren()
+  $('hmdNote').textContent=contacts.length?'Entry is the first refresh with contacts after a gap. Continuing refreshes can include new contacts. Times include simultaneous HMD flight cues and exclude weapon name updates.':'No enabled HMD timing windows. Separate measurements start with 0.13.0.2.'
+  if(contacts.length)table('hmd',[['Window','Entries','Entry peak µs','Continuing','Continuing mean µs','Continuing peak µs']],contacts.map(r=>
+    [[r.id,r.hmd_entries,r.hmd_entries?fmt(r.entry_peak_us,1):'—',r.hmd_repeats,r.hmd_repeats?fmt(r.repeat_us,1):'—',r.hmd_repeats?fmt(r.repeat_peak_us,1):'—'],
+    r.entry_peak_us>=2000||r.repeat_peak_us>=2000?'warn':'']))
+   const measured=on.filter(r=>Number.isFinite(r.rx_samples))
  $('work').replaceChildren()
  $('rx').textContent=measured.length?'Busy refreshes include locks, guidance, missiles, warnings or at least 16 emitters. Mixed windows contain both types. Counts are peaks per window.':'No receiver workload data in this log. Recording starts with 0.5.0.25.'
  if(measured.length)table('work',[['Window','Receiver','FPS','Emitters','Tracks','Missiles','Busy µs','Quiet µs','Map MiB','Warnings','Copilot','Popup']],measured.map(r=>{

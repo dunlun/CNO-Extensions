@@ -35,7 +35,7 @@ namespace UnityEngine {
  public static int RoundToInt(float a){return (int)Math.Round(a);}
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
- public class GameObject:Object{public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){}}
+ public class GameObject:Object{public int scans;public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){scans++;}}
  public class Transform{public Vector3 position,localScale,forward;}public class RectTransform{}
  public class Canvas:Object{public RenderMode renderMode;public Transform transform=new Transform();public int sortingOrder;public bool enabled;public GameObject gameObject;}
  public class CanvasGroup{public float alpha;public bool blocksRaycasts;}
@@ -887,11 +887,22 @@ namespace CnoExtensions{
  StrokeTest();
  var own=new Aircraft();var h=new HmdContacts();var b=new ContactBuffer{Classify=true};
  var track=new TriangulationTrack();var def=new UnitDefinition();var t=new RwrThreatEntry{State=RwrThreatState.Search,EmitterUnit=new Aircraft{definition=def,track=track}};
- b.Add(t,"AIR");Action draw=()=>h.Sample(own,b,null);
+  b.Add(t,"AIR");Action draw=()=>h.Sample(own,b,null);
+  t.State=RwrThreatState.Track;draw();
+  Check(h.HasContacts && Panel.steady.label=="12" && def.unitPrefab.scans==0,"lock ID without range scan");
+  t.State=RwrThreatState.MissileGuidance;draw();
+  Check(Panel.flash.label=="12" && def.unitPrefab.scans==0,"guidance without range scan");
+  t.State=RwrThreatState.Search;track.HasRecentPreciseContact=false;draw();
+  Check(def.unitPrefab.scans==0,"stale track without range scan");
+  track.HasRecentPreciseContact=true;track.LastKnownFromFix=true;draw();
+  Check(def.unitPrefab.scans==0,"bearing fix without range scan");
+  track.LastKnownFromFix=false;
  track.LastKnownGlobalPosition=new Vector3(7000,0,0);draw();
  Check(Panel.steady.label=="12"&&Panel.steady.first==40&&Panel.steady.lines==5,"far");
  track.LastKnownGlobalPosition=new Vector3(5000,0,0);draw();Check(Panel.steady.first==5,"threshold");
- track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==9&&Panel.steady.first==10,"inside");
+  track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==9&&Panel.steady.first==10,"inside");
+  Check(def.unitPrefab.scans==1,"one deferred scan for eligible searches");
+  h.Sample(own,null,null);Check(!h.HasContacts,"contact gap resets first sample");
  track.HasRecentPreciseContact=false;draw();Check(Panel.steady.first==5,"stale");
  track.tier=IdentTier.Mid;draw();Check(Panel.steady.label=="AIR","ident");
  b.Classify=false;draw();Check(Panel.steady.label=="U","unclassified");

@@ -44,11 +44,12 @@ namespace CnoExtensions
     sealed class HmdContacts
     {
         enum Zone { Unknown, Outside, Inside, Lock, Launch }
-        struct Profile { public string Code; public float Reach; }
+        struct Profile { public string Code; public float Reach; public bool Measured; }
         struct Cue { public float Angle; public Zone State; public string Code; }
         readonly Dictionary<UnitDefinition,Profile> profiles=new Dictionary<UnitDefinition,Profile>();
         readonly List<Weapon> weapons=new List<Weapon>();
         bool scannedPrefab;
+        public bool HasContacts {get;private set;}
         readonly Cue[] cues=new Cue[ContactBuffer.HmdLimit];
         readonly Vector2[] positions=new Vector2[8];
         static readonly Color Green=new Color32(151,255,175,255),Amber=new Color32(255,202,96,255),
@@ -70,21 +71,18 @@ namespace CnoExtensions
 
         // Only standard prefab data for an identified type. Never read remote
         // weapon stations, ammunition, transforms or selected targets.
-        Profile Describe(Unit unit,string fallback){
+        Profile Describe(Unit unit,bool needReach){
             UnitDefinition def=unit.definition;
             Profile p;
-            if(profiles.TryGetValue(def,out p))return p;
-            p=new Profile{Code=fallback};
-            if(unit is Aircraft){
-                string code=TargetIdentification.GetLabel(unit,IdentTier.High);
-                foreach(string model in Fleet.Names)
-                    if(string.Equals(model,code,StringComparison.OrdinalIgnoreCase)){
-                        p.Code=model.Substring(model.LastIndexOf('-')+1);break;
-                    }
+            if(!profiles.TryGetValue(def,out p)){
+                if(unit is Aircraft)p.Code=OpenScope.ModelCode(unit,null);
+                profiles.Add(def,p);
             }
-            // Spread first encounters across updates, including a busy join.
-            if(scannedPrefab)return p;
+            // Locks and launches already have a definitive line style. Save the
+            // single prefab lookup budget for a search that can use range.
+            if(!needReach || p.Measured || scannedPrefab)return p;
             scannedPrefab=true;
+            p.Measured=true;
             var prefab=def.unitPrefab;
             if(prefab){
                 weapons.Clear();
@@ -130,9 +128,10 @@ namespace CnoExtensions
                    RWRTriangulationProcessor.TryPeekTrack(hq,unit,out track) && track.LastKnownTime>0 &&
                    CnoEvil.Patches.UnitMapIcon_UpdateIcon_Patch.IsLocated(track) &&
                    TargetIdentification.GetTier(track)==IdentTier.High){
-                    Profile p=Describe(unit,label);
-                    label=p.Code;
-                    if(state==Zone.Unknown && track.HasRecentPreciseContact && !track.LastKnownFromFix){
+                    bool range=state==Zone.Unknown && track.HasRecentPreciseContact && !track.LastKnownFromFix;
+                    Profile p=Describe(unit,range);
+                    label=p.Code??label;
+                    if(range && p.Reach>0){
                         float distance=(track.LastKnownGlobalPosition.ToLocalPosition()-own).magnitude;
                         state=RangeZone(distance,track.UncertaintyRadiusMeters,p.Reach);
                     }
@@ -159,6 +158,7 @@ namespace CnoExtensions
             pulse.blocksRaycasts=false;
         }
         public void Hide(){
+            HasContacts=false;
             if(canvas && canvas.enabled)canvas.enabled=false;
             flashing=false;
         }
@@ -244,6 +244,7 @@ namespace CnoExtensions
             steady.End();flash.End();
             if(launch && !flashing){start=Time.unscaledTime;bright=true;pulse.alpha=1;}
             flashing=launch;
+            HasContacts=count>0;
             if(!canvas.enabled)canvas.enabled=true;
         }
         void Ray(Vector2 d,float end,float length,Color ink,float width){
