@@ -1,4 +1,4 @@
-CNO Extensions 0.10.0.1 | Nuclear Option | Windows development build
+CNO Extensions 0.12.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.10.0.1]
-       Development build 0.10.0.1 ready
+       Loading [CNO Extensions 0.12.0.1]
+       Development build 0.12.0.1 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,6 +50,11 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
+  - FS-12: check clean flight, left/right wing hits and tail damage.
+    Compare amber DMG and red CRIT against the affected side in rear view.
+    Cycle weapons and check selection brackets, connectors and ammo stay
+    clear. Repair or respawn and verify all damage highlights clear.
+    StoresDamage = false disables the highlights on both FS-12 and KR-67.
   - KR-67: check FUEL/BURN on the left engine and END H:M/RTB on the right.
     Allow five seconds of fuel consumption, switch units and check that
     stopping or losing the friendly base clears RTB. Refuel and take off.

@@ -29,10 +29,11 @@ namespace CnoExtensions
         }
     }
 
-    sealed class IfritDamage
+    sealed class StoresDamage
     {
-        // Only named structural parts on the Multirole1 prefab. Never include
+        // Only named structural parts on the two verified prefabs. Never include
         // attached weapons, accessories or generic children of another unit.
+        readonly bool revoker;
         readonly AeroPart[] parts;
         readonly int[] zones;
         readonly int[] states=new int[4];
@@ -47,12 +48,21 @@ namespace CnoExtensions
                 default:return -1;
             }
         }
-        public IfritDamage(Aircraft ac){
+        static int RevokerZone(string name){
+            switch(name){
+                case "wing1a_L":case "wing1b_L":case "wing2_L":case "wingtip_L":case "aileron_L":case "flap_L":return 0;
+                case "wing1a_R":case "wing1b_R":case "wing2_R":case "wingtip_R":case "aileron_R":case "flap_R":return 1;
+                case "tail":case "vstab1":case "vstab2":case "rudder":return 2;
+                default:return -1;
+            }
+        }
+        public StoresDamage(Aircraft ac,bool revoker){
+            this.revoker=revoker;
             var all=ac.GetComponentsInChildren<AeroPart>(true);
             parts=new AeroPart[all.Length];zones=new int[all.Length];
             foreach(var part in all){
                 if(!part || part.parentUnit!=ac)continue;
-                int zone=Zone(part.name);
+                int zone=revoker?RevokerZone(part.name):Zone(part.name);
                 if(zone<0)continue;
                 parts[count]=part;zones[count++]=zone;
             }
@@ -61,7 +71,38 @@ namespace CnoExtensions
         public static int Severity(float hp,bool detached){
             return detached || hp<=25?2:hp<100?1:0;
         }
-        public void Draw(Panel p){
+        // Coordinates measured on the 540 x 200 rear projection, relative
+        // to its centerline. The lines share the original artwork's transform.
+        static readonly Vector2[] wingEdge={
+            new Vector2(102,128),new Vector2(242,131),new Vector2(253,136),
+            new Vector2(247,141),new Vector2(241,139),new Vector2(157,139),
+            new Vector2(161,157),new Vector2(106,159),new Vector2(100,143)
+        };
+        static readonly Vector2[] flapEdge={new Vector2(155,157),new Vector2(151,136),new Vector2(101,134)};
+        static readonly Vector2[] finEdge={new Vector2(8,91),new Vector2(5,14),new Vector2(0,9)};
+        static void Trace(Panel p,Vector2[] points,float sx,float top,Color ink){
+            for(int j=1;j<points.Length;j++){
+                Vector2 a=points[j-1],b=points[j];
+                p.Line(142.5f+a.x*sx,top+a.y*.37f,142.5f+b.x*sx,top+b.y*.37f,ink,1.9f);
+            }
+        }
+        static void Revoker(Panel p,int zone,bool bad,Color ink,float scale,float center){
+            float sx=scale*.5f,top=center-37;
+            if(zone==2){
+                Trace(p,finEdge,sx,top,ink);Trace(p,finEdge,-sx,top,ink);
+                p.Center(191,16,65,9.5f,bad?"TAIL CRIT":"TAIL DMG",ink);
+                p.Line(163,16,155,16,ink,1.2f);
+                p.Line(155,16,147,24,ink,1.2f);
+                return;
+            }
+            float sign=zone==0?-1:1,x=142.5f+74*sign;
+            Trace(p,wingEdge,sx*sign,top,ink);
+            Trace(p,flapEdge,sx*sign,top,ink);
+            p.Center(x,28,78,9.5f,bad?critical[zone]:damaged[zone],ink);
+            p.Line(x,35,x,41,ink,1.2f);
+            p.Line(x,41,x+9*sign,48,ink,1.2f);
+        }
+        public void Draw(Panel p,float scale,float center){
             Array.Clear(states,0,4);
             for(int i=0;i<count;i++){
                 var part=parts[i];
@@ -74,6 +115,10 @@ namespace CnoExtensions
                 bool wing=i<2,bad=states[i]==2;
                 float sign=i%2==0?-1:1;
                 Color ink=bad?CnoEvil.Core.PortalMFDGraphics.Missile:CnoEvil.Core.PortalMFDGraphics.Amber;
+                if(revoker){
+                    Revoker(p,i,bad,ink,scale,center);
+                    continue;
+                }
                 // Rear.png: 270 x 74 at (142.5,43). Leave the gun at x=142.5
                 // and all mount connectors above the damage layer.
                 float x=142.5f+sign*(wing?108:45);

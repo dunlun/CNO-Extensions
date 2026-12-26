@@ -786,13 +786,35 @@ namespace CnoExtensions{
   var ac=new Aircraft();var wing=new AeroPart{name="wing2_L",parentUnit=ac,hitPoints=84};
   var engine=new AeroPart{name="engine_R",parentUnit=ac,hitPoints=100};
   ac.parts=new[]{wing,engine,new AeroPart{name="engine_L",parentUnit=new Aircraft()},new AeroPart{name="store",parentUnit=ac}};
-  var diagram=new IfritDamage(ac);var p=new Panel{cockpit=true};
-  diagram.Draw(p);Check(p.text==1 && p.label=="L WING DMG","wing warning and owner filter");
-  engine.detached=true;wing.hitPoints=25;p.Begin();diagram.Draw(p);
+  var diagram=new StoresDamage(ac,false);var p=new Panel{cockpit=true};
+  diagram.Draw(p,1,43);Check(p.text==1 && p.label=="L WING DMG","wing warning and owner filter");
+  engine.detached=true;wing.hitPoints=25;p.Begin();diagram.Draw(p,1,43);
   Check(p.text==2 && p.label=="R ENG CRIT" && p.lines==11,"dual critical and detached engine");
-  engine.detached=false;wing.hitPoints=100;p.Begin();diagram.Draw(p);
+  engine.detached=false;wing.hitPoints=100;p.Begin();diagram.Draw(p,1,43);
   Check(p.text==0 && p.lines==0,"repair clears warnings");
   Console.WriteLine("KR-67: component mapping, owner filter, repairs, fuel units, reserve and missing readings passed");
+ }
+ static void RevokerTest(){
+  var ac=new Aircraft();var p=new Panel{cockpit=true};
+  var left=new AeroPart{name="wing1b_L",parentUnit=ac,hitPoints=75};
+  var right=new AeroPart{name="aileron_R",parentUnit=ac,hitPoints=100};
+  var tail=new AeroPart{name="rudder",parentUnit=ac,hitPoints=100};
+  ac.parts=new[]{left,right,tail,new AeroPart{name="engine_R",parentUnit=ac},
+     new AeroPart{name="wing1a_R",parentUnit=new Aircraft()}};
+  var diagram=new StoresDamage(ac,true);
+  const float scale=74*1267.2f/(270*470.4f),center=108*.47f-12;
+  diagram.Draw(p,scale,center);
+  Check(p.text==1 && p.label=="L WING DMG" && p.x<100,"Revoker left damage");
+  left.hitPoints=100;right.hitPoints=25;p.Begin();diagram.Draw(p,scale,center);
+  Check(p.text==1 && p.label=="R WING CRIT" && p.x>200,"Revoker right critical");
+  left.hitPoints=64;tail.detached=true;p.Begin();diagram.Draw(p,scale,center);
+  Check(p.text==3 && p.label=="TAIL CRIT" && p.lines==30,"Revoker concurrent damage");
+  long before=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++){p.Begin();diagram.Draw(p,scale,center);}
+  Check(GC.GetAllocatedBytesForCurrentThread()==before,"Revoker damage allocations");
+  left.hitPoints=right.hitPoints=100;tail.detached=false;p.Begin();diagram.Draw(p,scale,center);
+  Check(p.text==0 && p.lines==0,"Revoker repair");
+  Console.WriteLine("FS-12: wing, aileron, tail, ownership, repairs and 10000 zero-allocation draws passed");
  }
  static void FormationTest(){
   var layout=new HybridLabels();var ids=new object[16];
@@ -850,6 +872,7 @@ namespace CnoExtensions{
   Console.WriteLine("Hybrid D: {0} formation cases, 16 coincident tracks {1:F2} us/layout, zero steady allocations",cases,clock.Elapsed.TotalMilliseconds*.5);
  }
  public static void Main(){
+  RevokerTest();
   FormationTest();
   IfritTest();
   DefenseTest();
