@@ -55,7 +55,9 @@ header a{color:#a6bbc2;margin-right:12px;font-size:13px}
  <label>Units <select id="units"><option>Metric</option><option>Imperial</option></select></label>
  <label>Map <select id="map"><option>Inverno</option><option>Heartland</option><option>Ignus</option></select></label>
  <label>Range <select id="zoom"><option value="5">5 km</option><option selected value="10">10 km</option><option value="20">20 km</option><option value="40">40 km</option><option value="80">80 km</option></select></label>
- <label>Heading <input id="hdg" type="range" min="0" max="359" value="15"><output id="heading"></output></label>
+  <label>Heading <input id="hdg" type="range" min="0" max="359" value="15"><output id="heading"></output></label>
+  <label id="courseControl" hidden>Target course <input id="course" type="range" min="0" max="359" value="188"><output id="courseText"></output></label>
+  <label id="adaptiveControl" hidden><input type="checkbox" id="adaptive" checked style="width:auto">Adaptive labels</label>
  <label>Speed <input id="speed" type="range" min="0" max="800" value="540" step="10"><output id="knots"></output></label>
  <label id="altControl" hidden>Altitude <input id="alt" type="range" min="0" max="40000" value="7466"><output id="feet"></output></label>
  <label>Track <select id="state"><option>Live</option><option>Lost</option><option>Passive</option><option>No velocity</option><option>Deselected</option></select></label>
@@ -69,11 +71,12 @@ header a{color:#a6bbc2;margin-right:12px;font-size:13px}
 <footer><span id="note"></span><span id="keys">Simulated tracks · Click a display to enlarge · A–F / Esc</span></footer>
 </main>
 <script src="display.js"></script>
-<script src="contact-labels.js?v=602"></script>
+<script src="contact-labels.js?v=1000"></script>
 <script>
 face='Chakra'
 const $=id=>document.getElementById(id)
 const dataMode=location.hash!=='#vectors'
+const tactical=location.hash==='#tactical'
 const metric=()=>$('units').selectedIndex===0
 const air=v=>Math.round(v*(metric()?1.852:1))
 const heightValue=v=>Math.round(v*(metric()?.3048:1))
@@ -82,7 +85,8 @@ function unitsChanged(){
  const m=metric()
  for(const o of $('zoom').options)o.textContent=rangeText(+o.value,true)
  $('legend').innerHTML=`<strong>Above</strong> · ground speed (${m?'km/h':'kt'}) &nbsp; / &nbsp; <strong>Below</strong> · altitude (${m?'m':'ft'} MSL) &nbsp; / &nbsp; Green ring · selected &nbsp; / &nbsp; Vector · 30 seconds, ticks every 10 seconds`
- if(dataMode)tiles[2].querySelector('em').textContent=m?'KM/H / M':'KT / FT'
+  if(tactical)$('legend').textContent='Aspect uses target ground track. Positive VC means closing; negative VC means separating. Adaptive labels keep symbols and prioritize the selected track.'
+  else if(dataMode)tiles[2].querySelector('em').textContent=m?'KM/H / M':'KT / FT'
  draw(true)
 }
 window.onhashchange=()=>location.reload()
@@ -92,7 +96,14 @@ if(dataMode){
  $('legend').hidden=$('altControl').hidden=$('scopeControl').hidden=$('readoutControl').hidden=false
  $('hdg').value=226;$('speed').value=400
  $('state').add(new Option('No altitude'));$('state').add(new Option('Unlocated'))
- $('keys').textContent='Simulated tracks · Click to enlarge · 1–4 / Esc'
+  $('keys').textContent='Simulated tracks · Click to enlarge · 1–4 / Esc'
+  if(tactical){
+   document.querySelector('h1').textContent='0.10.0 · Aspect & closure'
+   $('courseControl').hidden=$('adaptiveControl').hidden=false
+   $('traffic').checked=true
+   $('readoutControl').hidden=$('vectorColor').parentElement.hidden=true
+   $('keys').textContent='Simulated tracks · Change target course to compare aspects'
+  }
 }else{
  $('switch').href='#readouts';$('switch').textContent='B · Contact data'
 }
@@ -115,11 +126,15 @@ choices.forEach(([title,desc],i)=>{
  const tile=document.createElement('button'),p=pen(w,h)
  tile.className='card'
  tile.innerHTML=`<div class="row"><span><b>${dataMode?'B'+(i+1):'ABCDEF'[i]}</b>${title}</span><em>${desc}</em></div>`
- tile.append(p.canvas);tile.onclick=()=>focus(focusIndex===i?-1:i)
+  tile.append(p.canvas);tile.onclick=()=>focus(focusIndex===i?-1:i)
+  if(tactical){
+   tile.onclick=null;tile.style.cursor='default'
+   tile.querySelector('span').textContent='09B · Selected track'
+  }
  $('grid').append(tile);tiles.push(tile);panels.push(p)
 })
 function focus(i){
- focusIndex=i;$('all').hidden=i<0;$('grid').classList.toggle('focus',i>=0)
+  focusIndex=i;$('all').hidden=tactical||i<0;$('grid').classList.toggle('focus',i>=0)
  tiles.forEach((t,k)=>t.hidden=i>=0&&i!==k);draw()
 }
 function fmt(n){return String((Math.round(n)+360)%360).padStart(3,'0')+'°'}
@@ -130,7 +145,7 @@ function background(){
  g.save();g.beginPath();g.rect(4,26,w-8,264);g.clip()
  box(0,0,w,h,'#031615')
  if(im.naturalWidth){
-  g.save();g.translate(c,cy);g.rotate(-hdg*rad);g.drawImage(im,-width*x*k,-height*y*k,width*k,height*k);g.restore()
+   g.save();g.translate(c,cy+(tactical?time*.1852*k:0));g.rotate(-hdg*rad);g.drawImage(im,-width*x*k,-height*y*k,width*k,height*k);g.restore()
   g.globalCompositeOperation='multiply';box(0,0,w,h,'#145c3d');g.globalCompositeOperation='source-over'
  }
  g.beginPath();g.moveTo(c,cy);g.arc(c,cy,r,-125*rad,-55*rad);g.closePath();g.fillStyle='#23e6bd18';g.fill()
@@ -177,17 +192,21 @@ function vector(p,i,x,y,a,d,speed){
  g.restore()
 }
 function draw(rebuild=false){
- if(rebuild)background()
+  if(rebuild||tactical)background()
  const hdg=+$('hdg').value,speed=+$('speed').value,km=+$('zoom').value,k=r/km,state=$('state').selectedIndex
- const course=75,ms=speed*.514444,angle=(course-hdg-90)*rad
+  const course=tactical?+$('course').value:75,ms=speed*.514444,angle=(course-hdg-90)*rad
  const elapsed=dataMode&&[1,2,3,6].includes(state)?0:time
- const east=(dataMode?4.4*Math.sin(8*rad):-4)+elapsed*ms*.001*Math.sin(course*rad)
- const north=(dataMode?4.4*Math.cos(8*rad):3.1)+elapsed*ms*.001*Math.cos(course*rad)
+  const own=tactical?time*.1852:0
+  const east=(dataMode?4.4*Math.sin(8*rad):-4)+elapsed*ms*.001*Math.sin(course*rad)-own*Math.sin(hdg*rad)
+  const north=(dataMode?4.4*Math.cos(8*rad):3.1)+elapsed*ms*.001*Math.cos(course*rad)-own*Math.cos(hdg*rad)
  const distance=Math.hypot(east,north),bearing=Math.atan2(east,north)/rad
  const x=c+distance*k*Math.sin((bearing-hdg)*rad),y=cy-distance*k*Math.cos((bearing-hdg)*rad)
  const live=state===0||state===5
  const d=ms*.03*k,valid=live&&d>16.4&&Math.abs(x-c)<c-4&&Math.abs(y-cy)<132
- const vc=air(360*Math.cos((hdg-bearing)*rad)-speed*Math.cos((course-bearing)*rad))
+  const vc=air(360*Math.cos((hdg-bearing)*rad)-speed*Math.cos((course-bearing)*rad))
+  const aspect=Math.abs((course-bearing+360)%360-180)
+  const category=!live||speed===0||distance<.001?'--':aspect<=30?'HOT':aspect>=150?'COLD':Math.abs(aspect-90)<=15?'BEAM':'FLANK'
+  $('courseText').value=fmt(course)
  $('heading').value=fmt(hdg);$('knots').value=air(speed)+(metric()?' km/h':' kt')
  $('feet').value=heightValue(+$('alt').value)+(metric()?' m':' ft')
  $('note').textContent=state!==0?'Vector hidden · '+$('state').value:!valid?'Vector hidden · movement too short or target outside the map':focusIndex<0?'Same target in every view · '+rangeText(ms*.03)+' in 30 seconds':choices[focusIndex][2]
@@ -198,7 +217,7 @@ function draw(rebuild=false){
   g.drawImage(base.canvas,0,0,w,h)
   g.save();g.beginPath();g.rect(4,26,w-8,264);g.clip()
   if(valid)vector(p,dataMode?1:i,x,y,angle,d,speed)
-  if(dataMode)drawContactLabels(p,i,{x,y,angle,d,valid,speed,hdg,k,state,time})
+  if(dataMode)drawContactLabels(p,i,{x,y,angle,d,valid,speed,hdg,k,state,time,own,tactical,adaptive:tactical&&$('adaptive').checked})
   if(!dataMode&&$('traffic').checked)for(let j=0;j<19;j++){
    const a=(j*137-hdg)*rad,t=k*(2+j%7),u=c+t*Math.sin(a),v=cy-t*Math.cos(a)
    if(Math.hypot(u-x,v-y)<20)continue
@@ -216,6 +235,12 @@ function draw(rebuild=false){
   g.restore()
   const rail=Math.hypot(c-76,cy-62)
   const noTarget=state===4||state===6||state===1||state===2
+  if(tactical){
+   text(14,243,'ASP '+category,11,amber,'left')
+   text(w-14,243,!live?'--':vc>0?'CLOSING':vc<0?'OPENING':'STEADY',11,amber,'right')
+   $('note').textContent=`${p.canvas.dataset.labeled} aircraft labeled · ${category} · VC ${live?vc+(metric()?' km/h':' kt'):'--'}`
+   tiles[i].querySelector('em').textContent=metric()?'VC in km/h':'VC in kt'
+  }
   for(const [side,v,a,b] of [[-1,31,fmt(hdg),air(360)+(metric()?' KM/H':' KT')],[1,31,rangeText(km,true),heightValue(8500)+(metric()?' M':' FT')],[-1,254,noTarget?'--':live?'FS-20':'AIR',noTarget?'--':rangeText(distance)],[1,254,noTarget?'BRG --':'BRG '+fmt(bearing),live?'VC '+(vc>0?'+':'')+vc:'VC --']]){
    const ink=v===31?green:amber,u=c+side*(c-9),align=side<0?'left':'right'
    const reach=t=>c+side*Math.sqrt(rail**2-(t-cy)**2)
@@ -239,10 +264,11 @@ $('all').onclick=()=>focus(-1)
 $('reset').onclick=()=>{
  play(false);time=0;$('map').selectedIndex=$('state').selectedIndex=0;$('zoom').value=10
  $('hdg').value=dataMode?226:15;$('speed').value=dataMode?400:540;$('alt').value=7466
- $('scope').selectedIndex=$('readoutColor').selectedIndex=0;$('vectorColor').selectedIndex=1;$('traffic').checked=false;draw(true);focus(dataMode?2:-1)
+ $('scope').selectedIndex=$('readoutColor').selectedIndex=0;$('vectorColor').selectedIndex=1;$('traffic').checked=tactical;$('course').value=188;$('adaptive').checked=true;draw(true);focus(dataMode?2:-1)
 }
-for(const id of ['map','hdg','speed','zoom','state','traffic','alt','scope'])$(id).oninput=()=>{time=0;draw(true)}
+for(const id of ['map','hdg','speed','zoom','state','traffic','alt','scope','course','adaptive'])$(id).oninput=()=>{time=0;draw(true)}
 document.onkeydown=e=>{
+  if(tactical)return
  if(e.key==='Escape')focus(-1)
  else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='SELECT'){
   if(dataMode&&/^[1-4]$/.test(e.key))focus(+e.key-1)

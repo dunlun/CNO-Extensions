@@ -63,7 +63,7 @@ function drawContactLabels(p,style,s){
  for(const [u,v,kt,ft,course,kind] of traffic){
   const dir=course*rad,dist=kind?0:kt*.000514444*time
   const east=u/12.55+dist*Math.cos(dir),south=v/12.55+dist*Math.sin(dir)
-  const px=c+k*(east*Math.cos(a)-south*Math.sin(a)),py=cy+k*(east*Math.sin(a)+south*Math.cos(a))
+  const px=c+k*(east*Math.cos(a)-south*Math.sin(a)),py=cy+k*(east*Math.sin(a)+south*Math.cos(a)+(s.own||0))
   if(px<4||px>w-4||py<26||py>290)continue
   const friendly=kind==='friendly',stale=kind==='stale',passive=kind==='passive'
   reserve(px,py,6,6)
@@ -75,11 +75,19 @@ function drawContactLabels(p,style,s){
    live:!stale,located:true,passive,speed:kt,alt:ft,speedAt:now,altAt:now})
  }
  const centered=style===2
- if(valid&&!centered)for(let t=12;t<=d;t+=3)reserve(x+t*Math.cos(angle),y+t*Math.sin(angle),1,1)
+ if(s.tactical){
+  reserve(44,243,40,9);reserve(w-44,243,40,9)
+ }
+ if(s.adaptive){
+  const priority=t=>t.selected?-1:Math.hypot(t.x-c,t.y-cy)
+  tracks.sort((a,b)=>priority(a)-priority(b))
+ }
+ if(valid&&(!centered||s.adaptive))for(let t=12;t<=d;t+=3)reserve(x+t*Math.cos(angle),y+t*Math.sin(angle),1,1)
  const overlap=([u,v,hw,hh])=>u-hw<5||u+hw>w-5||v-hh<27||v+hh>289||
   occupied.some(([a,b,m,n])=>Math.abs(u-a)<m+hw&&Math.abs(v-b)<n+hh)
  let count=0
- for(const t of tracks){
+  for(const t of tracks){
+   if(s.adaptive&&count>=6)break
   if(scope===2||scope===1&&!t.selected)continue
   const readings=contactReadings(t,now)
   if(!readings.length)continue
