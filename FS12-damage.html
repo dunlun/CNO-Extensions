@@ -27,8 +27,9 @@ footer{margin-top:14px}
 </style>
 <main>
  <header><div><small>CNO EXTENSIONS / 0.12 CONCEPT</small><h1>FS-12 Revoker · Weapons display</h1></div>
+ <label>Aircraft <select id="aircraft"><option>FS-12</option><option>FS-20</option></select></label>
  <label>Weapon <select id="weapon"></select></label></header>
- <nav><button>Clean</button><button>Left wing</button><button>Right wing</button><button>Tail</button><button>Multiple hits</button>
+ <nav><button>Clean</button><button>Left wing</button><button>Right wing</button><button>Tail</button><button>Right tail</button><button>Engine</button><button>Multiple hits</button>
  <label>Severity <select id="severity"><option>Damaged</option><option>Critical</option></select></label></nav>
  <article id="glass"></article>
  <footer><span id="status" role="status"></span><span>Simulated damage · Sample loadout</span></footer>
@@ -39,15 +40,31 @@ footer{margin-top:14px}
 <script>
 face='Chakra'
 const $=id=>document.getElementById(id)
-const jet=fleet.find(a=>a.id==='FS-12'),racks=jet.racks.map(v=>v.split(':'))
+let jet,racks,scale,vortex
 const choices=[...document.querySelectorAll('nav button')]
 const atlas=new Image(),p=pen(285,148),{canvas,g,text,path,line,arc,box}=p
-const scale=74*1267.2/(270*470.4),cx=142.5,topY=108*.47-12-37
+const cx=142.5,topY=108*.47-12-37
 const red='#ff6359'
 let scene=1
 $('glass').append(canvas)
-for(const name of new Set([...racks.map(r=>r[0]),jet.gun[0]]))$('weapon').add(new Option(name,name))
-$('weapon').value='AAM-29'
+function selectJet(){
+ const previous=$('weapon').value
+ vortex=location.hash==='#FS-20'
+ $('aircraft').selectedIndex=vortex?1:0
+ jet=fleet.find(a=>a.id===$('aircraft').value)
+ racks=jet.racks.map(v=>v.split(':'))
+ scale=vortex?1:74*1267.2/(270*470.4)
+ document.querySelector('h1').textContent=jet.id+' '+jet.name+' · Weapons display'
+ document.title='0.12 · '+jet.id+' stores damage'
+ $('weapon').replaceChildren()
+ for(const name of new Set([...racks.map(r=>r[0]),jet.gun[0]]))$('weapon').add(new Option(name,name))
+ $('weapon').value=previous
+ if(!$('weapon').value)$('weapon').value='AAM-29'
+ choices[3].textContent=vortex?'Left tail':'Tail'
+ choices[4].hidden=choices[5].hidden=!vortex
+ if(choices[scene].hidden)scene=scene===4?3:0
+ draw()
+}
 function badge(x,y,label,on,k){
  g.save();g.translate(x,y);g.scale(k,k)
  box(-9,-10,18,20,on?green:dark)
@@ -63,41 +80,60 @@ function draw(){
  $('severity').disabled=scene===0
  const critical=$('severity').selectedIndex===1
  const ink=critical?red:amber,weapon=$('weapon').value
- const left=scene===1||scene===4,right=scene===2,tail=scene>=3
+ const left=scene===1||scene===6,right=scene===2,tail=scene===3||scene===4||scene===6
+ const tailSign=scene===3?-1:1
  const w=270*scale,x=cx-w/2
  box(0,0,285,148,dark)
  if(!atlas.naturalWidth)return
- const rear=()=>g.drawImage(atlas,6.4,1924.8,1267.2,470.4,x,topY,w,74)
+ const rear=()=>g.drawImage(atlas,vortex?1286.4:6.4,vortex?4.8:1924.8,1267.2,470.4,x,topY,w,74)
  rear()
  // Tint the existing projection only. Never recolor gun, mounts or selection.
  if(scene){
   g.save();g.beginPath()
-  if(left)g.rect(x,48,w/2-38,15)
-  if(right)g.rect(cx+38,48,w/2-38,15)
-  if(tail)g.rect(cx-4.5,topY,9,34)
+  if(vortex){
+   if(left)g.rect(x,43,99,7)
+   if(right)g.rect(cx+36,43,99,7)
+   if(tail){
+    const u=d=>cx+tailSign*d
+    g.moveTo(u(71),4);g.lineTo(u(76),6);g.lineTo(u(35),45);g.lineTo(u(30),42);g.closePath()
+   }
+   if(scene===5)g.rect(cx-21,41,42,21)
+  }else{
+   if(left)g.rect(x,48,w/2-38,15)
+   if(right)g.rect(cx+38,48,w/2-38,15)
+   if(tail)g.rect(cx-4.5,topY,9,34)
+  }
   g.clip()
   g.filter=critical?'hue-rotate(-139deg) saturate(2.8) brightness(.85)':'hue-rotate(-84deg) saturate(2)'
   rear();g.restore()
  }
  box(2,2,281,144,edge,false)
  if(left||right){
-  const sign=left?-1:1,mid=cx+sign*74
-  text(mid,28,(left?'L':'R')+' WING '+(critical?'CRIT':'DMG'),9.5,ink)
-  path(`M${mid} 35V41l${sign*9} 7`,ink,null,1.2)
+  const sign=left?-1:1,mid=cx+sign*(vortex?99:74)
+  text(mid,vortex?21:28,(left?'L':'R')+' WING '+(critical?'CRIT':'DMG'),9.5,ink)
+  path(vortex?`M${mid} 28V36l${sign*9} 8`:`M${mid} 35V41l${sign*9} 7`,ink,null,1.2)
  }
- if(tail){
+ if(tail&&vortex){
+  const mid=cx+tailSign*104
+  text(mid,20,(tailSign===1?'R':'L')+' TAIL '+(critical?'CRIT':'DMG'),9.5,ink)
+  path(`M${mid} 27H${cx+tailSign*69}l${-tailSign*12} -6`,ink,null,1.2)
+ }else if(tail){
   text(191,16,critical?'TAIL CRIT':'TAIL DMG',9.5,ink)
   path('M163 16H155L147 24',ink,null,1.2)
  }
+ if(scene===5){
+  text(246,20,critical?'ENG CRIT':'ENG DMG',9.5,ink)
+  path('M246 27H211L165 43',ink,null,1.2)
+ }
  const fixed=weapon===jet.gun[0]
- badge(cx-29*scale,16,'G',fixed,.78)
- const pitch=176/racks.length,k=Math.min(.84,pitch*scale/24)
+ badge(vortex?cx:cx-29*scale,16,'G',fixed,.78)
+ const pitch=176/racks.length,k=Math.min(.84,pitch*scale/(vortex?26:24))
  let count=fixed?jet.gun[1]:0
  racks.forEach(([name,qty],i)=>{
   const u=(i-(racks.length-1)/2)*pitch,x=cx+u*scale,y=108*.47+21-Math.abs(u)*.055
   const on=name===weapon,col=on?green:dim
   if(on)count+=+qty
-  line(x,108*.47+2-Math.abs(u)*.023,x,y-3,col,1.4)
+  line(x,108*.47+(Math.abs(u)<12?Math.sqrt(144-u*u):2-Math.abs(u)*.023),x,y-3,col,1.4)
   for(const s of [-1,1])line(x-4*k,y+s*3*k,x+4*k,y-s*3*k,col,1.4)
   arc(x,y,3.3*k,col);badge(x,y+18,qty,on,k)
  })
@@ -109,8 +145,11 @@ function draw(){
  else if(weapon==='250 KG')path('M-28 0Q-25 -6 -15 -6H10L21 -2L28 -7V7L21 2L10 6H-15Q-25 6 -28 0Z',green)
  else path('M-36 0L-27 -3H-8L-1 -8H4L2 -3H25L30 -7H34V7H30L25 3H2L4 8H-1L-8 3H-27Z',green)
  g.restore()
- $('status').textContent=scene===0?'No damage indicators':(scene===4?'Left wing + tail':choices[scene].textContent)+' · '+$('severity').value
+ $('status').textContent=scene===0?'No damage indicators':(scene===6?(vortex?'Left wing + right tail':'Left wing + tail'):choices[scene].textContent)+' · '+$('severity').value
 }
+$('aircraft').onchange=()=>{location.hash=$('aircraft').value}
+window.onhashchange=selectJet
+selectJet()
 choices.forEach((b,i)=>b.onclick=()=>{scene=i;draw()})
 $('weapon').onchange=$('severity').onchange=draw
 atlas.onload=draw
