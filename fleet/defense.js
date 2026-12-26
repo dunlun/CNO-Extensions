@@ -104,8 +104,8 @@ function beamPairs(s){
  }
  return pairs
 }
-function rwr(s,mode){
- const {g,line,arc,box,text,path,band,caution}=scope
+function rwr(s,mode,panel=scope,study=null){
+ const {g,line,arc,box,text,path,band,caution}=panel
  const cx=210,cy=158,r=125.5,outer=134
  const ink=[green,amber,red],color=s.alert?red:s.scene===1?amber:green
  const count=n=>s.off?'--':s.contacts.filter(q=>q.state===n).length
@@ -129,10 +129,11 @@ function rwr(s,mode){
  }
  field(-1,43,'PRIMARY',s.live?s.id:'--',color)
  field(-1,99,'SIGNAL',s.live&&!s.limited?s.strength(s.t)+'%':'--')
- field(-1,165,'REL BRG',s.live?bearing(s.a):'--')
+ if(study?.turns.length)drawTurns(panel,s,study.turns)
+ else field(-1,165,'REL BRG',s.live?bearing(s.a):'--')
  field(1,43,'DECOY','RDY');field(1,103,'MODE','MAN');field(1,165,'CM SEL','FLARE')
  if(s.live&&!s.limited){
-  if(mode===0)for(let i=0;i<29;i++){
+  if(mode===0||study?.priority)for(let i=0;i<29;i++){
    const y=j=>139-(s.strength(s.t+(j-29)*.14)-45)*.34
    line(9+2*i,y(i),11+2*i,y(i+1),color,1.15)
   }
@@ -143,7 +144,7 @@ function rwr(s,mode){
  for(let i=0;i<4;i++){
   const y=236+14.8*i
   text(9,y,['AIR','SAM','OTH','MSL'][i],11,green,'left')
-  const totals=s.live?[s.contacts.length>1?2:1,+(s.contacts.length>1),s.contacts.length>1?2:0,s.missiles.length]:[0,0,0,0]
+  const totals=study?study.totals:s.live?[s.contacts.length>1?2:1,+(s.contacts.length>1),s.contacts.length>1?2:0,s.missiles.length]:[0,0,0,0]
   text(51,y,s.off?'--':s.limited&&i<3?(i===2?s.contacts.length:0):totals[i],11,i===3&&s.alert?red:dim)
   text(346,222+i*18,cmNames[i],10.5,i?dim:dark,'left')
   text(411,222+i*18,[s.cm,'82%','24','2'][i],10.5,i?dim:dark,'right')
@@ -161,13 +162,25 @@ function rwr(s,mode){
   line(...point(s.a,56),...point(s.a,122),dim,1.5);g.restore()
   const [x,y]=point(s.a,78);g.save();g.globalAlpha=s.trail;text(x,y,'LAST',10,dim);g.restore()
  }
- for(const q of s.contacts){
+ if(study){
+  if(s.live)text(-201,-82,['SEARCH','LOCK','GUIDE'][s.contacts[0].state],10,color,'left')
+  for(const q of study.marks){
+   if(q.state||q.leader)line(...point(q.a,q.r),...point(q.a,r-1),ink[q.state],1.25)
+   if(q.leader){
+    const [u,v]=point(q.a,q.r),dx=u-q.x,dy=v-q.y
+    const stop=(q.state?14:10)/Math.hypot(dx,dy)
+    line(u,v,q.x+dx*stop,q.y+dy*stop,ink[q.state],1)
+   }
+  }
+  for(const q of s.missiles)line(...point(q.a,q.r+11),...point(q.a,r-1),red,1.6)
+ }
+ for(const q of study?study.marks:s.contacts){
   const col=ink[q.state]
   if(mode===1&&q.state)arc(0,0,r-4,col,4,q.a-101,q.a-79)
-  if(q.state)line(...point(q.a,q.r+15),...point(q.a,r-1),col,1.6)
-  const [x,y]=point(q.a,q.r)
+  if(q.state&&!study)line(...point(q.a,q.r+15),...point(q.a,r-1),col,1.6)
+  const [x,y]=study?[q.x,q.y]:point(q.a,q.r)
   g.save();g.translate(x,y)
-  if(q.primary&&mode===0)path('M-20 -9V-19H-10M10 -19H20V-9M20 9V19H10M-10 19H-20V9',col,null,1.6)
+  if(q.primary&&(mode===0||study?.priority))path('M-20 -9V-19H-10M10 -19H20V-9M20 9V19H10M-10 19H-20V9',col,null,1.6)
   if(q.state===2&&!s.blink)g.globalAlpha=.42
   if(q.state)path('M0 -15L18 0L0 15L-18 0Z',col,null,1.6)
   text(0,0,q.id,q.id.length>2?11:14,col);g.restore()
@@ -175,7 +188,7 @@ function rwr(s,mode){
  for(const q of s.missiles){
   rotate(g,q.a,()=>{
    if(mode!==0)arc(0,0,r-4,red,4,-98,-82)
-   line(0,-q.r-11,0,-r+1,red,1.8)
+   if(!study)line(0,-q.r-11,0,-r+1,red,1.8)
    if(!s.limited){
     g.translate(0,-q.r+(q.closing?16:-16));if(!q.closing)g.rotate(Math.PI)
     path('M-5 -3L0 2L5 -3',red,null,1.8)
@@ -187,6 +200,9 @@ function rwr(s,mode){
  if(mode===2)for(const pair of s.beams)for(const angle of pair)rotate(g,angle,()=>{
   path('M0 -124L5 -117L0 -110L-5 -117Z',green,null,1.8)
   line(0,-107,0,-98,green,1.4)
+ })
+ if(study?.turns.length>1)study.turns.forEach((angle,i)=>{
+  for(const a of [angle,angle+180])text(...point(a,91),String(i+1),10,green)
  })
  g.restore()
 }
@@ -295,6 +311,7 @@ function render(){
  const s=sample()
  s.beams=beamPairs(s)
  $('hdg').value=bearing(s.heading)
+ if(analysisView)return drawAnalysis(s)
  $('beam').hidden=selected[0]!==2
  $('beam').textContent=s.beams.length?
   s.beams.map((pair,i)=>(s.alert?'MSL AXIS '+(i+1):'LOCK')+'  ·  '+pair.map(a=>bearing(s.heading+a)).sort().join(' / ')).join('     |     '):
@@ -329,6 +346,7 @@ $('reset').onclick=()=>{
 document.onkeydown=e=>{if(e.key==='Escape')focusView(-1)}
 $('weapon').oninput=()=>{iconStatus();render()}
 iconStatus()
+if(analysisView)setupAnalysis()
 sky.onload=render;sky.src='photos/HMD-warning.jpg'
 document.fonts.load('14px Chakra').then(render)
 render()
