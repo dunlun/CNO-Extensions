@@ -81,14 +81,15 @@ function rearView(p,id){
  }
  if(!uh&&!vl)fan(0,-4,10)
 }
-function weaponPage(id,index){
+function weaponPage(id,index,projection){
  const vl=id==='VL-49',uh=id==='UH-90',w=vl?540:300
  const p=pen(w,360),{g,text,box,line,path,band}=p
  const [weapon,count,station]=loadouts[id][index]
  const stations=vl?['L ECM','FLOOR','BAY','R PYL']:uh?['L ECM','DOOR','FWD','AFT','R PYL']:['L TIP','STUB','BAY','CHIN','R TIP']
  text(11,15,id,15,green,'left');text(w-11,15,'STORES',14,dim,'right')
  band(5,w-5,30)
- g.save();g.translate(w/2,89);rearView(p,id);g.restore()
+  if(projection)projection(p,w)
+  else {g.save();g.translate(w/2,89);rearView(p,id);g.restore()}
  const points=vl?[-67,0,26,67]:uh?[-41,-25,0,18,41]:[-78,-49,-8,0,78]
  const cell=(w-16)/stations.length
  stations.forEach((s,i)=>{

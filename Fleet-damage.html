@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0.12 · Fleet damage review</title>
+<link rel="stylesheet" href="fleet/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090f13;color:#e3efee;font:14px/1.5 system-ui,sans-serif}
+main{width:min(1210px,96%);margin:3vh auto}
+header,section,footer,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1,h2,button,select,b,small{font:normal 16px Chakra,sans-serif;margin:0}
+h1{font-size:clamp(23px,3vw,32px)}h2{font-size:22px;margin-right:auto}
+small{font-size:13px;letter-spacing:1.6px;color:#83ebc7}
+button,select{background:#15232b;border:1px solid #354952;border-radius:5px;color:#e3efee;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{border-color:#83ebc7}
+button[aria-pressed=true]{background:#83ebc7;color:#091715;border-color:#83ebc7}
+button[data-level="1"]{background:#ffc053;color:#181307;border-color:#ffc053}
+button[data-level="2"]{background:#ff7166;color:#230908;border-color:#ff7166}
+article{display:grid;grid-template-columns:202px 1fr;gap:22px;margin-top:18px;border-top:1px solid #28383f;padding-top:16px}
+nav{display:grid;gap:4px;align-content:start}
+nav button{display:flex;align-items:center;text-align:left;padding:9px;border-color:transparent;background:#101b22;font:13px system-ui}
+nav b{width:75px}nav button:after{content:'';margin-left:auto}
+nav button.seen:after{content:'✓'}
+section{margin:12px 0;gap:6px}section button{padding:7px 10px;font-size:15px}
+#clean{margin-right:5px}label,footer,p{color:#a7bec6}
+#glass{background:#101b22;border:1px solid #293d45;border-radius:8px;display:grid;place-items:center;padding:12px}
+canvas{display:block;max-width:100%;height:auto;max-height:62vh;object-fit:contain}
+#status{color:#dbefea}footer{margin-top:12px}p{margin:7px 0}
+@media(max-width:850px){article{grid-template-columns:1fr;gap:14px}nav{grid-template-columns:repeat(7,1fr)}nav button{justify-content:center;padding:7px 0}nav b{width:auto;font-size:14px}nav span,nav button.seen:after{display:none}}
+@media(max-width:530px){nav{grid-template-columns:repeat(4,1fr)}#glass{padding:3px}h2{font-size:18px}button,select{font-size:14px}}
+</style>
+<main>
+ <header><div><small>CNO EXTENSIONS / 0.12</small><h1>Fleet damage review</h1></div>
+ <div class="row"><button id="prev" aria-label="Previous aircraft">←</button><b id="index"></b><button id="next">Next →</button></div></header>
+ <article>
+  <nav aria-label="Aircraft"></nav>
+  <div>
+   <div class="row"><h2></h2><label>Weapon <select id="weapon"></select></label></div>
+   <section aria-label="Damage controls"><button id="clean">Clear</button><div class="row" id="zones"></div><button id="hits">Multiple hits</button></section>
+   <p>Click a part to cycle through <span style="color:#ffc053">damaged</span>, <span style="color:#ff7166">critical</span> and clear. Combine parts freely.</p>
+   <div id="glass"></div>
+   <footer><span id="status" role="status"></span><span id="type"></span></footer>
+   <p id="note"></p>
+   <p>Simulated damage and loadouts · Illustrative weapon icons · ← / → to browse</p>
+  </div>
+ </article>
+</main>
+<script src="fleet/aircraft.js"></script>
+<script src="fleet/display.js"></script>
+<script src="fleet/rotor-panels.js"></script>
+<script src="fleet/damage-review.js"></script>
+</html>
