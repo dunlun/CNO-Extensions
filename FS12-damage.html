@@ -135,7 +135,7 @@ function draw(){
   const u=(i-(racks.length-1)/2)*pitch,x=cx+u*scale,y=108*.47+21-Math.abs(u)*.055
   const on=name===weapon,col=on?green:dim
   if(on)count+=+qty
-  const root=vortex?vortexRoots[i]:108*.47+2-Math.abs(u)*.023
+  const root=vortex?vortexRoots[i]:[54,56,63,63,56,54][i]
   line(x,root,x,y-3,col,1.4)
   for(const s of [-1,1])line(x-4*k,y+s*3*k,x+4*k,y-s*3*k,col,1.4)
   arc(x,y,3.3*k,col);badge(x,y+18,qty,on,k)

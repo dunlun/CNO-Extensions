@@ -87,10 +87,9 @@ namespace CnoExtensions
         // to its centerline. The lines share the original artwork's transform.
         static readonly Vector2[] wingEdge={
             new Vector2(102,128),new Vector2(242,131),new Vector2(253,136),
-            new Vector2(247,141),new Vector2(241,139),new Vector2(157,139),
-            new Vector2(161,157),new Vector2(106,159),new Vector2(100,143)
+            new Vector2(247,141),new Vector2(241,139),new Vector2(109,140),
+            new Vector2(98,142)
         };
-        static readonly Vector2[] flapEdge={new Vector2(155,157),new Vector2(151,136),new Vector2(101,134)};
         static readonly Vector2[] finEdge={new Vector2(8,91),new Vector2(5,14),new Vector2(0,9)};
         static void Trace(Panel p,Vector2[] points,float sx,float top,Color ink){
             for(int j=1;j<points.Length;j++){
@@ -109,7 +108,6 @@ namespace CnoExtensions
             }
             float sign=zone==0?-1:1,x=142.5f+74*sign;
             Trace(p,wingEdge,sx*sign,top,ink);
-            Trace(p,flapEdge,sx*sign,top,ink);
             p.Center(x,28,78,9.5f,bad?critical[zone]:damaged[zone],ink);
             p.Line(x,35,x,41,ink,1.2f);
             p.Line(x,41,x+9*sign,48,ink,1.2f);
@@ -186,14 +184,14 @@ namespace CnoExtensions
                 if(wing){
                     p.Line(x,33,x,52,ink,1.3f);
                     p.Line(142.5f+sign*45,53,142.5f+sign*126,55,ink,2.4f);
-                    p.Line(mid-sign*22,60,mid,73,ink,2);
-                    p.Line(mid,73,mid+sign*17,66,ink,2);
+                    p.Line(142.5f+sign*43,60.5f,142.5f+sign*57,59,ink,2);
+                    p.Line(142.5f+sign*57,59,142.5f+sign*126,55,ink,2);
                 }else{
                     p.Line(x,22,mid,42,ink,1.3f);
                     p.Line(mid-14,48,mid+14,48,ink,2);
                     p.Line(mid-14,59,mid+14,59,ink,2);
                 }
-                float y=wing?62:53;
+                float y=wing?56:53;
                 if(bad)for(int j=-1;j<=1;j+=2)p.Line(mid-4,y-j*4,mid+4,y+j*4,ink,2);
             }
         }

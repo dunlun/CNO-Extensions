@@ -844,7 +844,7 @@ namespace CnoExtensions{
   left.hitPoints=100;right.hitPoints=25;p.Begin();diagram.Draw(p,scale,center);
   Check(p.text==1 && p.label=="R WING CRIT" && p.x>200,"Revoker right critical");
   left.hitPoints=64;tail.detached=true;p.Begin();diagram.Draw(p,scale,center);
-  Check(p.text==3 && p.label=="TAIL CRIT" && p.lines==30,"Revoker concurrent damage");
+  Check(p.text==3 && p.label=="TAIL CRIT" && p.lines==22,"Revoker concurrent damage");
   long before=GC.GetAllocatedBytesForCurrentThread();
   for(int i=0;i<10000;i++){p.Begin();diagram.Draw(p,scale,center);}
   Check(GC.GetAllocatedBytesForCurrentThread()==before,"Revoker damage allocations");
@@ -908,6 +908,17 @@ namespace CnoExtensions{
   Console.WriteLine("Hybrid D: {0} formation cases, 16 coincident tracks {1:F2} us/layout, zero steady allocations",cases,clock.Elapsed.TotalMilliseconds*.5);
  }
  public static void Main(){
+  foreach(int model in new[]{0,1,4,6}){
+   for(int n=1;n<=16;n++){
+    float pitch=new StationLayout(n,model<2,model==4,1).Pitch;
+    for(int i=0;i<n;i++){
+     float x=(i-(n-1)*.5f)*pitch,y=StationLayout.Root(model,x,0);
+     Check(y==StationLayout.Root(model,-x,0) && y<(model<2?119.54f:model==4?68.76f:73)-Math.Abs(x)*.055f,"rear contour");
+    }
+   }
+  }
+  Check(StationLayout.Root(0,75,0)<81 && StationLayout.Root(1,73,0)==98 &&
+        StationLayout.Root(4,73,0)==54 && StationLayout.Root(6,77,0)<59,"clean wing connectors");
   VortexTest();
   RevokerTest();
   FormationTest();

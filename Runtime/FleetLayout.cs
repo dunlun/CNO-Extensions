@@ -45,6 +45,37 @@ namespace CnoExtensions
 
     struct StationLayout
     {
+        // Lower edges measured on Rear.png in page units. X is the station
+        // coordinate before applying the Revoker's horizontal artwork scale.
+        public static float Root(int model,float localX,float y){
+            float x=Math.Abs(localX);
+            switch(model){
+                case 0:
+                    if(x<16)return Math.Min(108.5f,92+(16-x)*2.5f);
+                    if(x<39)return 91.6f;
+                    if(x<59)return 102+(x-40)*.14f;
+                    // The tip of the tail boom can reach the station marker.
+                    if(x<66)return Math.Min(115.5f,105+(x-59)*2.2f);
+                    if(x<71.5f)return Math.Min(115.5f,117-(x-66)*4.7f);
+                    return 79.8f;
+                case 1:
+                    if(x<30)return Math.Min(106,109-x*.17f);
+                    if(x<32)return 106+(x-30)*4;
+                    return Math.Max(98,114-(x-32)*1.34f);
+                case 4:
+                    if(x<16)return Math.Min(66,69-x*.38f);
+                    if(x<30)return Math.Min(62,59+(30-x)*.6f);
+                    return Math.Max(54,59-(x-30)*.22f);
+                case 5:return VortexRoot(x);
+                case 6:
+                    if(x<10)return Math.Min(66.5f,64+(10-x)*.65f);
+                    if(x<30)return 64+(x-10)*.075f;
+                    if(x<44)return 65.5f-(x-30)*.32f;
+                    if(x<57)return 61-(x-44)*.14f;
+                    return 59.18f-(x-57)*.05f;
+                default:return x<12?y+(float)Math.Sqrt(144-x*x):y+2-x*.023f;
+            }
+        }
         // FS-20 Rear.png lower contour, measured in 285 x 148 page units.
         // Use the physical mount X so empty stations and odd counts stay aligned.
         public static float VortexRoot(float localX){

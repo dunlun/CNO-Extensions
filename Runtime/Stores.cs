@@ -531,8 +531,7 @@ namespace CnoExtensions
                     }
                 }
                 Color col=active?Panel.Green:remaining>0?Panel.Dim:Panel.Edge;
-                float start=model==5?StationLayout.VortexRoot(localX):
-                    Mathf.Abs(localX)<12 ? y+Mathf.Sqrt(144-localX*localX) : y+2-Mathf.Abs(localX)*.023f;
+                float start=StationLayout.Root(model,localX,y);
                 ui.Line(x,start,x,py-3,col,1.4f);
                 if (remaining>0)
                 {

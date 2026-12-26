@@ -45,9 +45,9 @@ const notes=[
  'The rotor mast and tail rotor have separate cues.',
  'Front and rear engines overlap in rear view. FL / FR identify the front pair, RL / RR the rear pair. The highest severity sets the shared outline color.'
 ]
-const roots=[[86,103,92,108,92,103,86],[98,98,106,106,98,98],[91,108,108,108,108,91],
- [97,95,97,101,101,101,101,97,95,97],[61,56,63,63,56,61],[49.25,49,55.75,65,65,55.75,49,49.25],
- [71,71,65,64,64,65,71,71],[92,95,107,95,92]]
+const roots=[[80,103,92,108,92,103,80],[98,98,106,106,98,98],[91,108,108,108,108,91],
+ [97,95,97,101,101,101,101,97,95,97],[54,56,63,63,56,54],[49.25,49,55.75,65,65,55.75,49,49.25],
+ [58,59.5,65,64,64,65,59.5,58],[92,95,107,95,92]]
 const states=plans.map(z=>z.map((_,i)=>+(i===0)))
 const selections=plans.map(()=>0)
 let index=0
