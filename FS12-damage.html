@@ -45,6 +45,8 @@ const choices=[...document.querySelectorAll('nav button')]
 const atlas=new Image(),p=pen(285,148),{canvas,g,text,path,line,arc,box}=p
 const cx=142.5,topY=108*.47-12-37
 const red='#ff6359'
+// Lower edge of the FS-20 projection at each sampled rack, in page units.
+const vortexRoots=[49.25,49,55.75,65,65,55.75,49,49.25]
 let scene=1
 $('glass').append(canvas)
 function selectJet(){
@@ -133,7 +135,8 @@ function draw(){
   const u=(i-(racks.length-1)/2)*pitch,x=cx+u*scale,y=108*.47+21-Math.abs(u)*.055
   const on=name===weapon,col=on?green:dim
   if(on)count+=+qty
-  line(x,108*.47+(Math.abs(u)<12?Math.sqrt(144-u*u):2-Math.abs(u)*.023),x,y-3,col,1.4)
+  const root=vortex?vortexRoots[i]:108*.47+2-Math.abs(u)*.023
+  line(x,root,x,y-3,col,1.4)
   for(const s of [-1,1])line(x-4*k,y+s*3*k,x+4*k,y-s*3*k,col,1.4)
   arc(x,y,3.3*k,col);badge(x,y+18,qty,on,k)
  })
