@@ -31,12 +31,12 @@ namespace CnoExtensions
 
     sealed class StoresDamage
     {
-        // Only named structural parts on the two verified prefabs. Never include
+        // Only named structural parts on verified prefabs. Never include
         // attached weapons, accessories or generic children of another unit.
-        readonly bool revoker;
+        readonly int model;
         readonly AeroPart[] parts;
         readonly int[] zones;
-        readonly int[] states=new int[4];
+        readonly int[] states=new int[5];
         static readonly string[] damaged={"L WING DMG","R WING DMG","L ENG DMG","R ENG DMG"};
         static readonly string[] critical={"L WING CRIT","R WING CRIT","L ENG CRIT","R ENG CRIT"};
         public static int Zone(string name){
@@ -56,13 +56,25 @@ namespace CnoExtensions
                 default:return -1;
             }
         }
-        public StoresDamage(Aircraft ac,bool revoker){
-            this.revoker=revoker;
+        static int VortexZone(string name){
+            switch(name){
+                case "wingRoot_L":case "wing1a_L":case "wing1b_L":case "wing2a_L":case "wing2b_L":
+                case "wingtip_L":case "aileron_L":case "elevator_L":return 0;
+                case "wingRoot_R":case "wing1a_R":case "wing1b_R":case "wing2a_R":case "wing2b_R":
+                case "wingtip_R":case "aileron_R":case "elevator_R":return 1;
+                case "tail_L":case "vstab_L":case "rudder_L":return 2;
+                case "tail_R":case "vstab_R":case "rudder_R":return 3;
+                case "engine":case "nozzle":return 4;
+                default:return -1;
+            }
+        }
+        public StoresDamage(Aircraft ac,int model){
+            this.model=model;
             var all=ac.GetComponentsInChildren<AeroPart>(true);
             parts=new AeroPart[all.Length];zones=new int[all.Length];
             foreach(var part in all){
                 if(!part || part.parentUnit!=ac)continue;
-                int zone=revoker?RevokerZone(part.name):Zone(part.name);
+                int zone=model==4?RevokerZone(part.name):model==5?VortexZone(part.name):Zone(part.name);
                 if(zone<0)continue;
                 parts[count]=part;zones[count++]=zone;
             }
@@ -102,20 +114,67 @@ namespace CnoExtensions
             p.Line(x,35,x,41,ink,1.2f);
             p.Line(x,41,x+9*sign,48,ink,1.2f);
         }
+        // FS-20 labels share a side only when a wing and its fin are both hit.
+        // Keep the gun badge at center and the hardpoints below the projection.
+        void Vortex(Panel p,int zone,bool bad,Color ink){
+            const float cx=142.5f;
+            float s=zone%2==0?-1:1;
+            if(zone==4){
+                p.Line(cx-20.5f,41.5f,cx+20.5f,41.5f,ink,1.8f);
+                p.Line(cx-20.5f,61,cx+20.5f,61,ink,1.8f);
+                for(int j=-1;j<=1;j+=2)p.Line(cx+j*20.5f,41,cx+j*20.5f,61,ink,1.8f);
+                p.Arc(cx,51.25f,10,0,360,ink,1.7f);
+                string label=bad?"ENG CRIT":"ENG DMG";
+                if(states[1]==0 && states[3]==0){
+                    p.Center(246,20,65,9.5f,label,ink);
+                    p.Line(246,27,211,27,ink,1.2f);
+                    p.Line(211,27,165,43,ink,1.2f);
+                }else{
+                    p.Center(cx,31,49,8.5f,label,ink);
+                    p.Line(cx,36,cx,41,ink,1.2f);
+                }
+            }else if(zone<2){
+                bool both=states[zone+2]>0;
+                float x=cx+s*99;
+                p.Line(cx+s*36,43.75f,cx+s*122,46.5f,ink,1.8f);
+                p.Line(cx+s*122,46.5f,cx+s*127,49.25f,ink,1.8f);
+                p.Line(cx+s*127,49.25f,cx+s*49,48.5f,ink,1.8f);
+                p.Line(cx+s*49,48.5f,cx+s*36,45.5f,ink,1.5f);
+                p.Center(x,both?13:21,70,9.5f,bad?critical[zone]:damaged[zone],ink);
+                float lead=both?cx+s*129:x;
+                p.Line(lead,both?20:28,lead,36,ink,1.2f);
+                p.Line(lead,36,lead+(both?-8:9)*s,45,ink,1.2f);
+            }else{
+                bool both=states[zone-2]>0;
+                float x=cx+s*(both?94:104),y=both?32:20;
+                p.Line(cx+s*32,42,cx+s*69,7,ink,1.9f);
+                p.Line(cx+s*69,7,cx+s*73,6,ink,1.9f);
+                p.Line(cx+s*73,6,cx+s*36,43.5f,ink,1.9f);
+                p.Center(x,y,62,9.5f,zone==2?(bad?"L TAIL CRIT":"L TAIL DMG"):
+                    (bad?"R TAIL CRIT":"R TAIL DMG"),ink);
+                float elbow=cx+s*(both?57:69);
+                p.Line(x,y+7,elbow,y+7,ink,1.2f);
+                p.Line(elbow,y+7,cx+s*(both?45:57),y+1,ink,1.2f);
+            }
+        }
         public void Draw(Panel p,float scale,float center){
-            Array.Clear(states,0,4);
+            Array.Clear(states,0,states.Length);
             for(int i=0;i<count;i++){
                 var part=parts[i];
                 if(!part)continue;
                 int zone=zones[i];
                 states[zone]=Math.Max(states[zone],Severity(part.hitPoints,part.IsDetached()));
             }
-            for(int i=0;i<4;i++){
+            for(int i=0;i<states.Length;i++){
                 if(states[i]==0)continue;
                 bool wing=i<2,bad=states[i]==2;
                 float sign=i%2==0?-1:1;
                 Color ink=bad?CnoEvil.Core.PortalMFDGraphics.Missile:CnoEvil.Core.PortalMFDGraphics.Amber;
-                if(revoker){
+                if(model==5){
+                    Vortex(p,i,bad,ink);
+                    continue;
+                }
+                if(model==4){
                     Revoker(p,i,bad,ink,scale,center);
                     continue;
                 }

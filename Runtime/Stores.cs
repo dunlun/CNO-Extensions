@@ -338,8 +338,8 @@ namespace CnoExtensions
             else {
                 if(model==6)KrFrame();
                 else Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
-                if(showDamage && (model==4 || model==6)){
-                    if(damage==null)damage=new StoresDamage(ac,model==4);
+                if(showDamage && model>=4 && model<=6){
+                    if(damage==null)damage=new StoresDamage(ac,model);
                     damage.Draw(ui,diagramScale,split*.47f-12);
                 }
                 float inset=model==6?6:2;
@@ -531,7 +531,8 @@ namespace CnoExtensions
                     }
                 }
                 Color col=active?Panel.Green:remaining>0?Panel.Dim:Panel.Edge;
-                float start=Mathf.Abs(localX)<12 ? y+Mathf.Sqrt(144-localX*localX) : y+2-Mathf.Abs(localX)*.023f;
+                float start=model==5?StationLayout.VortexRoot(localX):
+                    Mathf.Abs(localX)<12 ? y+Mathf.Sqrt(144-localX*localX) : y+2-Mathf.Abs(localX)*.023f;
                 ui.Line(x,start,x,py-3,col,1.4f);
                 if (remaining>0)
                 {

@@ -45,6 +45,15 @@ namespace CnoExtensions
 
     struct StationLayout
     {
+        // FS-20 Rear.png lower contour, measured in 285 x 148 page units.
+        // Use the physical mount X so empty stations and odd counts stay aligned.
+        public static float VortexRoot(float localX){
+            float x=Math.Abs(localX);
+            if(x<=22)return 65;
+            if(x<=31)return 65-(x-22)*.92f;
+            if(x<=49)return 56.72f-(x-31)*.43f;
+            return 48.98f+(x-49)*.01f;
+        }
         public readonly float Pitch,Size;
         public readonly bool Stagger;
         public StationLayout(int count,bool portrait,bool revoker,float diagramScale){
