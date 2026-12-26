@@ -1,4 +1,4 @@
-CNO Extensions 0.8.0.2 | Nuclear Option | Windows development build
+CNO Extensions 0.8.0.3 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.8.0.2]
-       Development build 0.8.0.2 ready
+       Loading [CNO Extensions 0.8.0.3]
+       Development build 0.8.0.3 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -55,7 +55,7 @@ Extended checklist by feature
     warning-only counts do not produce a false bearing. Lose the receiver.
   - HMD: check only native bank and altitude instruments remain. Check low
     flares at 8, smaller MISSILE text and 15% smaller single and stacked
-    M chevrons. Switch camera and map.
+    spearheads with open trailing chevrons and upright M labels. Switch camera and map.
     Cycle vanilla and installed Aryx stations; inspect full names, icons,
     ID, RCS and ammo. Check toggling off restores native names.
   - RWRBeams, HmdFlight and HmdWeaponName may be disabled individually.

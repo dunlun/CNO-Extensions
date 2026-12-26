@@ -203,11 +203,22 @@ namespace CnoExtensions
             }
         }
 
+        // Nose-centered HMD coordinates. Reserve a flag outside the line cap bits.
+        const byte FilledTip=4;
+        public void Spearhead(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color ink){
+            Write(new Quad{A=new Vector2(a.x,-a.y),B=new Vector2(b.x,-b.y),
+                C=new Vector2(c.x,-c.y),D=new Vector2(d.x,-d.y),Ink=ink,Caps=FilledTip});
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             foreach (Quad q in quads)
             {
+                if(q.Caps==FilledTip){
+                    HmdStroke.Tip(vh,q.A,q.B,q.C,q.D,q.Ink,strokePixel);
+                    continue;
+                }
                 if(strokePixel>0){
                     HmdStroke.Emit(vh,q.A,q.B,q.D,q.Ink,strokePixel,q.Caps);
                     continue;

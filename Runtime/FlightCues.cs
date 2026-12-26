@@ -23,12 +23,13 @@ namespace CnoExtensions
                     if((shown[j]-pos).sqrMagnitude<72*72){pos=d*198;break;}
                 shown[used++]=pos;
                 Vector2 n=new Vector2(-d.y,d.x);
-                for(int k=0;k<2;k++){
-                    Vector2 tip=pos-d*(18*ChevronScale*k);
-                    for(int s=-1;s<=1;s+=2){
-                        Vector2 wing=tip+d*(24*ChevronScale)+n*(15*ChevronScale*s);
-                        mask.Line(p,tip.x,tip.y,wing.x,wing.y,Red,5*ChevronScale);
-                    }
+                // C: filled inward point with a separate open trailing V.
+                Vector2 tip=pos-d*(18*ChevronScale),rear=pos+d*(8*ChevronScale);
+                Vector2 side=n*(13*ChevronScale);
+                p.Spearhead(tip,rear-side,pos,rear+side,mask.Label(pos.x,pos.y,12,Red));
+                for(int s=-1;s<=1;s+=2){
+                    Vector2 wing=pos+d*(24*ChevronScale)+n*(14*ChevronScale*s);
+                    mask.Line(p,rear.x,rear.y,wing.x,wing.y,Red,4*ChevronScale);
                 }
                 Vector2 m=pos+d*44;
                 p.Center(450+m.x,450+m.y,54,32,"M",mask.Label(m.x,m.y,16,Red));

@@ -124,6 +124,16 @@ namespace CnoExtensions{
   public int ticks,rays,diamonds;
   public bool flightCue;
   public float warningSize;
+  public int tips;
+  public void Spearhead(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color ink){
+   tips++;
+   if(Math.Abs((c-a).magnitude-15.3f)>.001 || Math.Abs((d-b).magnitude-22.1f)>.001)throw new Exception("spearhead scale");
+   for(int i=0;i<3;i++){
+    var mesh=new UnityEngine.UI.VertexHelper();
+    HmdStroke.Tip(mesh,new Vector2(a.x,-a.y),new Vector2(b.x,-b.y),new Vector2(c.x,-c.y),new Vector2(d.x,-d.y),new Color32(255,99,89,102),.5f+i);
+    if(mesh.triangles!=10)throw new Exception("spearhead geometry");
+   }
+  }
  public float rayStart,rayEnd;
  public float x,y,tx,ty;
  public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
@@ -739,9 +749,9 @@ namespace CnoExtensions{
    Check(p.diamonds==2 && p.text==2,"shared perpendicular pair");
    Vector2 aim=new Vector2(p.tx-200,p.ty-200);
    Check(Math.Abs(Vector2.Dot(aim,pic.MissileDirection(0)))<.001,"perpendicular to missile");
-   p.Begin();cues.Draw(p,mask,f,6);
-   Check(p.text==4 && p.label=="M" && p.lines==8,"two double chevrons, missile count and flare warning");
-   Check(Math.Abs(p.first-.85*Math.Sqrt(24*24+15*15))<.001 && Math.Abs(p.warningSize-25.6)<.001,"HMD warning and chevron scale");
+   p.Begin();p.tips=0;cues.Draw(p,mask,f,6);
+   Check(p.text==4 && p.label=="M" && p.lines==4 && p.tips==2,"two spearheads, missile count and flare warning");
+   Check(Math.Abs(p.first-.85*Math.Sqrt(16*16+14*14))<.001 && Math.Abs(p.warningSize-25.6)<.001,"HMD warning and chevron scale");
    pic.Missile(a+45,.5f);pic.ResolveMissiles();
    p.Begin();pic.Draw(p,200,200,132,true,true);
    Check(p.diamonds==4,"two independent missile axes");

@@ -12,10 +12,10 @@ const modes=[
   ['A · Slim pair','Narrow open chevrons with fine strokes and sharp tips.'],
   ['B · Tapered','Solid tapered wings converge on two sharp inward points.'],
   ['C · Spearhead','A filled tip leads a single open chevron.'],
-  ['Current −15%','Original double chevron reduced by 15%. All options retain the upright M.']
+  ['Original −15%','Original double chevron reduced by 15%. All options retain the upright M.']
  ]
 ]
-const views=[$('receiver'),$('helmet')],selected=[2,1]
+const views=[$('receiver'),$('helmet')],selected=[2,2]
 const glyphs=[
  ['M-6 -12L0 -2L6 -12M-6 -2L0 8L6 -2',1.8],
  ['M-7.5 -12L0 -5L7.5 -12L0 0Z M-7.5 -3L0 4L7.5 -3L0 9Z',0],
@@ -324,7 +324,7 @@ for(const id of ['units','weapon','bearing','heading','cm','busy','limited'])$(i
 $('reset').onclick=()=>{
  play(false);elapsed=0
  for(const el of document.querySelectorAll('input')){if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue}
- $('scene').selectedIndex=2;$('units').selectedIndex=$('weapon').selectedIndex=0;iconStatus();choose(0,2);choose(1,1);focusView(-1)
+ $('scene').selectedIndex=2;$('units').selectedIndex=$('weapon').selectedIndex=0;iconStatus();choose(0,2);choose(1,2);focusView(-1)
 }
 document.onkeydown=e=>{if(e.key==='Escape')focusView(-1)}
 $('weapon').oninput=()=>{iconStatus();render()}
