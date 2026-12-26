@@ -1,6 +1,10 @@
 # CNO Extensions
 
-**0.5.0.38 test build** · [Download the tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.5.0.39 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+
+Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.
+
+[Interactive contact label studies](fleet/target-vectors.html) use simulated tracks. The new contact labels and vectors are preview-only.
 
 Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
@@ -16,7 +20,7 @@ The fixed-wing 09B and RWR headers share a thin green divider that also forms th
 
 The FS-12 stores page fits the rear view to the artwork's aspect ratio. Hardpoint and selection markers follow the narrower projection.
 
-`WideTSD = true` enables the 09B Open Corners layout on fixed-wing TSD pages. The heading-up map reuses CNO-EVIL's terrain sprite, projection, contacts, compass and sensor effects. The active map supplies both dimensions, including the 2:1 Ignus Archipelago. `PortalMFDTsdTerrain` controls the terrain layer. The lower corners reuse the native target card's identification, bearing and range; VC is horizontal closure in knots when a live located track supplies velocity. Rotorcraft retain their hover instruments and gain a wider terrain viewport. Set `WideTSD = false` to restore the previous layout.
+`WideTSD = true` enables the 09B Open Corners layout on fixed-wing TSD pages. The heading-up map reuses CNO-EVIL's terrain sprite, projection, contacts, compass and sensor effects. The active map supplies both dimensions, including the 2:1 Ignus Archipelago. `PortalMFDTsdTerrain` controls the terrain layer. The lower corners reuse the native target card's identification, bearing and range; VC is horizontal closure when a live located track supplies velocity. Rotorcraft retain their hover instruments and gain a wider terrain viewport. Set `WideTSD = false` to restore the previous layout.
 
 TSD and cockpit RWR share the same missile warning dimensions on each display. Wide panels reserve up to 160 page units for the warning and keep the counters outside its sloped edges.
 

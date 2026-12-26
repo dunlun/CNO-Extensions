@@ -24,9 +24,9 @@ namespace CnoExtensions
             if(Speed<9)Cruising=false;
             Drift=new Vector2(ground.x*forward.y-ground.y*forward.x,Vector2.Dot(ground,forward));
             Heading="HDG "+FlightSample.Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
-            Altitude=Instruments.F(ac.radarAlt*3.28084f,"0");
-            Vertical=body?Instruments.F(Velocity.y*196.8504f,"+0;-0;0"):"--";
-            GroundSpeed=body?"GS "+Instruments.F(Speed,"0"):"GS --";
+            Altitude=Instruments.F(DisplayUnits.Alt(ac.radarAlt),"0");
+            Vertical=body?DisplayUnits.Vertical(Velocity.y):"--";
+            GroundSpeed=body?"GS "+Instruments.F(DisplayUnits.FromKnots(Speed),"0"):"GS --";
             Ready=true;
         }
     }

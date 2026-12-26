@@ -13,9 +13,10 @@ namespace CnoExtensions
     struct Readout
     {
         int last;
-        string text;
+        string text,suffix;
         public string WithUnit(int value,string unit){
-            if(text==null || value!=last){
+            if(text==null || value!=last || suffix!=unit){
+                suffix=unit;
                 last=value;
                 text=value.ToString(CultureInfo.InvariantCulture)+unit;
             }
@@ -56,6 +57,7 @@ namespace CnoExtensions
         public string Endurance = "--:--";
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
+        bool navMetric;
         public bool MissileAlert, Flash;
         public RwrThreatEntry Primary;
         public string Kind;
@@ -274,7 +276,8 @@ namespace CnoExtensions
                 previousFuel = quantity;
                 sampleTime = now;
             }
-            if (now < nextNav) return;
+            if (now < nextNav && navMetric==DisplayUnits.Metric) return;
+            navMetric=DisplayUnits.Metric;
             nextNav = now + 1;
             BaseDistance = "--";
             Ete = "--:--";
@@ -284,7 +287,7 @@ namespace CnoExtensions
             {
                 Vector3 delta = ab.center.position - ac.transform.position;
                 delta.y = 0;
-                BaseDistance = (delta.magnitude / 1000).ToString("0.0", CultureInfo.InvariantCulture) + " KM";
+                BaseDistance = DisplayUnits.Distance(delta.magnitude/1000);
                 float closing = ac.rb ? Vector3.Dot(ac.rb.linearVelocity, delta.normalized) : 0;
                 if (closing > 5) Ete = Duration(delta.magnitude / closing);
             }
@@ -394,6 +397,7 @@ namespace CnoExtensions
             else Fit("TgtInfo",w-51,h-25,.94f);
             if(page is PortalPageTsd){
                 targetCard=page.Root.Find("TgtInfo");
+                if(rotor || !wideTerrain)BindRangeLabels();
                 var coverage=page.Root.Find("View/Effects/Coverage") as RectTransform;
                 try{
                     if(wideTerrain)FitMap(native);
@@ -524,17 +528,17 @@ namespace CnoExtensions
             ui.Text(x,y+17,column,Mathf.Min(13,column*1.36f/Mathf.Max(1,value.Length)),value,ink,align);
         }
 
-        static float IndicatedKnots(Aircraft ac)
+        static float IndicatedSpeed(Aircraft ac)
         {
             Vector3 air=ac.rb?ac.rb.linearVelocity-ac.GetWindVelocity():Vector3.zero;
-            return air.magnitude*Mathf.Sqrt(Mathf.Max(0,ac.GetAirDensity()/Mathf.Max(.001f,LevelInfo.GetAirDensity(0))))*1.94384f;
+            return DisplayUnits.Air(air.magnitude*Mathf.Sqrt(Mathf.Max(0,ac.GetAirDensity()/Mathf.Max(.001f,LevelInfo.GetAirDensity(0)))));
         }
 
-        void FlightRow(string heading,string knots,float alt)
+        void FlightRow(string heading,string speed,float alt)
         {
             ui.Center(w*.14f,42,82,12,"HDG "+heading,Panel.Green);
-            ui.Center(w*.4f,42,82,12,"KT "+knots,Panel.Green);
-            ui.Center(w*.67f,42,86,12,"FT "+F(alt*3.28084f,"0"),Panel.Green);
+            ui.Center(w*.4f,42,82,12,speed+DisplayUnits.Speed,Panel.Green);
+            ui.Center(w*.67f,42,86,12,F(DisplayUnits.Alt(alt),"0")+DisplayUnits.Height,Panel.Green);
         }
 
         public void Refresh(Aircraft ac, FlightSample flight, bool frames)
@@ -554,6 +558,7 @@ namespace CnoExtensions
                 mapGeometry=key;
                 return;
             }
+            if(!rwr)RefreshRangeLabels();
             if(rotor)RotorLayout(ac,flight,frames,rwr);
             else if (frames)
             {
@@ -629,8 +634,7 @@ namespace CnoExtensions
         {
             Vector3 forward=ac.transform.forward;
             float alt = f.Position.Altitude(ac);
-            // Equivalent airspeed from the local air density, in knots.
-            string knots=ac.rb?F(IndicatedKnots(ac),"0"):"--";
+            string speed=ac.rb?F(IndicatedSpeed(ac),"0"):"--";
             HeaderPair(f.LoadText,f.PeakText,Panel.Green,Panel.Dim);
             string hdg=Bearing(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);
             string mach="M "+F(ac.speed/LevelInfo.GetSpeedOfSound(alt),"0.00");
@@ -647,28 +651,28 @@ namespace CnoExtensions
                     {
                         if (c.Unit!=targets[0] || !c.Live || c.PassiveFix || c.Unlocated) continue;
                         Vector3 d=c.WorldPos-ac.transform.position;
-                        targetAlt=F((alt+d.y)*3.28084f,"0");
+                        targetAlt=F(DisplayUnits.Alt(alt+d.y),"0");
                         d.y=0;
                         if (c.HasVelocity && ac.rb)
-                            vc=F(Vector3.Dot(ac.rb.linearVelocity-c.Velocity,d.normalized)*1.94384f,"+0;-0;0");
+                            vc=F(DisplayUnits.Air(Vector3.Dot(ac.rb.linearVelocity-c.Velocity,d.normalized)),"+0;-0;0");
                         break;
                     }
             }
             if(compact)
             {
-                FlightRow(hdg,knots,alt);
-                Side(false,0,"BASE KM",f.BaseDistance.Replace(" KM",""),Panel.Green);
+                FlightRow(hdg,speed,alt);
+                Side(false,0,"BASE"+DisplayUnits.Range,f.BaseDistance.Replace(DisplayUnits.Range,""),Panel.Green);
                 Side(false,1,"ETE",f.Ete,Panel.Green);
                 Side(false,2,"END",f.Endurance,fuel);
                 Vector3 v=ac.rb?ac.rb.linearVelocity:Vector3.zero;
-                Side(true,0,"GS KT",ac.rb?F(new Vector2(v.x,v.z).magnitude*1.94384f,"0"):"--",Panel.Green);
-                Side(true,1,"VS FPM",ac.rb?F(v.y*196.8504f,"+0;-0;0"):"--",Panel.Green);
+                Side(true,0,"GS"+DisplayUnits.Speed,ac.rb?F(DisplayUnits.Air(new Vector2(v.x,v.z).magnitude),"0"):"--",Panel.Green);
+                Side(true,1,"VS"+DisplayUnits.Rate,ac.rb?DisplayUnits.Vertical(v.y):"--",Panel.Green);
                 Side(true,2,"THR",F(ac.GetInputs().throttle*100,"0")+"%",Panel.Green);
                 // Reserve the card's footprint only while CNO displays a target.
                 bool card=targetCard && targetCard.gameObject.activeSelf;
                 float span=w-(card?114:12);
-                ui.Center(6+span*.25f,h*.862f,span*.48f,11,"TGT FT "+targetAlt,Panel.Green);
-                ui.Center(6+span*.75f,h*.862f,span*.48f,11,"VC KT "+vc,Panel.Green);
+                ui.Center(6+span*.25f,h*.862f,span*.48f,11,"TGT "+targetAlt+DisplayUnits.Height,Panel.Green);
+                ui.Center(6+span*.75f,h*.862f,span*.48f,11,"VC "+vc+DisplayUnits.Speed,Panel.Green);
                 ui.Line(6,h*.90f,6+span,h*.90f,Panel.Edge);
                 float y=h*.935f;
                 ui.Center(6+span/6,y,span/3,12,mach,Panel.Dim);
@@ -678,9 +682,9 @@ namespace CnoExtensions
                 return;
             }
             Block(xL,TopRow,"HDG",hdg,Panel.Green);
-            Block(xL,MiddleRow,"IAS KT",knots,Panel.Green);
+            Block(xL,MiddleRow,"IAS"+DisplayUnits.Speed,speed,Panel.Green);
             ui.Text(xL,h*MiddleRow+32,column,10,mach,Panel.Dim);
-            Block(xL,.57f,"ALT FT",F(alt*3.28084f,"0"),Panel.Green);
+            Block(xL,.57f,"ALT"+DisplayUnits.Height,F(DisplayUnits.Alt(alt),"0"),Panel.Green);
             Block(xL,BottomRow,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
             float barY=BottomRow*h+26;
             Gauge(xL,barY,f.Fuel,fuel,cx-InnerEdge(barY)-xL);
@@ -689,8 +693,8 @@ namespace CnoExtensions
             ui.Center(cx,h-7,75,9,"END "+f.Endurance,Panel.Dim);
             Block(xR,MiddleRow,sensor,state,Panel.Green);
             if (radar) ui.Text(xR,h*MiddleRow+31,column,10,F(RadarPhysics.ScanHalfAngleDeg(radar)*2,"0")+"°",Panel.Dim,TMPro.TextAlignmentOptions.Right);
-            Block(xR,.57f,"VC KT",vc,Panel.Green);
-            Block(xR,BottomRow,"TGT FT",targetAlt,Panel.Green);
+            Block(xR,.57f,"VC"+DisplayUnits.Speed,vc,Panel.Green);
+            Block(xR,BottomRow,"TGT"+DisplayUnits.Height,targetAlt,Panel.Green);
             // The native target card keeps its tier, bearing and range at the bottom right.
         }
 

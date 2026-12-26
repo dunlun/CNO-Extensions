@@ -5,6 +5,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using CnoEvil.Components;
 using CnoEvil.Core;
+static class PlayerSettings {
+ public enum UnitSystem {Metric,Imperial}
+ public static UnitSystem unitSystem;
+}
 namespace UnityEngine {
  public class Object {public static implicit operator bool(Object o){return o!=null;}public static void Destroy(object x){}}
  public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}
@@ -244,7 +248,8 @@ namespace CnoExtensions{
   }
   Console.WriteLine("14 profiles, 16 page sizes: scope and header bounds, portrait brackets and FS-12 scale passed");
  }
- static void MapTest(){
+  static void MapTest(){
+  PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Metric;
   var fs=new MapLayout(421.4847f,296);
   Check(fs.Center==158 && fs.Radius==125.5f && fs.ReceiverRadius==fs.Radius,"FS-12 ring alignment");
   int layouts=0;
@@ -280,6 +285,14 @@ namespace CnoExtensions{
   Check(c.Name=="FS-20"&&c.Bearing=="BRG 000°"&&c.Range=="19.2 km","TSD card");
   c.Read("AIR 31%\nBRG 007\nRNG <10 km");
   Check(c.Name=="AIR 31%"&&c.Bearing=="BRG 007°"&&c.Range=="<10 km","TSD coarse fix");
+  var readout=new Readout();
+  Check(readout.WithUnit(0,DisplayUnits.Speed)=="0 KM/H" && DisplayUnits.Distance(40,true)=="40 KM","metric scale");
+  Check(DisplayUnits.Air(100)==360 && DisplayUnits.Vertical(-1.5f)=="-1.5","metric velocity");
+  PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Imperial;
+  Check(readout.WithUnit(0,DisplayUnits.Speed)=="0 KT" && DisplayUnits.Distance(40,true)=="21.6 NM","imperial scale");
+  Check(DisplayUnits.Coarse("~2 km")=="~1.1 NM" && DisplayUnits.Coarse("<10 km")=="<5.4 NM","rounded range");
+  Check(Math.Abs(DisplayUnits.Air(100)-194.384f)<.001f,"imperial velocity");
+  PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Metric;
   c.Read("UNK\nBRG ---\nRNG ---");
   Check(c.Name=="UNK"&&c.Bearing=="BRG --"&&c.Range=="--","TSD unlocated");
   c.Read(null);
@@ -631,6 +644,7 @@ namespace CnoExtensions{
    Console.WriteLine("Q-4D identification, classification loss, rays and 10000 allocation-free label updates passed");
   }
   static void RotorTest(){
+  PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Imperial;
   var ac=new Aircraft{rb=new Body(),radarAlt=100};
   var m=new RotorMotion();
   ac.transform.forward=new Vector3(0,0,1);
@@ -645,6 +659,9 @@ namespace CnoExtensions{
   ac.transform.forward=new Vector3(1,0,0);
   m.Ready=false;m.Read(ac);
   Check(Math.Abs(m.Drift.x+8)<.001f && m.Drift.y==0 && m.Heading.StartsWith("HDG 090"),"rotated drift");
+  PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Metric;
+  m.Ready=false;m.Read(ac);
+  Check(!m.Cruising && Math.Abs(m.Drift.x+8)<.001f && m.Vertical=="+1.0" && m.Altitude=="100" && m.GroundSpeed=="GS 15","metric rotor readings");
   ac.rb=null;m.Ready=false;m.Read(ac);
   Check(!m.Available && m.Vertical=="--" && m.GroundSpeed=="GS --","missing rotor body");
   Console.WriteLine("Rotor motion: three consumers, one velocity read, hover transitions, heading and loss passed");

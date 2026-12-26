@@ -302,6 +302,7 @@ namespace CnoExtensions
                     default:return name.Replace("TelemetryTurbine_","").ToUpperInvariant()+" TURBINE";
                 }
             }
+            Readout imperialEngine;
             bool DrawEngine(){
                 var motor=Get(app,"engineInterface") as IEngine;
                 if(!(motor as UnityEngine.Object))return false;
@@ -309,8 +310,14 @@ namespace CnoExtensions
                 bool kw=motor is IPowerSource && !(preferThrust && motor is IThrustSource);
                 float level=kw && motor is IPowerSource?((IPowerSource)motor).GetPower()*.001f:
                     motor is IThrustSource?((IThrustSource)motor).GetThrust():0;
-                level=max>0?level/max:0;
                 string unit=kw?"kW":"kN";
+                string value=reading.text;
+                if(!DisplayUnits.Metric){
+                    unit=kw?"hp":"lbf";
+                    if(!string.IsNullOrEmpty(value) && value!="--")
+                        value=imperialEngine.WithUnit(Mathf.RoundToInt(level*(kw?1.34102f:.224809f)),"");
+                }
+                level=max>0?level/max:0;
                 int state=Convert.ToInt32(Get(app,"engineState"));
                 Color ink=state==2?G.Missile:state==1?G.Amber:Panel.Green;
                 if(model>=Fleet.Ibis){
@@ -318,7 +325,7 @@ namespace CnoExtensions
                     p.Text(w-101,13,92,12,status.text,ink,TextAlignmentOptions.Right);
                     Band(26);
                     Dial(60,77,45,"RPM",rpm.text,ratio/1.1f,ink);
-                    Dial(180,77,45,unit,reading.text,level,ink);
+                    Dial(180,77,45,unit,value,level,ink);
                     if(model==Fleet.Tarantula){
                         var prop=Get(propGauge,"source") as ConstantSpeedProp;
                         if(!prop)return false;
@@ -341,7 +348,7 @@ namespace CnoExtensions
                 Band(top);
                 if(w==100){
                     float step=(h-top)/(model==8?3:2);
-                    Dial(50,top+step*.5f,43,unit,reading.text,level,ink);
+                    Dial(50,top+step*.5f,43,unit,value,level,ink);
                     Dial(50,top+step*1.5f,43,"RPM",rpm.text,ratio,ink);
                     if(model==8){
                         float thr=ac.GetInputs().throttle;
@@ -350,7 +357,7 @@ namespace CnoExtensions
                 }else{
                     float left=model==9?.75f:.25f,y=(top+h)/2,r=Mathf.Min(w*.215f,(h-top)*.422f);
                     p.Line(w/2,top+12,w/2,h-12,Panel.Edge);
-                    Dial(w*left,y,r,unit,reading.text,level,ink);
+                    Dial(w*left,y,r,unit,value,level,ink);
                     Dial(w*(1-left),y,r,"RPM",rpm.text,ratio,ink);
                 }
                 return true;

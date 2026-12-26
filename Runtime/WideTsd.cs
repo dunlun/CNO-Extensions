@@ -35,9 +35,11 @@ namespace CnoExtensions
     sealed class MapCard
     {
         string previous;
+        bool metric;
         public string Name="--",Bearing="BRG --",Range="--";
         public void Read(string value){
-            if(previous==value)return;
+            if(previous==value && metric==DisplayUnits.Metric)return;
+            metric=DisplayUnits.Metric;
             previous=value;
             Name=Range="--";Bearing="BRG --";
             if(string.IsNullOrEmpty(value))return;
@@ -50,7 +52,7 @@ namespace CnoExtensions
             if(int.TryParse(b,out degrees) && degrees>=0 && degrees<=360)
                 Bearing="BRG "+(degrees==360?"000":b)+"°";
             string distance=value.Substring(rng+5).Trim();
-            if(distance.Length>0 && distance!="---")Range=distance;
+            if(distance.Length>0 && distance!="---")Range=DisplayUnits.Coarse(distance);
         }
     }
 
@@ -75,7 +77,49 @@ namespace CnoExtensions
         }
         TextMeshProUGUI nativeCard;
         MapCard mapCard;
-        Readout indicated,altitude,mapRange;
+        Readout indicated,altitude;
+        float lastKm=-1;
+        bool lastMetric;
+        string mapRange,originalRange,cardSource,cardShown;
+        TMP_Text rangeLabel,rangeCard;
+        string ScaleLabel(float km){
+            if(lastKm!=km || lastMetric!=DisplayUnits.Metric){
+                lastKm=km;lastMetric=DisplayUnits.Metric;
+                mapRange=km>0?DisplayUnits.Distance(km,true):"--";
+            }
+            return mapRange;
+        }
+        void BindRangeLabels(){
+            var chip=Page.Root.Find("RangeChip");
+            if(chip)rangeLabel=chip.GetComponentInChildren<TMP_Text>(true);
+            if(targetCard)rangeCard=targetCard.GetComponentInChildren<TMP_Text>(true);
+            restore.Add(delegate{
+                if(rangeLabel && originalRange!=null && rangeLabel.text==mapRange)rangeLabel.text=originalRange;
+                if(rangeCard && cardSource!=null && rangeCard.text==cardShown)rangeCard.text=cardSource;
+            });
+        }
+        void RefreshRangeLabels(){
+            if(rangeLabel){
+                if(rangeLabel.text!=mapRange)originalRange=rangeLabel.text;
+                string value=ScaleLabel(Page.RangeState);
+                if(rangeLabel.text!=value)rangeLabel.text=value;
+            }
+            if(!rangeCard)return;
+            string source=rangeCard.text;
+            if(source==cardShown && cardSource!=null)source=cardSource;
+            if(DisplayUnits.Metric){
+                if(source!=rangeCard.text)rangeCard.text=source;
+                cardShown=cardSource=null;
+                return;
+            }
+            if(source!=cardSource){
+                cardShown=cardSource=source;
+                int start=string.IsNullOrEmpty(source)?-1:source.IndexOf("\nRNG ",StringComparison.Ordinal);
+                if(start>=0 && source.EndsWith(" km",StringComparison.Ordinal))
+                    cardShown=source.Substring(0,start+5)+DisplayUnits.Coarse(source.Substring(start+5));
+            }
+            if(rangeCard.text!=cardShown)rangeCard.text=cardShown;
+        }
         string closure="VC --";
         int lastClosure=int.MinValue;
         public string MapStatus {get{return !MapRequested?"":!wideTerrain?" (legacy TSD fallback)":rotor?" (wide terrain)":" (09B)";}}
@@ -205,10 +249,10 @@ namespace CnoExtensions
             if(!f.MissileAlert)ui.Center(cx,12,BannerHalf*1.22f,Mathf.Min(11,BannerHalf*.26f),"HDG UP",Cyan);
             Vector3 nose=ac.transform.forward;
             string heading=Bearing(Mathf.Atan2(nose.x,nose.z)*Mathf.Rad2Deg);
-            int ft=Mathf.RoundToInt(f.Position.Altitude(ac)*3.28084f);
+            int height=Mathf.RoundToInt(DisplayUnits.Alt(f.Position.Altitude(ac)));
             float km=Page.RangeState;
-            Corner(-1,false,heading,ac.rb?indicated.WithUnit(Mathf.RoundToInt(IndicatedKnots(ac))," KT"):"--",frames);
-            Corner(1,false,km>0?mapRange.WithUnit(Mathf.RoundToInt(km)," KM"):"--",altitude.WithUnit(ft," FT"),frames);
+            Corner(-1,false,heading,ac.rb?indicated.WithUnit(Mathf.RoundToInt(IndicatedSpeed(ac)),DisplayUnits.Speed):"--",frames);
+            Corner(1,false,ScaleLabel(km),altitude.WithUnit(height,DisplayUnits.Height),frames);
             bool selected=targetCard && targetCard.gameObject.activeSelf && nativeCard &&
                           CombatHUD.i!=null && CombatHUD.i.HasTargets;
             mapCard.Read(selected?nativeCard.text:null);
@@ -220,7 +264,7 @@ namespace CnoExtensions
                     Vector3 delta=c.WorldPos-ac.transform.position;
                     delta.y=0;
                     if(delta.sqrMagnitude>1)
-                        vc=Mathf.RoundToInt(Vector3.Dot(ac.rb.linearVelocity-c.Velocity,delta.normalized)*1.94384f);
+                        vc=Mathf.RoundToInt(DisplayUnits.Air(Vector3.Dot(ac.rb.linearVelocity-c.Velocity,delta.normalized)));
                     break;
                 }
             }

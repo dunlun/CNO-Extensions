@@ -1,4 +1,4 @@
-CNO Extensions 0.5.0.38 | Nuclear Option | Windows development build
+CNO Extensions 0.5.0.39 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.5.0.38]
-       Development build 0.5.0.38 ready
+       Loading [CNO Extensions 0.5.0.39]
+       Development build 0.5.0.39 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,6 +50,11 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
+  - Switch Metric / Imperial in Nuclear Option. Check the same 40 km map
+    reads 21.6 NM without changing zoom, including legacy and rotor pages.
+    Check speed, closure, altitude, vertical speed, base distance, mass,
+    hover drift, engine power and thrust. Check stationary readings at zero
+    switch units too. Approximate contact ranges must retain < or ~.
   - CI-22: check the full-height PROP panel, round RPM dial and live
     AOA/PWR readings. No green disc or white stores frame should show
     behind the overlays. Check the four status buttons and toggle twice.
@@ -172,7 +177,7 @@ Extended checklist by feature
   - Check the edges of diagonal HMD hooks and bearing lines against sky
     and terrain during a slow turn. Look for jagged steps, shimmer, gaps
     at the tips or breaks where lines cross dimmed areas.
-  - KR-67 and CI-22: TSD shows HDG / KT / FT, RWR shows SRCH / LOCK /
+  - KR-67 and CI-22: TSD shows heading, speed, altitude; RWR shows SRCH / LOCK /
     GUIDE. Check amber locks, red guidance and clearance beside DEC.
     TRK should equal LOCK plus GUIDE. Test the EOTS warning overlay too.
   - UH-90, SAH-46 and VL-49: compare TSD flight mode with the RWR search
@@ -223,7 +228,7 @@ Extended checklist by feature
     with stores open. Toggle off to check restoration.
   - CI-22 and KR-67: select and clear a target. Both TSD rows and the
     fuel bar should fill the width whenever the target card disappears.
-    Check BASE KM, ETE, END, ground speed, vertical speed and throttle.
+    Check BASE in KM or NM, ETE, END, ground speed, vertical speed and throttle.
     Check RWR signal, threat state, relative bearing, CM mode and selection.
   - Check range buttons against the RWR title, AIR against the TGT FT
     value, and the full fuel bar against the curved scope boundary.

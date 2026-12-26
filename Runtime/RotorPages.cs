@@ -120,23 +120,23 @@ namespace CnoExtensions
             if(!f.MissileAlert)ui.Center(cx,fit.HeaderY,76,11,!motion.Available?"--":cruising?"CRUISE":"HOVER",Panel.Dim);
             ui.Center(90,fit.HeaderY,71,11,motion.Heading,Panel.Green);
             ui.Center(249,fit.HeaderY,65,11,motion.GroundSpeed,Panel.Green);
-            string ias=motion.Available && (uh || cruising)?F(IndicatedKnots(ac),"0"):"--";
+            string ias=motion.Available && (uh || cruising)?F(IndicatedSpeed(ac),"0"):"--";
             string rpm="--";
             if(uh)foreach(var shaft in shafts)if(shaft){
                 rpm=F(100*shaft.GetRPMRatio(),"0")+"%";break;
             }
-            FieldAt(false,-.66f,uh?"IAS KT":"AGL FT",uh?ias:agl,Panel.Green);
-            FieldAt(false,0,uh?"ROTOR":"VS FPM",uh?rpm:vertical,Panel.Green);
+            FieldAt(false,-.66f,uh?"IAS"+DisplayUnits.Speed:"AGL"+DisplayUnits.Height,uh?ias:agl,Panel.Green);
+            FieldAt(false,0,uh?"ROTOR":"VS"+DisplayUnits.Rate,uh?rpm:vertical,Panel.Green);
             FieldAt(false,.66f,vl?"THR":"COLL",F(ac.GetInputs().throttle*100,"0")+"%",Panel.Green);
             Color fuel=f.Fuel<.15f?G.Amber:Panel.Green;
             FieldAt(true,0,"FUEL",F(100*f.Fuel,"0")+"%",fuel);
             Vector2 drift=motion.Drift;
-            if(uh)FieldAt(true,.66f,"ALT FT",F(f.Position.Altitude(ac)*3.28084f,"0"),Panel.Green);
-            else if(cruising||!motion.Available)FieldAt(true,.66f,"IAS KT",ias,Panel.Green);
+            if(uh)FieldAt(true,.66f,"ALT"+DisplayUnits.Height,F(DisplayUnits.Alt(f.Position.Altitude(ac)),"0"),Panel.Green);
+            else if(cruising||!motion.Available)FieldAt(true,.66f,"IAS"+DisplayUnits.Speed,ias,Panel.Green);
             else Drift(w-29,cy+outer*.66f,vl?17:21,drift);
             bool card=targetCard && targetCard.gameObject.activeSelf;
             float span=w-(card?(vl?98:114):12);
-            string mass=vl||uh?"MASS "+F(ac.GetMass()*.001f,"0.0")+" T":null;
+            string mass=vl||uh?"MASS "+UnitConverter.WeightReading(ac.GetMass()):null;
             if(vl || uh){
                 if(f.Cargo==null)f.Cargo=new RotorCargo();
                 f.Cargo.Read(ac,uh);
@@ -170,18 +170,18 @@ namespace CnoExtensions
             Gauge(6,330,f.Fuel,fuel,span);
             if(!uh)return;
             float mid=(343+h)/2;
-            ui.Center(cx,360,150,12,cruising?"GROUND TRACK":"DRIFT / 5 KT",Panel.Dim);
+            ui.Center(cx,360,150,12,cruising?"GROUND TRACK":DisplayUnits.Metric?"DRIFT / 9.3 KM/H":"DRIFT / 5 KT",Panel.Dim);
             if(motion.Available && !cruising)Drift(cx,mid,44,drift);
             else ui.Center(cx,mid,90,23,motion.Available?Bearing(Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg):"--",Cyan);
             for(int i=0;i<2;i++){
                 float x=i==0?55:w-55;
-                ui.Center(x,mid-22,92,12,i==0?"AGL FT":"VS FPM",Panel.Dim);
+                ui.Center(x,mid-22,92,12,i==0?"AGL"+DisplayUnits.Height:"VS"+DisplayUnits.Rate,Panel.Dim);
                 ui.Line(x-42,mid-10,x+42,mid-10,Panel.Edge);
                 ui.Center(x,mid+11,96,23,i==0?agl:vertical,Panel.Green);
             }
-            ui.Center(cx,h-14,315,12,!motion.Available?"--":cruising?motion.GroundSpeed+" KT":
-                (drift.y<0?"AFT ":"FWD ")+F(Mathf.Abs(drift.y),"0.0")+" KT   /   "+
-                (drift.x<0?"L ":"R ")+F(Mathf.Abs(drift.x),"0.0")+" KT",Cyan);
+            ui.Center(cx,h-14,315,12,!motion.Available?"--":cruising?motion.GroundSpeed+DisplayUnits.Speed:
+                (drift.y<0?"AFT ":"FWD ")+F(DisplayUnits.FromKnots(Mathf.Abs(drift.y)),"0.0")+DisplayUnits.Speed+"   /   "+
+                (drift.x<0?"L ":"R ")+F(DisplayUnits.FromKnots(Mathf.Abs(drift.x)),"0.0")+DisplayUnits.Speed,Cyan);
         }
         void RotorReceiver(Aircraft ac,RwrThreatEntry main,string kind,Color ink,FlightSample flight){
             bool vl=model==Fleet.Tarantula,uh=model==Fleet.Ibis;
