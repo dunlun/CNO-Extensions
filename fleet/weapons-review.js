@@ -4,7 +4,9 @@ const $=id=>document.getElementById(id)
 const profiles={'UH-90':{cm:[64,66]},'SAH-46':{cm:[72,33]},'VL-49':{cm:[144,66]}}
 const aircraft=[...fleet,...['Ibis','Chicane','Tarantula'].map((name,i)=>({name,id:Object.keys(loadouts)[i]}))]
 const rear=new Image(),rotor=new Image()
-const roots=[[80,103,92,108,92,103,80],[98,98,106,106,98,98],[91,108,108,108,108,91],
+// The Compass and Vagrant wing stations attach to the main wing above the tailplane.
+const compassOffsets=[-94,-62,-176/12,176/12,62,94]
+const roots=[[80,103,92,108,92,103,80],[82,83,106,106,83,82],[91,88,108,108,88,91],
  [97,95,97,101,101,101,101,97,95,97],[54,56,63,63,56,54],[49.25,49,55.75,65,65,55.75,49,49.25],
  [58,59.5,65,64,64,65,59.5,58],[92,95,107,95,92]]
 const selections=aircraft.map(()=>0)
@@ -95,7 +97,7 @@ function fixedPage(a,name){
   const offset=index===0?76:index===2||index===4?29*scale:0
   badge(142.5-offset,tall?20:16,index===7?'L':'G',gun,tall?1:.78)
   racks.forEach(([v,q],i)=>{
-   const u=(i-(racks.length-1)/2)*pitch,x=142.5+u*scale
+   const u=index===1?compassOffsets[i]:(i-(racks.length-1)/2)*pitch,x=142.5+u*scale
    const y=(tall?122.54:index===6?76:71.76)-Math.abs(u)*.055
    const on=v===name,c=on?green:dim
    line(x,roots[index][i],x,y-3,c,1.4)
