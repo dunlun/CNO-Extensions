@@ -256,6 +256,7 @@ namespace CnoExtensions
             bool selected=targetCard && targetCard.gameObject.activeSelf && nativeCard &&
                           CombatHUD.i!=null && CombatHUD.i.HasTargets;
             mapCard.Read(selected?nativeCard.text:null);
+            DrawTracks(ac,nose,km,selected);
             int vc=int.MinValue;
             if(selected && ac.rb && contacts!=null && mapCard.Range!="--"){
                 var targets=CombatHUD.i.GetTargetList();

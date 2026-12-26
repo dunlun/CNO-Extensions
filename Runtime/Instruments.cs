@@ -400,7 +400,10 @@ namespace CnoExtensions
                 if(rotor || !wideTerrain)BindRangeLabels();
                 var coverage=page.Root.Find("View/Effects/Coverage") as RectTransform;
                 try{
-                    if(wideTerrain)FitMap(native);
+                    if(wideTerrain){
+                        FitMap(native);
+                        if(!rotor)BindTracks(host.Font,native);
+                    }
                     ClipCoverage(native,coverage);
                 }catch{Dispose();throw;}
                 // Mirror the native title badge: 46 by 15, inset 5, center y=12.

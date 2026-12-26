@@ -16,6 +16,8 @@ try{
     $src+="`n"+$layout.Substring($layout.IndexOf('namespace CnoExtensions'))
     $units=Get-Content "$PSScriptRoot\..\Runtime\DisplayUnits.cs" -Raw
     $src+="`n"+$units.Substring($units.IndexOf('namespace CnoExtensions'))
+    $tracks=Get-Content "$PSScriptRoot\..\Runtime\TrackData.cs" -Raw
+    $src+="`n"+$tracks.Substring($tracks.IndexOf('namespace CnoExtensions'),$tracks.IndexOf('sealed partial class Instruments')-$tracks.IndexOf('namespace CnoExtensions'))+'}'
     # Fuel and navigation fields are unused in this extracted section.
     Set-Content -LiteralPath $sample -Value ("#pragma warning disable 0649,0414,0169`n"+$src) -Encoding UTF8
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /codepage:65001 "/out:$out" "$PSScriptRoot\..\Runtime\HmdContacts.cs" "$PSScriptRoot\..\Runtime\HmdMask.cs" "$PSScriptRoot\..\Runtime\HmdStroke.cs" "$PSScriptRoot\..\Runtime\ScopeReturns.cs" "$PSScriptRoot\..\Runtime\OpenScope.cs" "$PSScriptRoot\..\Runtime\RotorMotion.cs" "$PSScriptRoot\HmdTest.cs" $sample

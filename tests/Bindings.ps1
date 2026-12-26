@@ -58,7 +58,8 @@ try{
     $hostType='CnoEvil.Components.TacScreenPortalMFD'
     Fields $dep $hostType '_canvas:Canvas _slots:Slot[] _screenRenderer:Renderer'
     Fields $dep "$hostType+Slot" 'Page:PortalPage'
-    Fields $dep 'CnoEvil.Components.PortalPagePlan' 'Contacts:List`1'
+    Fields $dep 'CnoEvil.Components.PortalPagePlan' 'Contacts:List`1 _symbols:PortalSymbolPool'
+    Fields $dep 'CnoEvil.Components.PortalSymbolPool' '_items:List`1'
     $contacts=$dep.GetType('CnoEvil.Components.PortalPagePlan').GetField('Contacts',$flags)
     if($contacts.IsPublic -or $contacts.FieldType.GetGenericArguments()[0].Name -ne 'PortalContact'){throw 'Check TSD contacts'}
     $set=$dep.GetType($hostType).GetMethod('SetPage',$flags)

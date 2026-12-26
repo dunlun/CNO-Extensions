@@ -249,6 +249,27 @@ namespace CnoExtensions{
   Console.WriteLine("14 profiles, 16 page sizes: scope and header bounds, portrait brackets and FS-12 scale passed");
  }
   static void MapTest(){
+  var panel=new Panel{cockpit=true};
+  var center=new Vector2(450,450);
+  var velocity=new Vector3(300,42,0);
+  Check(!TrackVector.Fresh(100,96) && TrackVector.Fresh(100,96.01f) &&
+        !TrackVector.Fresh(100,101) && !TrackVector.Fresh(1,0),"B3 timestamp gates");
+  Check(TrackVector.Project(velocity,new Vector3(0,1,0),1).sqrMagnitude==0,"vertical nose");
+  long startBytes=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<1800;i++){
+   float angle=(i%360)*Mathf.Deg2Rad;
+   var nose=new Vector3(.8f*Mathf.Sin(angle),.6f,.8f*Mathf.Cos(angle));
+   float km=5*(1<<(i/360)),distance=125.5f*30*300/(km*1000);
+   Vector2 projected=TrackVector.Project(velocity,nose,125.5f*30/(km*1000));
+   Check(Math.Abs(projected.x-distance*Mathf.Cos(angle))<.001 &&
+         Math.Abs(projected.y+distance*Mathf.Sin(angle))<.001,"vector rotation/scale");
+   panel.Begin();
+   TrackVector.Draw(panel,center,projected.normalized,projected.magnitude,11.4f,Panel.Green);
+   Check(panel.lines==(km==80?0:km==40?4:5),"B3 tick count");
+   if(panel.lines>0)Check(Math.Abs(panel.first-(distance-11.4f))<.001,"B3 ring gap");
+  }
+  Check(startBytes==GC.GetAllocatedBytesForCurrentThread(),"vector allocations");
+  Console.WriteLine("1800 B3 vectors: heading, pitch, five scales, freshness and zero geometry allocations passed");
   PlayerSettings.unitSystem=PlayerSettings.UnitSystem.Metric;
   var fs=new MapLayout(421.4847f,296);
   Check(fs.Center==158 && fs.Radius==125.5f && fs.ReceiverRadius==fs.Radius,"FS-12 ring alignment");
