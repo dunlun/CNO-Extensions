@@ -1,4 +1,4 @@
-CNO Extensions 0.9.0.1 | Nuclear Option | Windows development build
+CNO Extensions 0.10.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.9.0.1]
-       Development build 0.9.0.1 ready
+       Loading [CNO Extensions 0.10.0.1]
+       Development build 0.10.0.1 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -71,7 +71,11 @@ Extended checklist by feature
     Check the thin ring and lighter lettering through turns and zooms.
     Secondary readings should match their aircraft symbol color. Check
     loss of tracking, deselection, page swaps and both unit systems.
-    Disable TSDContactData to check native symbol restoration.
+    Follow two or more aircraft through a merge and separation, including
+    near the map edges. Check the readings shift or use thin leader lines
+    while the symbols stay fixed to the tracks. Check for jitter, ambiguous
+    lines, and stale readings after a target disappears. Disable
+    TSDContactData to check native symbol restoration.
   - Switch Metric / Imperial in Nuclear Option. Check the same 40 km map
     reads 21.6 NM without changing zoom, including legacy and rotor pages.
     Check speed, closure, altitude, vertical speed, base distance, mass,

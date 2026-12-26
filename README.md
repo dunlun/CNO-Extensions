@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.9.0.1 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.10.0.1 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
 The [KR-67 integration preview](fleet/integration.html) shows the first aircraft with damage and fuel information on existing instruments. Two `[Display]` settings default to true:
 
@@ -15,7 +15,9 @@ The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compa
 
 Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.
 
-`TSDContactData = true` in `[Display]` enables [B3](fleet/target-vectors.html) on fixed-wing 09B maps. Ground speed is centered above each eligible hostile aircraft and altitude MSL below. The selected readings and 30-second ground track use the thin selection ring's green. Crossbars mark 10 and 20 seconds where space permits. The arrow assumes constant horizontal velocity. Other readings match each aircraft symbol; crowded secondary pairs are suppressed, with up to 16 labeled aircraft per map. Only visible, live, located tracks with recent precise observations qualify. Readings expire within four seconds of their sample; missing velocity also hides the vector. The browser preview uses simulated tracks.
+`TSDContactData = true` in `[Display]` enables [B3](fleet/target-vectors.html) on fixed-wing 09B maps. Ground speed is normally centered above each eligible hostile aircraft and altitude MSL below. The selected readings and 30-second ground track use the thin selection ring's green. Crossbars mark 10 and 20 seconds where space permits. The arrow assumes constant horizontal velocity. Other readings match each aircraft symbol. Only visible, live, located tracks with recent precise observations qualify. Readings expire within four seconds of their sample; missing velocity also hides the vector.
+
+[Hybrid D](fleet/formation.html) gives the selected track first choice of space. It checks speed and altitude separately, tries small shifts and then uses a thin leader to a nearby pair. Each display remembers usable offsets as contacts move. Symbols stay at their native positions. Up to 16 aircraft can have labels; a fully occupied display can still run out of space. The browser comparison uses simulated tracks.
 
 Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 

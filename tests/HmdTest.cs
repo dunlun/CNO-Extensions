@@ -794,7 +794,63 @@ namespace CnoExtensions{
   Check(p.text==0 && p.lines==0,"repair clears warnings");
   Console.WriteLine("KR-67: component mapping, owner filter, repairs, fuel units, reserve and missing readings passed");
  }
+ static void FormationTest(){
+  var layout=new HybridLabels();var ids=new object[16];
+  var pos=new Vector2[16];var labels=new Vector2[32];var heights=new float[32];var widths=new float[32];
+  for(int i=0;i<16;i++)ids[i]=new object();
+  HybridLabels.Placement q;
+  layout.Begin(210,132);
+  layout.Reserve(new Vector2(30,40),10,10);
+  Check(layout.Place(ids[0],new Vector2(30,40),true,1,8.91f,24,20,out q)&&!q.Leader&&
+        q.Speed.x==30&&q.Altitude.x==30&&q.Speed.y<40&&q.Altitude.y>40,"B3 centered when clear");
+  layout.Begin(210,132);
+  Check(layout.Place(ids[1],new Vector2(45,50),false,1,7.695f,0,20,out q)&&!q.Leader&&q.Altitude.x==45,"altitude only");
+  Check(!layout.Place(ids[1],Vector2.zero,false,1,7.695f,0,0,out q),"no stale labels");
+  int cases=0;
+  foreach(int n in new[]{2,4,8,16})foreach(int edge in new[]{0,-1,1})
+  foreach(float spacing in new[]{0f,5f,15f,28f})foreach(int pattern in new[]{0,1,2,3})
+  foreach(float width in new[]{148f,210f})foreach(bool metric in new[]{true,false}){
+   layout.Begin(width,132);
+   for(int i=0;i<n;i++){
+    float x=pattern==2?0:pattern==0?i%4:i,y=pattern==1?0:pattern==0?i/4:i;
+    float dx=Math.Min(spacing,120f/n)*x;
+    pos[i]=new Vector2(edge==0?dx:edge*(width-8-dx),-63+Math.Min(spacing,120f/n)*y);
+    layout.Reserve(pos[i],i==0?10:6,i==0?10:6);
+   }
+   for(int i=0;i<n;i++){
+    float size=i==0?8.91f:7.695f,sw=size*.31f*(metric?9:6)+1,aw=size*.31f*(metric?7:8)+1;
+    Check(layout.Place(ids[i],pos[i],i==0,1,size,sw,aw,out q),"hybrid lost a pair");
+    labels[2*i]=q.Speed;labels[2*i+1]=q.Altitude;
+    widths[2*i]=sw;widths[2*i+1]=aw;heights[2*i]=heights[2*i+1]=size*.48f+1;
+   }
+   for(int i=0;i<2*n;i++){
+    Check(Math.Abs(labels[i].x)+widths[i]<=width-3.99f&&Math.Abs(labels[i].y)+heights[i]<=132.01f,"labels within map");
+    for(int j=0;j<i;j++){
+     var diff=labels[i]-labels[j];
+     Check(Math.Abs(diff.x)>=widths[i]+widths[j]-.001f||Math.Abs(diff.y)>=heights[i]+heights[j]-.001f,"overlapping readings");
+    }
+   }
+   cases++;
+  }
+  var clock=new System.Diagnostics.Stopwatch();
+  long bytes=GC.GetAllocatedBytesForCurrentThread();
+  for(int frame=0;frame<=2000;frame++){
+   layout.Begin(210,132);
+   var point=new Vector2(35,-51);
+   for(int i=0;i<16;i++)layout.Reserve(point,10,10);
+   for(int i=0;i<16;i++){
+    Check(layout.Place(ids[i],point,i==0,1,i==0?8.91f:7.695f,22,18,out q),"stacked formation");
+    if(frame==0)labels[i]=q.Speed;
+    else Check((q.Speed-labels[i]).sqrMagnitude<.001f,"stationary label moved");
+   }
+   if(frame==0)clock.Start();
+  }
+  clock.Stop();
+  Check(bytes==GC.GetAllocatedBytesForCurrentThread(),"formation allocations");
+  Console.WriteLine("Hybrid D: {0} formation cases, 16 coincident tracks {1:F2} us/layout, zero steady allocations",cases,clock.Elapsed.TotalMilliseconds*.5);
+ }
  public static void Main(){
+  FormationTest();
   IfritTest();
   DefenseTest();
   MaskTest();

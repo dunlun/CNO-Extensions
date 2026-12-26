@@ -39,6 +39,110 @@ namespace CnoExtensions
         }
     }
 
+    // Per-map scratch space in nose-centered, Y-down page units. Cache only
+    // relative positions, never the readings or the aircraft's coordinates.
+    sealed class HybridLabels
+    {
+        struct Box {public float x,y,hw,hh;}
+        struct Anchor {public object owner;public Vector2 delta;}
+        public struct Placement {public Vector2 Speed,Altitude,End;public bool Leader;}
+        Box[] boxes=new Box[128];
+        Anchor[] old=new Anchor[16],current=new Anchor[16];
+        int count,previous,stored;
+        float width,height;
+        static readonly Vector2[] rays=Directions();
+        static Vector2[] Directions(){
+            var result=new Vector2[24];
+            for(int i=0;i<24;i++){
+                float a=((i+1)/2)*(i%2==0?-15:15)*Mathf.Deg2Rad;
+                result[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+            }
+            return result;
+        }
+        public void Begin(float halfWidth,float halfHeight){
+            var swap=old;old=current;current=swap;
+            Array.Clear(current,0,previous);
+            previous=stored;stored=count=0;
+            width=halfWidth-4;height=halfHeight;
+            Reserve(Vector2.zero,9,12);
+            for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)
+                Reserve(new Vector2(x*(halfWidth-40),y*(height-25)),40,25);
+        }
+        public void Reserve(Vector2 p,float hw,float hh){
+            if(count==boxes.Length)Array.Resize(ref boxes,count*2);
+            boxes[count++]=new Box{x=p.x,y=p.y,hw=hw,hh=hh};
+        }
+        bool Free(Vector2 p,float hw,float hh){
+            if(!(Mathf.Abs(p.x)+hw<=width && Mathf.Abs(p.y)+hh<=height))return false;
+            // Most rejected candidates hit a recently placed reading.
+            for(int j=count-1;j>=0;j--)
+                if(Mathf.Abs(p.x-boxes[j].x)<hw+boxes[j].hw &&
+                   Mathf.Abs(p.y-boxes[j].y)<hh+boxes[j].hh)return false;
+            return true;
+        }
+        bool Local(Vector2 origin,float offset,float hw,float hh,bool selected,out Vector2 p){
+            p=new Vector2(origin.x,origin.y+offset);
+            if(hw==0 || Free(p,hw,hh))return true;
+            if(selected)for(int i=1;i<=9;i++){
+                p.y=origin.y+offset+(offset<0?-3:3)*i;
+                if(Free(p,hw,hh))return true;
+            }
+            p.y=origin.y+offset;
+            float step=origin.x<0?-5:5;
+            for(int i=1;i<=3;i++){
+                p.x=origin.x+i*step;if(Free(p,hw,hh))return true;
+                p.x=origin.x-i*step;if(Free(p,hw,hh))return true;
+            }
+            return false;
+        }
+        bool FindPair(object owner,Vector2 p,float hw,float hh,out Vector2 pos){
+            for(int i=0;i<previous;i++)if(ReferenceEquals(old[i].owner,owner)){
+                pos=p+old[i].delta;
+                if(Free(pos,hw,hh))return true;
+                break;
+            }
+            float sign=p.x<0?-1:1;
+            for(float radius=hw+10;radius<155;radius+=6)
+                for(int j=0;j<rays.Length;j++){
+                    pos=new Vector2(p.x+sign*rays[j].x*radius,p.y+rays[j].y*radius);
+                    if(Free(pos,hw,hh))return true;
+                }
+            // Near a corner a dense group can exhaust the local search.
+            for(float y=-height+hh;y<=height-hh;y+=hh)
+                for(float x=-width+hw;x<=width-hw;x+=hw){
+                    pos=new Vector2(x,y);
+                    if(Free(pos,hw,hh))return true;
+                }
+            pos=Vector2.zero;return false;
+        }
+        public bool Place(object owner,Vector2 origin,bool selected,float scale,float size,
+                          float speedWidth,float altWidth,out Placement result){
+            result=new Placement();
+            if(speedWidth<=0 && altWidth<=0)return false;
+            float hh=size*.48f+1,offset=(selected?12:7)*scale+hh;
+            if(Local(origin,-offset,speedWidth,hh,selected,out result.Speed) &&
+               Local(origin,offset,altWidth,hh,selected,out result.Altitude)){
+                if(speedWidth>0)Reserve(result.Speed,speedWidth,hh);
+                if(altWidth>0)Reserve(result.Altitude,altWidth,hh);
+                return true;
+            }
+            float hw=Mathf.Max(speedWidth,altWidth);
+            float step=speedWidth>0 && altWidth>0?hh:0;
+            Vector2 pos;
+            if(!FindPair(owner,origin,hw,hh+step+1,out pos))return false;
+            Reserve(pos,hw,hh+step+1);
+            var delta=pos-origin;
+            if(stored<current.Length)current[stored++]=new Anchor{owner=owner,delta=delta};
+            result.Speed=new Vector2(pos.x,pos.y-step);
+            result.Altitude=new Vector2(pos.x,pos.y+step);
+            // Stop the line at the closest edge, outside the actual glyphs.
+            result.End=new Vector2(pos.x-Mathf.Max(-hw,Mathf.Min(hw,delta.x)),
+                pos.y-Mathf.Max(-hh-step,Mathf.Min(hh+step,delta.y)));
+            result.Leader=true;
+            return true;
+        }
+    }
+
     sealed partial class Instruments
     {
         public bool TrackData;
@@ -52,8 +156,8 @@ namespace CnoExtensions
             public List<PortalSymbolPool.Item> Items;
             public readonly Dictionary<Unit,PortalContact> Live=new Dictionary<Unit,PortalContact>(64);
             public readonly Readout[] Speed=new Readout[16],Altitude=new Readout[16];
-            public readonly Rect[] Boxes=new Rect[100];
-            public int Count,Used;
+            public readonly HybridLabels Layout=new HybridLabels();
+            public int Used;
             Image hiddenIcon,hiddenRing;
             readonly Dictionary<TMP_FontAsset,Material> materials=new Dictionary<TMP_FontAsset,Material>(2);
             static readonly int Dilate=Shader.PropertyToID("_FaceDilate");
@@ -108,7 +212,8 @@ namespace CnoExtensions
             var t=tracks;
             if(t==null)return;
             t.Panel.Begin();
-            t.Live.Clear();t.Count=t.Used=0;
+            t.Live.Clear();t.Used=0;
+            t.Layout.Begin(w*.5f,t.HalfHeight);
             Image replace=null,ring=null;
             if(TrackData && ac.NetworkHQ && km>=5 && km<=80){
                 foreach(var c in contacts)
@@ -121,18 +226,23 @@ namespace CnoExtensions
                     float now=Time.timeSinceLevelLoad;
                     // Use the pool's actual displayed positions, including CNO smoothing
                     // and visibility caps. Never fetch positions from remote aircraft.
-                    t.Boxes[t.Count++]=new Rect(-9,-12,18,24);
+                    var north=TrackVector.Project(new Vector3(0,0,1),nose,radius-14);
+                    for(int i=0;i<4;i++){
+                        t.Layout.Reserve(north,6,7);
+                        north=new Vector2(-north.y,north.x);
+                    }
                     foreach(var item in t.Items){
                         if(!item.Root || !item.Root.gameObject.activeSelf)break;
                         Vector2 pos=item.Root.anchoredPosition*t.Scale;
-                        if(t.Count<81)t.Boxes[t.Count++]=new Rect(pos.x-6,-pos.y-6,12,12);
+                        float pad=(item.Unit==primary && primary?10:6)*t.Scale;
+                        t.Layout.Reserve(new Vector2(pos.x,-pos.y),pad,pad);
                     }
                     for(int pass=0;pass<2;pass++){
                         foreach(var item in t.Items){
                             if(t.Used>=t.Speed.Length || !item.Root || !item.Root.gameObject.activeSelf)break;
                             if(!(item.Unit is Aircraft) || !item.Icon || !item.Icon.gameObject.activeInHierarchy)continue;
-                            bool locked=item.Lock && item.Lock.gameObject.activeInHierarchy;
-                            if(locked!=(pass==0) || (locked && item.Unit!=primary))continue;
+                            bool locked=item.Unit==primary && item.Lock && item.Lock.gameObject.activeInHierarchy;
+                            if(locked!=(pass==0))continue;
                             PortalContact c;
                             if(!t.Live.TryGetValue(item.Unit,out c))continue;
                             Vector2 p=item.Root.anchoredPosition*t.Scale;
@@ -167,25 +277,24 @@ namespace CnoExtensions
                                 }
                             }
                             float size=locked?8.91f:7.695f;
-                            float offset=(locked?12:7)*t.Scale+size*.46f+1;
-                            float half=DisplayUnits.Metric?size*2.65f:size*2.2f;
-                            Rect box=new Rect(p.x-half,p.y-offset-size*.55f,2*half,2*offset+size*1.1f);
-                            if(box.xMin<4-w*.5f || box.xMax>w*.5f-4 || box.yMin< -t.HalfHeight || box.yMax>t.HalfHeight)continue;
-                            if(!locked){
-                                if(Mathf.Abs(p.x)>w*.5f-80-half && Mathf.Abs(p.y)>t.HalfHeight-58)continue;
-                                bool crowded=false;
-                                for(int j=0;j<t.Count;j++){
-                                    if(j>0 && j<=80 && j<=t.Items.Count && t.Items[j-1]==item)continue;
-                                    if(box.Overlaps(t.Boxes[j])){crowded=true;break;}
+                            int slot=t.Used;
+                            string above=hasSpeed?t.Speed[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Air(speed)),DisplayUnits.Speed):null;
+                            string below=hasAlt?t.Altitude[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Alt(alt)),DisplayUnits.Height):null;
+                            HybridLabels.Placement placement;
+                            if(!t.Layout.Place(item.Unit,p,locked,t.Scale,size,
+                                hasSpeed?size*.31f*above.Length+1:0,hasAlt?size*.31f*below.Length+1:0,out placement))continue;
+                            t.Used++;
+                            Vector2 origin=new Vector2(w*.5f,h*.5f);
+                            if(placement.Leader){
+                                Vector2 delta=placement.End-p;
+                                float gap=(locked?10:6)*t.Scale;
+                                if(delta.sqrMagnitude>gap*gap){
+                                    Vector2 start=center+delta.normalized*gap,end=origin+placement.End;
+                                    t.Panel.Line(start.x,start.y,end.x,end.y,ink,.85f);
                                 }
-                                if(crowded)continue;
                             }
-                            t.Boxes[t.Count++]=box;
-                            int slot=t.Used++;
-                            if(hasSpeed)t.Label(center.x,center.y-offset,size,
-                                t.Speed[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Air(speed)),DisplayUnits.Speed),ink);
-                            if(hasAlt)t.Label(center.x,center.y+offset,size,
-                                t.Altitude[slot].WithUnit(Mathf.RoundToInt(DisplayUnits.Alt(alt)),DisplayUnits.Height),ink);
+                            if(hasSpeed)t.Label(origin.x+placement.Speed.x,origin.y+placement.Speed.y,size,above,ink);
+                            if(hasAlt)t.Label(origin.x+placement.Altitude.x,origin.y+placement.Altitude.y,size,below,ink);
                         }
                     }
                 }
