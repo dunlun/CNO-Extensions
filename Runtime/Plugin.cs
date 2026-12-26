@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.8.0.3")]
+[assembly: AssemblyVersion("0.9.0.1")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.8.0.3")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.9.0.1")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -47,6 +47,7 @@ namespace CnoExtensions
         bool contactFailure;
         float nextFontScan;
         ConfigEntry<bool> iconSetting;
+        ConfigEntry<bool> fuelSetting,damageSetting;
         ConfigEntry<KeyboardShortcut> toggle;
         Aircraft aircraft;
         TacScreenPortalMFD portal;
@@ -73,6 +74,8 @@ namespace CnoExtensions
         {
             enabledSetting = Config.Bind("Display", "Enabled", true, "Show cockpit overlays on supported vanilla PortalMFD profiles.");
             gaugesSetting = Config.Bind("Display", "Gauges", true, "Restyle engine, status, propeller and nozzle instruments.");
+            fuelSetting=Config.Bind("Display","EngineFuel",true,"KR-67: fuel, recent burn, endurance and direct return margin with five minutes reserved.");
+            damageSetting=Config.Bind("Display","StoresDamage",true,"KR-67: mark damaged wing and engine parts on the stores diagram.");
             crewSetting = Config.Bind("Display", "CopilotRWR", true, "Experimental separate right-seat RWR on AB-4, SFB-81 and C-75. Disable to mirror.");
             crewLimit = Config.Bind("Display", "LimitCopilotRendering", true, "Render the independent copilot RWR on display updates. Disable for continuous camera rendering.");
             storesSetting = Config.Bind("Display", "Stores", true, "Replace the cockpit stores readout.");
@@ -96,7 +99,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.8.0.3 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.9.0.1 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -382,6 +385,9 @@ namespace CnoExtensions
                 flight.Picture.Beams=beamSetting.Value && flight.Enhanced;
                 flight.HmdMissiles=collect && flightSetting.Value;
                 Mark("setup");
+                if(model==6 && gaugesSetting.Value && fuelSetting.Value){
+                    if(flight.Plan==null)flight.Plan=new FuelPlan();
+                }else flight.Plan=null;
                 flight.Sample(ac,collect);
                 Mark("flight_sample");
                 if(!cameraRwrFailed){
@@ -403,7 +409,7 @@ namespace CnoExtensions
                     }
                 if(gaugesSetting.Value && (model==0||model>=6)){
                     if(gauges==null)gauges=new Gauges(portal,model,Logger);
-                    gauges.Refresh();
+                    gauges.Refresh(flight.Plan);
                 }else if(gauges!=null){gauges.Dispose();gauges=null;}
                 Mark("gauges");
                 if(model>=8 && model<=10 && crewSetting.Value){
@@ -514,7 +520,7 @@ namespace CnoExtensions
                     stores = Stores.Attach(portal, aircraft, Logger,model);
                     if (stores == null) { retryStores = now + 15f; return; }
                 }
-                stores.Refresh();
+                stores.Refresh(damageSetting.Value);
             }
             catch (Exception ex)
             {

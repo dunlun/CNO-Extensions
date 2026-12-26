@@ -42,9 +42,9 @@ namespace CnoExtensions
             }
             log.LogInfo("Gauge surfaces: "+faces.Count+" / "+apps.Count);
         }
-        public void Refresh(){
+        public void Refresh(FuelPlan plan){
             for(int i=faces.Count-1;i>=0;i--){
-                try{faces[i].Draw();}
+                try{faces[i].Draw(plan);}
                 catch(Exception ex){
                     faces[i].Dispose();faces.RemoveAt(i);
                     log.LogWarning("Reverted instrument: "+ex.Message);
@@ -237,7 +237,7 @@ namespace CnoExtensions
                 p.Text(9,y,41,size*.8f,key,Panel.Dim);
                 p.Text(47,y,w-56,Mathf.Min(size,(w-56)*1.5f/Mathf.Max(1,text.Length)),text,Panel.Green,TextAlignmentOptions.Right);
             }
-            public void Draw(){
+            public void Draw(FuelPlan plan){
                 if(!app||!p)throw new Exception("Instrument removed");
                 if(!app.gameObject.activeInHierarchy){Show(false);return;}
                 if(!app.enabled && !(app is EngineTelemetry)){Show(false);return;}
@@ -286,7 +286,7 @@ namespace CnoExtensions
                     }
                     Band(142);Dial(w/2,187,39,"HEAT",reading.text,circle.fillAmount/.84f,circle.color);
                     p.Line(8,229,w-8,229,Panel.Edge);Pair(245,"MASS",mass.text,15);Pair(269,"TWR",twr.text,15);
-                }else if(!DrawEngine()){Show(false);return;}
+                }else if(!DrawEngine(plan)){Show(false);return;}
                 p.End();
                 Show(true);
             }
@@ -303,7 +303,11 @@ namespace CnoExtensions
                 }
             }
             Readout imperialEngine;
-            bool DrawEngine(){
+            void FuelRow(float y,string key,string value,Color color){
+                p.Text(10,y,74,14,key,Panel.Dim);
+                p.Text(84,y,126,Mathf.Min(17,183f/value.Length),value,color,TextAlignmentOptions.Right);
+            }
+            bool DrawEngine(FuelPlan plan){
                 var motor=Get(app,"engineInterface") as IEngine;
                 if(!(motor as UnityEngine.Object))return false;
                 float ratio=motor.GetRPMRatio();
@@ -337,7 +341,8 @@ namespace CnoExtensions
                     return true;
                 }
                 string title=engineName;
-                float top=w==100?53:model==6?65:model==7?46:34;
+                bool fuel=model==6 && plan!=null && (title=="ENG_L" || title=="ENG_R");
+                float top=w==100?53:model==6?(fuel?52:65):model==7?46:34;
                 bool stacked=w==100||model==6;
                 float titleWidth=stacked?w-8:w-107;
                 p.Center(stacked?w/2:5+titleWidth/2,stacked?15:top/2,titleWidth,
@@ -353,6 +358,19 @@ namespace CnoExtensions
                     if(model==8){
                         float thr=ac.GetInputs().throttle;
                         Dial(50,top+step*2.5f,43,"THR",first.Format(100*thr,"%"),thr,ink);
+                    }
+                }else if(fuel){
+                    p.Line(110,61,110,148,Panel.Edge);
+                    Dial(55,103,42,unit,value,level,ink);
+                    Dial(165,103,42,"RPM",rpm.text,ratio,ink);
+                    Band(154);
+                    if(title=="ENG_L"){
+                        FuelRow(172,"FUEL",plan.Level,plan.Low?G.Amber:Panel.Green);
+                        FuelRow(201,"BURN",plan.Flow,Panel.Green);
+                    }else{
+                        FuelRow(172,"END H:M",plan.Hours,Panel.Green);
+                        FuelRow(201,"RTB Δ",plan.Margin,float.IsNaN(plan.Minutes)?Panel.Dim:
+                            plan.Minutes<0?G.Missile:plan.Minutes<5?G.Amber:Panel.Green);
                     }
                 }else{
                     float left=model==9?.75f:.25f,y=(top+h)/2,r=Mathf.Min(w*.215f,(h-top)*.422f);

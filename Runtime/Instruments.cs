@@ -57,6 +57,7 @@ namespace CnoExtensions
         public string Endurance = "--:--";
         public string BaseDistance = "--", Ete = "--:--";
         float sampleTime, previousFuel, burn, nextNav;
+        public FuelPlan Plan;
         bool navMetric;
         public bool MissileAlert, Flash;
         public RwrThreatEntry Primary;
@@ -132,6 +133,7 @@ namespace CnoExtensions
         public void Reset()
         {
             sampleTime = -1;
+            Plan=null;
             guiding.Clear();previous.Clear();
             launchUntil=0;
             MissileAlert=Flash=false;
@@ -274,11 +276,12 @@ namespace CnoExtensions
             Fuel = Mathf.Clamp01(ac.GetFuelLevel());
             float now = Time.time;
             float quantity = ac.GetFuelQuantity();
-            if (sampleTime < 0 || quantity > previousFuel)
+            if (sampleTime < 0 || quantity > previousFuel || now<sampleTime)
             {
                 sampleTime = now;
                 previousFuel = quantity;
                 burn = 0;
+                nextNav=0;
                 Endurance = "--:--";
             }
             if (now - sampleTime >= 5)
@@ -286,6 +289,7 @@ namespace CnoExtensions
                 float rate = (previousFuel - quantity)/(now - sampleTime);
                 burn = burn > 0 ? Mathf.Lerp(burn, rate, .35f) : rate;
                 Endurance = burn > .0001f && rate > 0 ? Duration(quantity/burn) : "--:--";
+                if(Plan!=null)nextNav=0;
                 previousFuel = quantity;
                 sampleTime = now;
             }
@@ -294,16 +298,21 @@ namespace CnoExtensions
             nextNav = now + 1;
             BaseDistance = "--";
             Ete = "--:--";
+            float baseMetres=-1;
+            Vector3 velocity=ac.rb?ac.rb.linearVelocity:Vector3.zero;
+            velocity.y=0;
             Airbase ab;
             if (ac.NetworkHQ != null && ac.NetworkHQ.TryGetNearestAirbase(ac.transform.position, out ab)
                 && ab && ab.center)
             {
                 Vector3 delta = ab.center.position - ac.transform.position;
                 delta.y = 0;
-                BaseDistance = DisplayUnits.Distance(delta.magnitude/1000);
-                float closing = ac.rb ? Vector3.Dot(ac.rb.linearVelocity, delta.normalized) : 0;
-                if (closing > 5) Ete = Duration(delta.magnitude / closing);
+                baseMetres=delta.magnitude;
+                BaseDistance = DisplayUnits.Distance(baseMetres/1000);
+                float closing = Vector3.Dot(velocity, delta.normalized);
+                if (closing > 5) Ete = Duration(baseMetres / closing);
             }
+            if(Plan!=null)Plan.Update(Fuel,quantity,Endurance=="--:--"?0:burn,baseMetres,velocity.magnitude,navMetric);
         }
         public RotorMotion Motion;
         public RotorCargo Cargo;

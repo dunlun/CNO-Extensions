@@ -302,7 +302,8 @@ namespace CnoExtensions
 
         static readonly Predicate<Weapon> IsGun = item => item && item.info && item.info.gun;
 
-        public void Refresh()
+        IfritDamage damage;
+        public void Refresh(bool showDamage)
         {
             var current=manager.currentWeaponStation;
             bool cargo=model==9 && current!=null && current.Cargo;
@@ -335,7 +336,13 @@ namespace CnoExtensions
             Color ink=idle?Panel.Dim:(cargo?payload!=null:current.Ammo>0||info.energy)?Panel.Green:G.Amber;
             if(strip)Strip(current,name,ammo,ink);
             else {
-                if(model==6)KrFrame();
+                if(model==6){
+                    KrFrame();
+                    if(showDamage){
+                        if(damage==null)damage=new IfritDamage(ac);
+                        damage.Draw(ui);
+                    }
+                }
                 else Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
                 float inset=model==6?6:2;
                 ui.Line(inset,split,285-inset,split,Panel.Curve,1.5f);

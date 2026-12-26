@@ -64,7 +64,13 @@ public class Body:UnityEngine.Object{
  public Vector3 value;public int reads;
  public Vector3 linearVelocity{get{reads++;return value;}}
 }
-public class Aircraft:Unit{public Body rb;public float radarAlt;public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();}
+public class Aircraft:Unit{public Body rb;public float radarAlt;public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();
+ public AeroPart[] parts;public T[] GetComponentsInChildren<T>(bool inactive){return parts as T[];}}
+public class AeroPart:UnityEngine.Object{
+ public Unit parentUnit;public string name;public float hitPoints;public bool detached;
+ public bool IsDetached(){return detached;}
+}
+namespace CnoEvil.Core{public static class PortalMFDGraphics{public static UnityEngine.Color Missile=new UnityEngine.Color{a=1},Amber=new UnityEngine.Color{a=1};}}
 public class Manager:UnityEngine.Object{public Set[] hardpointSets={new Set()};}
 public class Set{public List<Weapon> weaponOptions=new List<Weapon>{new Weapon()};}
 public class Weapon:UnityEngine.Object{public WeaponInfo info=new WeaponInfo();}
@@ -765,7 +771,31 @@ namespace CnoExtensions{
   Check(p.diamonds==0 && p.text==0,"no stale beam");
   Console.WriteLine("Defense: 360 bearings, beam pairs, reduced salvo chevrons and HMD warning size passed");
  }
+ static void IfritTest(){
+  var plan=new FuelPlan();
+  plan.Update(.5f,3000,1,120000,200,true);
+  Check(plan.Flow=="60 KG/MIN" && plan.Level=="50%" && plan.Hours=="0:50" && plan.Margin=="+35.0 MIN","direct return with reserve");
+  plan.Update(.1f,600,1,120000,200,false);
+  Check(plan.Low && plan.Flow=="132 LB/MIN" && plan.Margin=="-5.0 MIN","imperial reserve deficit");
+  plan.Update(.1f,600,1,-1,200,true);
+  Check(plan.Margin=="--" && plan.Hours=="0:10","base unavailable");
+  plan.Update(.1f,600,1,12000,0,true);
+  Check(plan.Margin=="--","no groundspeed");
+  plan.Update(.1f,600,0,12000,200,true);
+  Check(plan.Margin=="--" && plan.Hours=="--" && plan.Flow=="--","refuel or no sample");
+  var ac=new Aircraft();var wing=new AeroPart{name="wing2_L",parentUnit=ac,hitPoints=84};
+  var engine=new AeroPart{name="engine_R",parentUnit=ac,hitPoints=100};
+  ac.parts=new[]{wing,engine,new AeroPart{name="engine_L",parentUnit=new Aircraft()},new AeroPart{name="store",parentUnit=ac}};
+  var diagram=new IfritDamage(ac);var p=new Panel{cockpit=true};
+  diagram.Draw(p);Check(p.text==1 && p.label=="L WING DMG","wing warning and owner filter");
+  engine.detached=true;wing.hitPoints=25;p.Begin();diagram.Draw(p);
+  Check(p.text==2 && p.label=="R ENG CRIT" && p.lines==11,"dual critical and detached engine");
+  engine.detached=false;wing.hitPoints=100;p.Begin();diagram.Draw(p);
+  Check(p.text==0 && p.lines==0,"repair clears warnings");
+  Console.WriteLine("KR-67: component mapping, owner filter, repairs, fuel units, reserve and missing readings passed");
+ }
  public static void Main(){
+  IfritTest();
   DefenseTest();
   MaskTest();
   RotorTest();
