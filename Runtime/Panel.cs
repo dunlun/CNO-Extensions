@@ -7,18 +7,6 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 
 namespace CnoExtensions
 {
-    // Keep the flight warnings on their existing font. Only emitter IDs
-    // borrow the physical HMD's typeface.
-    sealed class HmdText
-    {
-        public TMP_FontAsset Face;
-        public void Apply(Panel panel){
-            var label=panel.LastLabel;
-            if(Face && label.font!=Face)label.font=Face;
-        }
-        public void Clear(){Face=null;}
-    }
-
     // One batched mesh for lines, markers and fills. Positions are in page units,
     // measured from the upper left. Text objects are reused between updates.
     public sealed class Panel : MaskableGraphic
@@ -127,12 +115,11 @@ namespace CnoExtensions
 
         internal TextMeshProUGUI LastLabel {get{return labels[used-1];}}
         // Called only on a hidden HMD. Allocate at most one missing label.
-        internal bool ReserveLabel(int target,HmdText style){
+        internal bool ReserveLabel(int target){
             if(labels.Count>=target)return false;
             Begin();
             used=labels.Count;
             Center(450,450,78,26,"",Color.white);
-            if(style!=null)style.Apply(this);
             used=0;
             End();
             return true;

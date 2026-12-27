@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.13.0.6")]
+[assembly: AssemblyVersion("0.13.0.7")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.6")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.7")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -82,7 +82,7 @@ namespace CnoExtensions
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
-            contactsSetting=Config.Bind("Display","HmdContacts",true,"Show head-tracked receiver directions on the physical HMD.");
+            contactsSetting=Config.Bind("Display","HmdContacts",false,"Optional head-tracked emitter markers. Missile cues and cockpit RWR are independent.");
             beamSetting=Config.Bind("Display","RWRBeams",true,"Green perpendicular references for missile bearings or a primary radar lock before launch.");
             flightSetting=Config.Bind("Display","HmdFlight",true,"Low flare warning, missile count and directional missile chevrons.");
             weaponNameSetting=Config.Bind("Display","HmdWeaponName",true,"Use the full weapon designation alongside the native HMD weapon sprite and ammo.");
@@ -103,7 +103,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.13.0.6 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.13.0.7 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -377,9 +377,9 @@ namespace CnoExtensions
                         views[i]=null;
                     }
                 }
-                bool collect=false;
+                bool showHmd=false;
                 if(!contactFailure && (contactsSetting.Value || flightSetting.Value)){
-                    try{collect=HmdContacts.Visible(ac);}
+                    try{showHmd=HmdContacts.Visible(ac);}
                     catch(Exception e){ContactError(e);}
                 }
                 bool needsScope=(eots!=null && cameraRwrSetting.Value && !cameraRwrFailed) ||
@@ -387,12 +387,13 @@ namespace CnoExtensions
                 for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
                 flight.Enhanced=enhancedSetting.Value && needsScope;
                 flight.Picture.Beams=beamSetting.Value && flight.Enhanced;
-                flight.HmdMissiles=collect && flightSetting.Value;
+                bool collectEmitters=showHmd && contactsSetting.Value;
+                flight.HmdMissiles=showHmd && flightSetting.Value;
                 Mark("setup");
                 if(model==6 && gaugesSetting.Value && fuelSetting.Value){
                     if(flight.Plan==null)flight.Plan=new FuelPlan();
                 }else flight.Plan=null;
-                flight.Sample(ac,collect);
+                flight.Sample(ac,collectEmitters);
                 Mark("flight_sample");
                 if(!cameraRwrFailed){
                     try{
@@ -404,7 +405,7 @@ namespace CnoExtensions
                         Logger.LogWarning("Camera RWR disabled for this flight: "+e.Message);
                     }
                 }
-                if(!collect)contacts.Hide();
+                if(!showHmd)contacts.Hide();
                 Mark("camera_popup");
                 for(int i=0;i<pages.Length;i++)
                     if(pages[i]!=null){
@@ -457,12 +458,11 @@ namespace CnoExtensions
                     }
                 }
                 Mark("weapon_name");
-                if(collect){
+                if(showHmd){
                     bool hadContacts=contacts.HasContacts;
                     try{
                         var font=fontSetting.Value && lettering.Face?lettering.Face:portal.Font;
-                        var source=contactsSetting.Value?flight.Contacts:null;
-                        contacts.EmitterFont=hmdAircraft==ac && hmdName && hmdName.font?hmdName.font:font;
+                        var source=collectEmitters?flight.Contacts:null;
                         if(flight.HmdMissiles){
                             int[] cm=flight.Countermeasures(ac);
                             contacts.Sample(ac,source,font,flight,

@@ -144,10 +144,9 @@ namespace CnoExtensions{
   }
  }
  class Fleet{public const int Ibis=11,Chicane=12,Tarantula=13;public static string[] Names={"FS-12","VT-7"};}
-  class HmdText{public TMPro.TMP_FontAsset Face;public void Apply(Panel p){}public void Clear(){}}
   class Panel:UnityEngine.Object{public static Panel steady,flash,flight;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
   public int reserved;
-  public bool ReserveLabel(int target,HmdText style){
+  public bool ReserveLabel(int target){
    if(reserved>=target)return false;
    reserved++;return true;
   }
@@ -639,6 +638,35 @@ namespace CnoExtensions{
   f.Reset();Check(!f.HasReceiver&&f.Kind=="--","reset");
   Console.WriteLine("Receiver loss, recovery, ownership and warning reset passed");
  }
+ static void MinimalHmdTest(){
+  Panel.steady=Panel.flash=Panel.flight=null;
+  var own=new Aircraft();
+  own.transform.forward=new Vector3(0,0,1);
+  var receiver=PhysRWRReceiver.current=new PhysRWRReceiver{AttachedAircraft=own};
+  receiver.ActiveThreats.Add(new RwrThreatEntry{EmitterUnit=new Aircraft(),State=RwrThreatState.Track,RelativeBearing=65});
+  var missile=new RwrThreatEntry{EmitterUnit=new Missile(),IsActiveSeeker=true,RelativeBearing=-90};
+  var f=new FlightSample{HmdMissiles=true};
+  var h=new HmdContacts();
+  MissileWarningModel.warnings=null;
+  f.SampleWarning(own,false);
+  for(int i=0;i<10;i++)h.Sample(own,null,null,f);
+  Check(f.Contacts.Count==0 && !Panel.steady && !Panel.flash && Panel.flight.reserved==2,"no emitter preparation");
+  h.Sample(own,null,null,f,8);
+  Check(Panel.flight.label=="FLARE LOW"&&!h.HasContacts,"minimal low flares");
+  receiver.ActiveThreats.Add(missile);
+  f.SampleWarning(own,false);h.Sample(own,null,null,f,0);
+  Check(f.Missiles==1 && f.Picture.MissileCount==1 && Panel.flight.tips==1 &&
+        Panel.flight.text==3 && Panel.flight.label=="M" && !h.HasContacts,"minimal missile with RWR page closed");
+  f.Enhanced=true;f.SampleWarning(own,false);h.Sample(own,null,null,f);
+  Check(f.Contacts.Count==1 && f.Locks==1 && f.Picture.MissileCount==1 && Panel.flight.text==2 &&
+        !Panel.steady && !Panel.flash && !h.HasContacts,"cockpit RWR independent of HMD contacts");
+  h.Sample(own,f.Contacts,null,f);Check(h.HasContacts && Panel.steady.text==1,"opt-in while warning");
+  var oldFlight=Panel.flight;
+  h.Sample(own,null,null,f);
+  Check(!h.HasContacts && oldFlight!=Panel.flight && Panel.flight.tips==1,"disable emitters during warning");
+  h.Release();
+  Console.WriteLine("Minimal HMD: independent cockpit RWR, flare and missile cues, opt-in and reset passed");
+ }
  static void MissileFeedTest(){
   var own=new Aircraft();
   own.transform.position=new Vector3(120,500,-20);
@@ -910,6 +938,7 @@ namespace CnoExtensions{
   ReadoutTest();
   StabilityTest();
   EmitterTest();
+   MinimalHmdTest();
    MissileFeedTest();
    DroneIdTest();
   ReceiverTest();

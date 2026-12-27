@@ -1,8 +1,8 @@
 # CNO Extensions
 
-**0.13.0.6 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.13.0.7 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
-**A1 · Fine Corners** follows the cockpit view. Classified aircraft use the game's triangle, `RDR` uses a hollow square and ships use sea brackets. Other classes and unavailable artwork use fine corners. Edge arrows indicate which way to turn. A bottom `AZ` label means only a horizontal bearing is available. The cockpit RWR remains aircraft-relative.
+**Minimal HMD** is the default. `HmdContacts = false` leaves emitter identification and bearings on the cockpit RWR. Missile warnings, spearheads, low flare alerts, countermeasures, weapon names and native instruments remain available. Existing profiles with `HmdContacts = true` retain the optional overlay until switched off.
 
 The weapons display shows stations, selection and ammunition. Use the game's lower-right indicator for aircraft damage. The old `StoresDamage` setting is ignored.
 
@@ -73,13 +73,13 @@ The vanilla Q-4D Hammerhead has a standalone lower-right Clear Glass RWR (420 px
 
 The Q-4D draws continuous lock, guidance and missile lines behind the symbols. Located aircraft with high identification use the same numeric codes as the cockpit when the receiver permits classification. The red banner includes the full detected missile count, including grouped returns. Guidance alone shows `MISSILE` without a number. The VL-49 RWR temporarily replaces `SRC` with `MSL` while missiles are detected.
 
-HMD contact strokes use a one-screen-pixel opacity transition at the edges. At 1080p the lock and guidance stems are 17 pixels long. Two short dashes indicate inside estimated range, a 6-pixel stroke indicates outside and a dot means unknown. The four corners and naval brackets share a 1.5-pixel reference stroke at 1440p. Low resolutions have a minimum width for readability.
+With `HmdContacts = true`, the optional A1 overlay uses triangles for aircraft, squares for `RDR`, brackets for ships and fine corners for other emitters. `AZ` means only a horizontal bearing is available. At 1080p the lock and guidance stems are 17 pixels long. Two short dashes indicate inside estimated range, a 6-pixel stroke indicates outside and a dot means unknown.
 
 On compact displays such as the KR-67 and CI-22, the TSD keeps heading, airspeed and altitude. The RWR reports searching radars (`SRCH`), hard locks (`LOCK`) and emitters providing missile guidance (`GUIDE`). `TRK` is the sum of locks and guidance. Missile seekers count separately under `MSL`. Rotorcraft keep the hover/cruise indication on the TSD and show `SRCH` on the RWR until a missile warning takes priority.
 
 `CameraRWR` is enabled by default. While the cockpit MISSILE warning is active, a temporary RWR covers the EOTS camera page. It uses the same detected seekers, missile warnings and five-second guidance transition hold as the banner. Search or hard lock alone leaves the camera visible. CNO keeps control of the camera and page selection, including its automatic return when the camera turns off. Select another page normally at any time. Set `CameraRWR = false` to disable this behavior independently.
 
-A1 projects the receiver's last measured world direction through the current cockpit view on camera movement or zoom. A direction may contain measurement error or lag. It gives no range or confirmed target position. IDs stay upright beneath the marker and use the physical HMD font when available. Native instrument bounds refresh at the display rate. Overlapping strokes and IDs retain 40% opacity.
+A1 projects the receiver's last measured world direction through the current cockpit view on camera movement or zoom. A direction may contain measurement error or lag. It gives no range or confirmed target position. IDs stay upright beneath the marker and use the same overlay font as missile warnings. Native instrument bounds refresh at the display rate. Overlapping strokes and IDs retain 40% opacity.
 
 `HmdContacts = false` disables emitter cues independently. The overlay displays up to eight separated contacts. Guidance and hard locks take priority. Nearby edge arrows can stagger for clearance; overlapping in-view contacts retain the higher priority symbol. Check the RWR for the full picture. Missile spearheads retain their original aircraft-relative convention.
 
