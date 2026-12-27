@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.13.0.7 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.13.0.8 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
 **Minimal HMD** is the default. `HmdContacts = false` leaves emitter identification and bearings on the cockpit RWR. Missile warnings, spearheads, low flare alerts, countermeasures, weapon names and native instruments remain available. Existing profiles with `HmdContacts = true` retain the optional overlay until switched off.
 
@@ -12,7 +12,7 @@ On the KR-67, `[Display] EngineFuel` defaults to true:
 The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compares HMD missile cues. New `[Display]` settings:
 
 - `RWRBeams = true`: Green diamonds mark perpendicular headings for displayed missile bearings. Before a warning, the primary hard lock supplies the reference. No bearing means no steering cue. The diamonds do not confirm a radar notch. Motion chevrons require warning kinematics; seeker signal strength alone cannot establish closure.
-- `HmdFlight = true`: Low selected flares (eight or fewer), missile count and inward spearheads with an open trailing chevron and upright M labels. The game controls bank and altitude displays. The former `LowAltitudeMetres` setting is ignored.
+- `HmdFlight = true`: Low selected flares (eight or fewer) and inward spearheads with upright M labels. CNO-EVIL's physical `MISSILE` and `PITBULL` messages move below the reticle. Other EW cues retain their compass position. Text depends on CNO-EVIL's `EnableHUDEWCues` and its threat priority. Spearheads can appear without text. Missile counts remain on the cockpit RWR.
 - `HmdWeaponName = true`: Expand short weapon designations using the station's full name. The game retains its own icons, ammunition, safety colors, ID, RCS and engagement cues. Aryx weapons use the same station interface as vanilla weapons.
 
 Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.

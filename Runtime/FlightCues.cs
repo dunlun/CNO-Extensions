@@ -13,7 +13,6 @@ namespace CnoExtensions
             if(flares>=0 && flares<=8)
                 p.Center(150,930,240,26,flares==0?"FLARE EMPTY":"FLARE LOW",flares<=3?Red:Amber);
             if(!flight.MissileAlert)return;
-            p.Center(450,586,240,32*.8f,flight.MissileWarningText,Red);
             var picture=flight.Picture;
             int used=0;
             for(int i=0;i<picture.MissileCount;i++){

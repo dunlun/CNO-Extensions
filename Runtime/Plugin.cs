@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.13.0.7")]
+[assembly: AssemblyVersion("0.13.0.8")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.7")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.8")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -24,6 +24,7 @@ namespace CnoExtensions
         readonly CockpitType lettering=new CockpitType();
         readonly HmdIcons icons=new HmdIcons();
         readonly HmdContacts contacts=new HmdContacts();
+        readonly HmdWarning warning=new HmdWarning();
         readonly CameraRwr cameraRwr=new CameraRwr();
         readonly DroneRwr drone=new DroneRwr();
         ConfigEntry<bool> droneSetting;
@@ -84,7 +85,7 @@ namespace CnoExtensions
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
             contactsSetting=Config.Bind("Display","HmdContacts",false,"Optional head-tracked emitter markers. Missile cues and cockpit RWR are independent.");
             beamSetting=Config.Bind("Display","RWRBeams",true,"Green perpendicular references for missile bearings or a primary radar lock before launch.");
-            flightSetting=Config.Bind("Display","HmdFlight",true,"Low flare warning, missile count and directional missile chevrons.");
+            flightSetting=Config.Bind("Display","HmdFlight",true,"Low flare warning, CNO-EVIL missile cues below the reticle and directional missile chevrons.");
             weaponNameSetting=Config.Bind("Display","HmdWeaponName",true,"Use the full weapon designation alongside the native HMD weapon sprite and ammo.");
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
             enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
@@ -103,7 +104,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.13.0.7 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.13.0.8 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -177,6 +178,7 @@ namespace CnoExtensions
             drone.Release();droneOwner=null;
             cameraRwr.Dispose();cameraRwrFailed=false;
             contacts.Release();contactFailure=false;nextFontScan=0;
+            warning.Reset();
             weaponName.Reset();weaponNameFailed=false;
             flight.Reset();
             flight.Motion=null;
@@ -225,7 +227,7 @@ namespace CnoExtensions
             }catch(Exception e){Report("Terrain motion",e);}
             Mark("terrain_motion");
             if(!contactFailure){
-                try{contacts.Frame(aircraft);}
+                try{warning.Frame(aircraft);contacts.Frame(aircraft);}
                 catch(Exception e){ContactError(e);}
             }
             if(perf!=null && begin!=0){
@@ -240,6 +242,7 @@ namespace CnoExtensions
 
         void ContactError(Exception e){
             contactFailure=true;
+            warning.Reset();
             contacts.Release();
             Logger.LogWarning("HMD contacts disabled for this flight: "+e.Message);
         }
@@ -348,7 +351,7 @@ namespace CnoExtensions
                     flight.Reset();
                 }
                 SyncHmd(true);
-                if (skipped || !portal.Font){contacts.Hide();return;}
+                if (skipped || !portal.Font){warning.Reset();contacts.Hide();return;}
                 if(model==Fleet.Tarantula && center==null)center=new CenterPage(portal,Logger);
                 PortalPage eots=null;
                 // Release moved pages before reattaching so swapping slots does
@@ -389,6 +392,8 @@ namespace CnoExtensions
                 flight.Picture.Beams=beamSetting.Value && flight.Enhanced;
                 bool collectEmitters=showHmd && contactsSetting.Value;
                 flight.HmdMissiles=showHmd && flightSetting.Value;
+                if(flight.HmdMissiles)warning.Bind(ac);
+                else warning.Reset();
                 Mark("setup");
                 if(model==6 && gaugesSetting.Value && fuelSetting.Value){
                     if(flight.Plan==null)flight.Plan=new FuelPlan();

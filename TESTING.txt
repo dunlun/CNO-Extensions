@@ -1,4 +1,4 @@
-CNO Extensions 0.13.0.7 | Nuclear Option | Windows development build
+CNO Extensions 0.13.0.8 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.13.0.7]
-       Development build 0.13.0.7 ready
+       Loading [CNO Extensions 0.13.0.8]
+       Development build 0.13.0.8 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -53,7 +53,10 @@ Extended checklist by feature
   - Default HMD (HmdContacts = false): check a busy cockpit RWR while
     turning. No extra emitter IDs, white blocks, stems or edge arrows.
     Native contacts, weapon and CM readouts stay visible. Check missile
-    count, spearheads and low flares with the RWR page open and closed.
+    spearheads and low flares with the RWR page open and closed.
+    With CNO-EVIL EW cues enabled, check both phases of MISSILE and PITBULL
+    below the reticle while turning and zooming. No duplicate or HMD count.
+    ECM cues stay above the compass. Check restoration with HmdFlight off.
     Frame summaries should show hmd_entries=0 and hmd_repeats=0.
   - Emitter-specific checks below require HmdContacts = true temporarily.
     Check the native air triangle and a hollow square above RDR.
@@ -87,7 +90,7 @@ Extended checklist by feature
     each visible missile bearing. Shared axes should use one pair. Check
     warning-only counts do not produce a false bearing. Lose the receiver.
   - HMD: check only native bank and altitude instruments remain. Check low
-    flares at 8, smaller MISSILE text and 15% smaller single and stacked
+    flares at 8 and 15% smaller single and stacked
     spearheads with open trailing chevrons and upright M labels. Switch camera and map.
     Cycle vanilla and installed Aryx stations; inspect full names, icons,
     ID, RCS and ammo. Check toggling off restores native names.

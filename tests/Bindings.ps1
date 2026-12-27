@@ -57,6 +57,8 @@ try{
     $refresh=$gameAssembly.GetType($hmd).GetMethod('Refresh',$flags)
     if(!$refresh -or $refresh.GetParameters().Length -ne 0){throw 'Check HMD Refresh hook'}
     $hostType='CnoEvil.Components.TacScreenPortalMFD'
+    Fields $dep 'CnoEvil.Components.FlightHUDEWIndicator' '_physicalText:TextMeshPro'
+    if(!$dep.GetType('CnoEvil.Components.FlightHUDEWIndicator').GetField('_aircraft',$flags)){throw 'Missing EW aircraft'}
     Fields $dep $hostType '_canvas:Canvas _slots:Slot[] _screenRenderer:Renderer'
     Fields $dep "$hostType+Slot" 'Page:PortalPage'
     Fields $dep 'CnoEvil.Components.PortalPagePlan' 'Contacts:List`1 _symbols:PortalSymbolPool'

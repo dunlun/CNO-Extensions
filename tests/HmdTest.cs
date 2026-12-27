@@ -45,7 +45,7 @@ namespace UnityEngine {
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
  public class GameObject:Object{public int scans;public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){scans++;}}
- public class Transform{public Vector3 position,localScale,forward,right,up;}public class RectTransform{
+ public class Transform{public Vector3 position,localScale,forward,right,up;public Vector3 localPosition{get{return position;}set{position=value;}}}public class RectTransform{
   public Transform parent;public Vector2 anchoredPosition,sizeDelta;
   public void SetParent(Transform p,bool world){parent=p;}
  }
@@ -54,7 +54,15 @@ namespace UnityEngine {
  public enum RenderMode{ScreenSpaceOverlay}
  public class Screen{public static int height=1440,width=2560;}public class Time{public static float unscaledTime,time;}
 }
-namespace TMPro{public class TMP_FontAsset{}}
+namespace TMPro{public class TMP_FontAsset{}
+ public class TextMeshPro:UnityEngine.Object{public Transform transform=new Transform();public bool isActiveAndEnabled=true;public string text;}
+}
+class FlightHud:UnityEngine.Object{
+ public static FlightHud i=new FlightHud();
+ public GameObject gameObject=new GameObject();
+ public CnoEvil.Components.FlightHUDEWIndicator ew;
+ public T GetComponent<T>() where T:class{return ew as T;}
+}
 namespace UnityEngine.UI{
  public class Image:Object{
   public static List<Image> all=new List<Image>();
@@ -103,13 +111,21 @@ namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Obj
  public float fieldOfView=90;
  public List<Renderer> parts=new List<Renderer>();
  public void GetComponentsInChildren<T>(bool include,List<T> results){results.Clear();results.AddRange((List<T>)(object)parts);}
- public int projections;
+  public int projections;
+ public Vector3 ViewportToWorldPoint(Vector3 v){return new Vector3((v.x-.5f)*2560,(.5f-v.y)*1440,v.z);}
  public Vector3 WorldToViewportPoint(Vector3 v){projections++;return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
 }}
 namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool IsLocated(TriangulationTrack t){return t.located;}}}
 public class Missile:Unit{}
 public class Ship:Unit{}
 namespace CnoEvil.Components{
+ class FlightHUDEWIndicator:UnityEngine.Object{
+  public GameObject gameObject=FlightHud.i.gameObject;
+  public bool isActiveAndEnabled=true;
+  Aircraft _aircraft;
+  TMPro.TextMeshPro _physicalText;
+  public FlightHUDEWIndicator(Aircraft ac,TMPro.TextMeshPro label){_aircraft=ac;_physicalText=label;}
+ }
   public class RwrThreatEntry{public bool IsActiveSeeker;public float SignalStrength01,RelativeBearing;public Vector3 LastDirection=new Vector3(0,0,1);public RwrThreatState State;public Unit EmitterUnit;}
  public class PhysRWRReceiver:UnityEngine.Object{
   public static PhysRWRReceiver current;
@@ -638,6 +654,29 @@ namespace CnoExtensions{
   f.Reset();Check(!f.HasReceiver&&f.Kind=="--","reset");
   Console.WriteLine("Receiver loss, recovery, ownership and warning reset passed");
  }
+ static void WarningTest(Aircraft own){
+  var msg=new TMPro.TextMeshPro();
+  var home=new Vector3(-8,-490,4);
+  msg.transform.position=home;
+  FlightHud.i.ew=new CnoEvil.Components.FlightHUDEWIndicator(own,msg);
+  var warning=new HmdWarning();
+  warning.Bind(own);
+  foreach(var s in new[]{"[ MISSILE ]","[ >> MISSILE << ]","[ PITBULL ]","[ >> PITBULL << ]"}){
+   msg.text=s;warning.Frame(own);
+   Check((msg.transform.position-new Vector3(0,136,4)).magnitude<.001 && msg.text==s,"native missile placement");
+  }
+  msg.text="[ ECM ON ]";warning.Frame(own);
+  Check(msg.transform.position==home,"restore non-missile EW");
+  msg.text="[ MISSILE ]";warning.Frame(own);
+  home.y-=7;msg.transform.position=home;warning.Frame(own);
+  DynamicMap.mapMaximized=true;warning.Frame(own);DynamicMap.mapMaximized=false;
+  Check(msg.transform.position==home,"restore changed compass offset");
+  warning.Frame(own);warning.Bind(new Aircraft());
+  Check(msg.transform.position==home,"restore on aircraft change");
+  warning.Bind(own);warning.Frame(own);warning.Reset();
+  Check(msg.transform.position==home,"restore on toggle");
+  Console.WriteLine("CNO-EVIL warning: MISSILE, PITBULL, compass offset, map, aircraft and toggle passed");
+ }
  static void MinimalHmdTest(){
   Panel.steady=Panel.flash=Panel.flight=null;
   var own=new Aircraft();
@@ -656,9 +695,9 @@ namespace CnoExtensions{
   receiver.ActiveThreats.Add(missile);
   f.SampleWarning(own,false);h.Sample(own,null,null,f,0);
   Check(f.Missiles==1 && f.Picture.MissileCount==1 && Panel.flight.tips==1 &&
-        Panel.flight.text==3 && Panel.flight.label=="M" && !h.HasContacts,"minimal missile with RWR page closed");
+        Panel.flight.text==2 && Panel.flight.label=="M" && !h.HasContacts,"minimal missile with RWR page closed");
   f.Enhanced=true;f.SampleWarning(own,false);h.Sample(own,null,null,f);
-  Check(f.Contacts.Count==1 && f.Locks==1 && f.Picture.MissileCount==1 && Panel.flight.text==2 &&
+  Check(f.Contacts.Count==1 && f.Locks==1 && f.Picture.MissileCount==1 && Panel.flight.text==1 &&
         !Panel.steady && !Panel.flash && !h.HasContacts,"cockpit RWR independent of HMD contacts");
   h.Sample(own,f.Contacts,null,f);Check(h.HasContacts && Panel.steady.text==1,"opt-in while warning");
   var oldFlight=Panel.flight;
@@ -810,8 +849,8 @@ namespace CnoExtensions{
    Vector2 aim=new Vector2(p.tx-200,p.ty-200);
    Check(Math.Abs(Vector2.Dot(aim,pic.MissileDirection(0)))<.001,"perpendicular to missile");
    p.Begin();p.tips=0;cues.Draw(p,mask,f,6);
-   Check(p.text==4 && p.label=="M" && p.lines==4 && p.tips==2,"two spearheads, missile count and flare warning");
-   Check(Math.Abs(p.first-.85*Math.Sqrt(16*16+14*14))<.001 && Math.Abs(p.warningSize-25.6)<.001,"HMD warning and chevron scale");
+    Check(p.text==3 && p.label=="M" && p.lines==4 && p.tips==2,"two spearheads and flare warning");
+    Check(Math.Abs(p.first-.85*Math.Sqrt(16*16+14*14))<.001 && p.warningSize==0,"no duplicate warning; chevron scale");
    pic.Missile(a+45,.5f);pic.ResolveMissiles();
    p.Begin();pic.Draw(p,200,200,132,true,true);
    Check(p.diamonds==4,"two independent missile axes");
@@ -1001,7 +1040,8 @@ namespace CnoExtensions{
  t.EmitterUnit.friend=true;var canvas=(Canvas)typeof(HmdContacts).GetField("canvas",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(h);draw();Check(!canvas.enabled,"friend");
  t.EmitterUnit.friend=false;track.tier=IdentTier.High;b.Classify=true;
  var hudRoot=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i;
- hudRoot.CurrentAircraft=own;CameraStateManager.i.followingUnit=own;
+  hudRoot.CurrentAircraft=own;CameraStateManager.i.followingUnit=own;
+  WarningTest(own);
  t.LastDirection=new Vector3(.5f,.25f,1);draw();
  Check(Math.Abs(Panel.flash.x-810)<.01 && Math.Abs(Panel.flash.y-302)<.01 && icon.rectTransform.parent==Panel.flash.transform,"camera projection");
  hudRoot.fieldOfView=60;h.Frame(own);Check(Panel.flash.x>1000,"zoom between samples");
