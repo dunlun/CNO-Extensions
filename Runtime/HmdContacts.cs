@@ -222,7 +222,10 @@ namespace CnoExtensions
             if(count==0)timing=null;
             if(timing!=null)timing.Timer.Resolved(System.Diagnostics.Stopwatch.GetTimestamp());
             bool warnings=flight!=null;
-            if(flight!=null && !flight.MissileAlert && (flares<0 || flares>8))flight=null;
+            // Guidance text lives on CNO's physical HUD. A warning without
+            // a bearing needs no separate canvas unless flares are low.
+            if(warnings && (flares<0 || flares>8) &&
+               (!flight.MissileAlert || flight.Picture.MissileCount==0))flight=null;
             bool emitters=source!=null;
             if(canvas && (currentFont!=font || (steady!=null)!=emitters))Release();
             if(count==0 && flight==null){

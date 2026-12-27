@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.0 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.1 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.0]
-       Development build 0.14.0.0 ready
+       Loading [CNO Extensions 0.14.0.1]
+       Development build 0.14.0.1 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -62,7 +62,9 @@ Extended checklist by feature
     Native contacts, weapon and CM readouts stay visible. Check missile
     spearheads and low flares with the RWR page open and closed.
     With CNO-EVIL EW cues enabled, check both phases of MISSILE and PITBULL
-    below the reticle while turning and zooming. No duplicate or HMD count.
+    below the reticle while turning and zooming. Hold still and watch for
+    jitter during flashes. Check low flares during guidance without a bearing.
+    No duplicate or HMD count.
     ECM cues stay above the compass. Check restoration with HmdFlight off.
     Frame summaries should show hmd_entries=0 and hmd_repeats=0.
   - Emitter-specific checks below require HmdContacts = true temporarily.

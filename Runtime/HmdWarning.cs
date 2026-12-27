@@ -45,18 +45,29 @@ namespace CnoExtensions
             string s=label.text;
             if((s!="[ MISSILE ]" && s!="[ >> MISSILE << ]" &&
                 s!="[ PITBULL ]" && s!="[ >> PITBULL << ]") ||
-                !ac || !HmdContacts.Visible(ac) || Screen.height<=0){
+                !ac || !HmdContacts.Visible(ac)){
                 Restore();return;
             }
+            int width=Screen.width,height=Screen.height;
+            if(width<=0 || height<=0){Restore();return;}
             var t=label.transform;
             // CNO may reapply its compass offset on a font or settings change.
-            if(!moved || t.localPosition!=placed)home=t.localPosition;
+            var current=t.localPosition;
+            if(!moved || current!=placed)home=current;
             var camera=PhysicalHUDRoot.i.HUDOverlayCamera;
-            float depth=camera.WorldToViewportPoint(t.position).z;
-            if(!(depth>0) || float.IsInfinity(depth)){Restore();return;}
+            var screen=camera.WorldToViewportPoint(t.position);
+            if(!(screen.z>0) || float.IsInfinity(screen.z)){Restore();return;}
             // Match the former panel's (450,586) on its 900-square canvas.
-            float scale=Mathf.Min(Screen.width/900f,Screen.height/1440f);
-            t.position=camera.ViewportToWorldPoint(new Vector3(.5f,.5f-136f*scale/Screen.height,depth));
+            float scale=Mathf.Min(width/900f,height/1440f);
+            float y=.5f-136f*scale/height;
+            // Check actual projected error so head motion, zoom and parent
+            // animation still correct immediately. Ignore subpixel roundoff.
+            if(Mathf.Abs(screen.x-.5f)*width<=.05f && Mathf.Abs(screen.y-y)*height<=.05f){
+                placed=current;
+                moved=true;
+                return;
+            }
+            t.position=camera.ViewportToWorldPoint(new Vector3(.5f,y,screen.z));
             placed=t.localPosition;
             moved=true;
         }

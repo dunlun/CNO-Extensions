@@ -45,7 +45,9 @@ namespace UnityEngine {
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
  public class GameObject:Object{public int scans;public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){scans++;}}
- public class Transform{public Vector3 position,localScale,forward,right,up;public Vector3 localPosition{get{return position;}set{position=value;}}}public class RectTransform{
+ public class Transform{public Vector3 localScale,forward,right,up;Vector3 pos;public int writes;
+  public Vector3 position{get{return pos;}set{pos=value;writes++;}}
+  public Vector3 localPosition{get{return position;}set{position=value;}}}public class RectTransform{
   public Transform parent;public Vector2 anchoredPosition,sizeDelta;
   public void SetParent(Transform p,bool world){parent=p;}
  }
@@ -112,8 +114,10 @@ namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Obj
  public List<Renderer> parts=new List<Renderer>();
  public void GetComponentsInChildren<T>(bool include,List<T> results){results.Clear();results.AddRange((List<T>)(object)parts);}
   public int projections;
- public Vector3 ViewportToWorldPoint(Vector3 v){return new Vector3((v.x-.5f)*2560,(.5f-v.y)*1440,v.z);}
- public Vector3 WorldToViewportPoint(Vector3 v){projections++;return new Vector3(.5f+v.x/2560,.5f-v.y/1440,v.z);}
+ public float offsetX;
+ public int unprojects;
+ public Vector3 ViewportToWorldPoint(Vector3 v){unprojects++;return new Vector3((v.x-.5f)*2560-offsetX,(.5f-v.y)*1440,v.z);}
+ public Vector3 WorldToViewportPoint(Vector3 v){projections++;return new Vector3(.5f+(v.x+offsetX)/2560,.5f-v.y/1440,v.z);}
 }}
 namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool IsLocated(TriangulationTrack t){return t.located;}}}
 public class Missile:Unit{}
@@ -676,6 +680,21 @@ namespace CnoExtensions{
    msg.text=s;warning.Frame(own);
    Check((msg.transform.position-new Vector3(0,136,4)).magnitude<.001 && msg.text==s,"native missile placement");
   }
+  var camera=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i;
+  int writes=msg.transform.writes,unprojects=camera.unprojects;
+  long bytes=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++){
+   camera.offsetX=(i&1)==0?.01f:-.01f;
+   msg.text=(i&1)==0?"[ MISSILE ]":"[ >> MISSILE << ]";
+   warning.Frame(own);
+  }
+  Check(msg.transform.writes==writes && camera.unprojects==unprojects &&
+        GC.GetAllocatedBytesForCurrentThread()==bytes,"steady warning work");
+  camera.offsetX=24;warning.Frame(own);
+  Check(Math.Abs(msg.transform.position.x+24)<.001 && msg.transform.writes==writes+1,"camera movement");
+  camera.offsetX=0;warning.Frame(own);
+  Check(Math.Abs(msg.transform.position.x)<.001,"recenter warning");
+  Console.WriteLine("Steady warning: 10000 frames, zero transform writes, inverse projections or mock allocations");
   msg.text="[ ECM ON ]";warning.Frame(own);
   Check(msg.transform.position==home,"restore non-missile EW");
   msg.text="[ MISSILE ]";warning.Frame(own);
@@ -703,6 +722,11 @@ namespace CnoExtensions{
   Check(f.Contacts.Count==0 && !Panel.steady && !Panel.flash && Panel.flight.reserved==2,"no emitter preparation");
   h.Sample(own,null,null,f,8);
   Check(Panel.flight.label=="FLARE LOW"&&!h.HasContacts,"minimal low flares");
+  var canvas=(Canvas)typeof(HmdContacts).GetField("canvas",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(h);
+  f.MissileAlert=true;h.Sample(own,null,null,f);
+  Check(!canvas.enabled,"guidance text alone needs no overlay");
+  h.Sample(own,null,null,f,0);
+  Check(canvas.enabled && Panel.flight.label=="FLARE EMPTY","guidance with empty flares");
   receiver.ActiveThreats.Add(missile);
   f.SampleWarning(own,false);h.Sample(own,null,null,f,0);
   Check(f.Missiles==1 && f.Picture.MissileCount==1 && Panel.flight.tips==1 &&
