@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.14.0.1")]
+[assembly: AssemblyVersion("0.14.0.2")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.14.0.1")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.14.0.2")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul","1.2.0")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -59,8 +59,8 @@ namespace CnoExtensions
         ConfigEntry<KeyboardShortcut> storesKey;
         bool showWeapons;
         Gauges gauges;
-        Copilot crew;
-        bool crewTried;
+        readonly SeatSession<Copilot> seat=new SeatSession<Copilot>();
+        Copilot crew {get{return seat.Current;}}
         int model;
         readonly FlightSample flight = new FlightSample();
         float nextUpdate, retryStores, nextError;
@@ -77,8 +77,8 @@ namespace CnoExtensions
             enabledSetting = Config.Bind("Display", "Enabled", true, "Show cockpit overlays on supported vanilla PortalMFD profiles.");
             gaugesSetting = Config.Bind("Display", "Gauges", true, "Restyle engine, status, propeller and nozzle instruments.");
             fuelSetting=Config.Bind("Display","EngineFuel",true,"KR-67: fuel, recent burn, endurance and direct return margin with five minutes reserved.");
-            crewSetting = Config.Bind("Display", "CopilotRWR", true, "Experimental separate right-seat RWR on AB-4, SFB-81 and C-75. Disable to mirror.");
-            crewLimit = Config.Bind("Display", "LimitCopilotRendering", true, "Render the independent copilot RWR on display updates. Disable for continuous camera rendering.");
+            crewSetting = Config.Bind("Display", "CopilotRWR", true, "Separate right-seat RWR on SFB-81 and TSD on C-75. Disable to mirror.");
+            crewLimit = Config.Bind("Display", "LimitCopilotRendering", true, "Render the independent copilot display on display updates. Disable for continuous camera rendering.");
             storesSetting = Config.Bind("Display", "Stores", true, "Replace the cockpit stores readout.");
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
@@ -104,7 +104,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.14.0.1 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.14.0.2 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -188,8 +188,7 @@ namespace CnoExtensions
             lettering.Restore();
             if(rotorStores!=null)rotorStores.Dispose();
             rotorStores=null;showWeapons=false;
-            if(crew!=null)crew.Dispose();
-            crew=null;crewTried=false;
+            seat.Reset();
             if(gauges!=null)gauges.Dispose();
             gauges=null;
             for(int i=0;i<views.Length;i++){
@@ -353,6 +352,18 @@ namespace CnoExtensions
                 SyncHmd(true);
                 if (skipped || !portal.Font){warning.Reset();contacts.Hide();return;}
                 if(model==Fleet.Tarantula && center==null)center=new CenterPage(portal,Logger);
+                bool separate=crewSetting.Value && (model==8 || model==9);
+                if(!separate){
+                    seat.Reset();
+                    if(model==9 && center!=null){center.Dispose();center=null;}
+                }
+                else if(seat.CanAttach){
+                    try{
+                        seat.Begin().Attach(portal,model,mapSetting.Value,detailSetting.Value);
+                        nextFontScan=0;
+                    }catch(Exception e){SeatFailure(e);}
+                }
+                Mark("copilot_setup");
                 PortalPage eots=null;
                 // Release moved pages before reattaching so swapping slots does
                 // not capture an already transformed scope as the original.
@@ -386,7 +397,7 @@ namespace CnoExtensions
                     catch(Exception e){ContactError(e);}
                 }
                 bool needsScope=(eots!=null && cameraRwrSetting.Value && !cameraRwrFailed) ||
-                    (model>=8 && model<=10 && crewSetting.Value && (!crewTried || crew!=null));
+                    (model==8 && crew!=null) || (model==10 && pages[0] is PortalPageTsd);
                 for(int i=0;!needsScope && i<pages.Length;i++)needsScope=pages[i] is PortalPageRwr;
                 flight.Enhanced=enhancedSetting.Value && needsScope;
                 flight.Picture.Beams=beamSetting.Value && flight.Enhanced;
@@ -422,24 +433,14 @@ namespace CnoExtensions
                     gauges.Refresh(flight.Plan);
                 }else if(gauges!=null){gauges.Dispose();gauges=null;}
                 Mark("gauges");
-                if(model>=8 && model<=10 && crewSetting.Value){
+                if(crew!=null){
                     try{
-                        if(!crewTried){
-                            crewTried=true;
-                            crew=new Copilot();
-                            crew.Attach(portal,model);
-                            nextFontScan=0;
-                            Logger.LogInfo("Separate copilot RWR attached.");
+                        ConfigureTracks(crew.Overlay);
+                        if(crew.Refresh(ac,flight,framesSetting.Value,crewLimit.Value)){
+                            Logger.LogInfo(Fleet.Names[model]+" independent right "+crew.Overlay.Page.Id+" ready.");
+                            if(model==9 && center==null)center=new CenterPage(portal,Logger,true);
                         }
-                        if(crew!=null)crew.Refresh(ac,flight,framesSetting.Value,crewLimit.Value);
-                    }catch(Exception ex){
-                        if(crew!=null)crew.Dispose();
-                        crew=null;
-                        Logger.LogWarning("Keeping mirrored screens: "+ex.Message);
-                    }
-                }else if(crewTried){
-                    if(crew!=null)crew.Dispose();
-                    crew=null;crewTried=false;
+                    }catch(Exception ex){SeatFailure(ex);}
                 }
                 if(perf!=null)CaptureLoad();
                 Mark("copilot_load");
@@ -544,6 +545,20 @@ namespace CnoExtensions
             }
         }
 
+        void SeatFailure(Exception e){
+            seat.Fail();
+            if(model==9 && center!=null){center.Dispose();center=null;}
+            Logger.LogWarning("Keeping mirrored screens: "+e);
+        }
+
+        void ConfigureTracks(Instruments view){
+            view.TrackData=view.Page is PortalPageTsd && trackSetting.Value;
+            if(view.TrackData){
+                view.SelectedTextSize=HybridLabels.TextSize(true,selectedTextPercent.Value);
+                view.OtherTextSize=HybridLabels.TextSize(false,otherTextPercent.Value);
+            }
+        }
+
         void UpdatePage(ref Instruments view, PortalPage page)
         {
             try
@@ -554,11 +569,7 @@ namespace CnoExtensions
                     nextFontScan=0;
                     Logger.LogInfo("Attached " + page.Id + " " + page.Width + "x" + page.Height + view.MapStatus);
                 }
-                view.TrackData=page is PortalPageTsd && trackSetting.Value;
-                if(view.TrackData){
-                    view.SelectedTextSize=HybridLabels.TextSize(true,selectedTextPercent.Value);
-                    view.OtherTextSize=HybridLabels.TextSize(false,otherTextPercent.Value);
-                }
+                ConfigureTracks(view);
                 view.Refresh(aircraft, flight, framesSetting.Value);
             }
             catch (Exception ex)

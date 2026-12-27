@@ -24,11 +24,12 @@ namespace CnoExtensions
         PortalPage page;
         Instruments overlay;
         public Transform DisplayRoot { get { return rig ? rig.transform : null; } }
-        bool applied;
+        bool applied,ready;
+        public Instruments Overlay {get{return overlay;}}
 
         static void Require(bool ok,string detail){if(!ok)throw new InvalidOperationException(detail);}
 
-        public void Attach(TacScreenPortalMFD host,int model)
+        public void Attach(TacScreenPortalMFD host,int model,bool wide,bool detail)
         {
             screen=Fleet.Field(host,"_screenRenderer") as Renderer;
             filter=screen?screen.GetComponent<MeshFilter>():null;
@@ -48,7 +49,7 @@ namespace CnoExtensions
             Require(sm>=0,"screen texture was not identified");
             CopyGeometry();
             SplitGlass(sm,uv,host.Aircraft);
-            CreatePage(host,uv,model);
+            CreatePage(host,uv,model,wide,detail);
             extra=new Material(materials[sm]);
             foreach(int key in extra.GetTexturePropertyNameIDs())if(extra.GetTexture(key)==texture)extra.SetTexture(key,target);
             var combined=new Material[materials.Length+1];
@@ -120,11 +121,11 @@ namespace CnoExtensions
             copy.bounds=original.bounds;
         }
 
-        void CreatePage(TacScreenPortalMFD host,Rect uv,int model)
+        void CreatePage(TacScreenPortalMFD host,Rect uv,int model,bool wide,bool detail)
         {
             target=new RenderTexture(1024,512,24,RenderTextureFormat.ARGB32);
             target.name="CNOX_Copilot";target.wrapMode=TextureWrapMode.Clamp;
-            Require(target.Create(),"RWR texture unavailable");
+            Require(target.Create(),"copilot texture unavailable");
             rig=new GameObject("CNOX_Copilot");
             rig.layer=host.CanvasLayer;
             rig.transform.position=new Vector3(0,-1200000,0);
@@ -143,19 +144,22 @@ namespace CnoExtensions
             float scale=uv.height*512/300,width=uv.width*1024/scale;
             var area=G.At("Glass",go.transform,uv.center,Vector2.zero,new Vector2(width,300));
             area.localScale=new Vector3(scale,scale,1);
-            page=host.CreateHmdPage(CnoEvilConfig.PortalMFDPage.RWR,area,width-4,296);
-            Require(page!=null,"RWR page unavailable");
+            var id=model==9?CnoEvilConfig.PortalMFDPage.TSD:CnoEvilConfig.PortalMFDPage.RWR;
+            page=host.CreateHmdPage(id,area,width-4,296);
+            Require(page!=null,"copilot page unavailable");
             page.SetVisible(true);page.OnShow();
             G.Chip("Title",area,new Vector2(0,1),new Vector2(30,-14),new Vector2(46,15),
-                "RWR",9.5f,G.ChipGreenBg,G.MidGreen,G.PhosphorGreen,host.Font);
-            overlay=new Instruments(host,page,model);
+                id.ToString(),9.5f,G.ChipGreenBg,G.MidGreen,G.PhosphorGreen,host.Font);
+            overlay=new Instruments(host,page,model,wide,detail);
             render=new CopilotRender(camera,target);
         }
         public void Frame(){render.Frame();}
-        public void Refresh(Aircraft ac,FlightSample sample,bool frames,bool limit){
+        public bool Refresh(Aircraft ac,FlightSample sample,bool frames,bool limit){
             Require(filter && filter.sharedMesh==copy && rig && overlay.Valid,"copilot screen changed");
             page.Tick(Time.time);page.FrameTick();overlay.Refresh(ac,sample,frames);
+            if(page is PortalPageTsd)overlay.MoveTerrain(ac,sample.Position);
             render.Request(limit);
+            bool first=!ready;ready=true;return first;
         }
         public void Dispose(){
             if(applied){

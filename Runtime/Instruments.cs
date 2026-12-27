@@ -340,7 +340,7 @@ namespace CnoExtensions
             Vector2 original=rt.anchoredPosition;
             Vector3 size=rt.localScale;
             restore.Add(delegate { if(rt){rt.anchoredPosition=original;rt.localScale=size;} });
-            rt.anchoredPosition=new Vector2(x-w/2,h/2-y)*units;
+            rt.anchoredPosition=new Vector2(x-w/2,h/2-y)*units+mapOffset;
             rt.localScale=new Vector3(size.x*(widthScale>0?widthScale:scale),size.y*scale,1);
         }
         static readonly FieldInfo ContactField = typeof(PortalPagePlan).GetField("Contacts", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -405,8 +405,16 @@ namespace CnoExtensions
                     radius=mapLayout.Radius;
                 }
             }
-            var size = new Vector2(page.Width,page.Height);
-            ui = Panel.Create(page.Root, host.Font, page.Id.ToString(), Vector2.zero, size, w, h);
+            if(model==10 && wideTerrain && w>=490 && h>=290){
+                w=page.Width*.6f;
+                mapOffset=new Vector2((w-page.Width)*.5f,0);
+                cx=w/2+G.ScopeCenter.x;
+                mapLayout=new MapLayout(w,h);
+                radius=mapLayout.Radius;
+            }
+            if(SplitScope){cy=138;radius=87;}
+            var size = new Vector2(w*units,page.Height);
+            ui = Panel.Create(page.Root, host.Font, page.Id.ToString(), mapOffset, size, w, h);
             Fit("Scope",cx,cy,radius*units/native);
             Fit("ScopeClip",cx,cy,radius*units/native);
             Fit("View",cx,cy,radius*units/native);
@@ -424,6 +432,7 @@ namespace CnoExtensions
                     if(wideTerrain){
                         FitMap(native);
                         if(!rotor)BindTracks(host.Font,native);
+                        if(mapOffset.x!=0)AttachSplit(host);
                     }
                     ClipCoverage(native,coverage);
                 }catch{Dispose();throw;}
@@ -464,6 +473,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            ReleaseSplit();
             foreach(var undo in restore)undo();
             foreach (var tick in hiddenTicks) if (tick) tick.SetActive(true);
             if (grid) { grid.gameObject.SetActive(false); UnityEngine.Object.Destroy(grid.gameObject); }
@@ -571,6 +581,10 @@ namespace CnoExtensions
             if(terrainDetail!=null)terrainDetail.Refresh(Page.RangeState);
             ui.Begin();
             if(wideTerrain && !rotor){
+                if(splitPage!=null){
+                    splitPage.Tick(Time.time);splitPage.FrameTick();
+                    splitView.Refresh(ac,flight,frames);
+                }
                 int key=MapGeometryKey(frames,flight.MissileAlert,flight.Flash);
                 bool reuse=mapGeometry==key;
                 mapGeometry=-1;
@@ -583,6 +597,11 @@ namespace CnoExtensions
                 return;
             }
             if(!rwr)RefreshRangeLabels();
+            if(SplitScope){
+                Receiver(ac,flight);
+                Banner(flight.MissileAlert,flight.Flash,frames);
+                ui.End();return;
+            }
             if(rotor)RotorLayout(ac,flight,frames,rwr);
             else if (frames)
             {
@@ -616,7 +635,7 @@ namespace CnoExtensions
 
         // Both pages reserve the same warning footprint on a given display.
         float BannerHalf {
-            get {return !compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
+            get {return SplitScope || mapOffset.x!=0?35:!compact && !rotor && w>=350 ? new ScopeHeader(w).Half : Mathf.Clamp(w*.22f-32,26,51);}
         }
         void Banner(bool alert,bool flash,bool divider)
         {
@@ -765,6 +784,7 @@ namespace CnoExtensions
             bool guide=main!=null && main.State==RwrThreatState.MissileGuidance;
             bool locked=main!=null && main.State==RwrThreatState.Track;
             Color ink=guide?G.Missile:locked?G.Amber:Panel.Green;
+            if(SplitScope){SplitReadings(ac,flight,ink);return;}
             if(WideHeader(flight)){
                 var header=new ScopeHeader(w);
                 float size=header.Size;

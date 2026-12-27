@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.1 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.2 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.1]
-       Development build 0.14.0.1 ready
+       Loading [CNO Extensions 0.14.0.2]
+       Development build 0.14.0.2 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -160,7 +160,11 @@ Extended checklist by feature
     the center page and return to RWR. Check both outer stores overlays
     with Left Ctrl + \ and confirm the maps return together.
     UH-90 and SAH-46: cross 12 kt and 9 kt, check drift and hover mode.
-    SFB-81, C-75 and AB-4: verify copilot RWR or mirrored fallback.
+    C-75: start with the TSD preset. Check left RWR and right TSD.
+    SFB-81: check right RWR. Cycle pilot pages with ; on both aircraft.
+    Verify one independent right display initialization per cockpit.
+    AB-4: check the 60/40 wide TSD and RWR on both monitors, cycle
+    away and back, then check range, selection and missile warnings.
   - Hold the same cockpit view for 35 seconds, toggle Left Ctrl + Home
     for 35 seconds, then toggle back for 35 seconds with FrameSummary on.
     Compare layout 33 with -1. Exclude -2 (missing cockpit portal).

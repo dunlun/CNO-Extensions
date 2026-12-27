@@ -11,7 +11,7 @@ using PageId=CnoEvil.Config.CnoEvilConfig.PortalMFDPage;
 
 namespace CnoExtensions
 {
-    // Change the initial VL-49 page once. Leave the user's global preset and
+    // Change the initial VL-49 or C-75 page once. Leave the user's global preset and
     // CNO's range, page cycling and automatic sensor switching untouched.
     sealed class CenterPage:IDisposable
     {
@@ -20,13 +20,16 @@ namespace CnoExtensions
         readonly object slot;
         readonly MethodInfo set;
         readonly PageId before;
+        readonly bool mercator;
         bool changed;
-        public CenterPage(TacScreenPortalMFD portal,ManualLogSource logger){
+        public CenterPage(TacScreenPortalMFD portal,ManualLogSource logger,bool cargo=false){
+            mercator=cargo;
             host=portal;log=logger;
             try{
                 PortalPage page,left;
-                if(!host.TryGetSlotPage(Slot.Center,out page)||page==null||page.Id!=PageId.RADAR ||
-                   !host.TryGetSlotPage(Slot.Left,out left)||left is PortalPageRwr)return;
+                if(!host.TryGetSlotPage(cargo?Slot.Left:Slot.Center,out page)||page==null||
+                   page.Id!=(cargo?PageId.TSD:PageId.RADAR))return;
+                if(!cargo && (!host.TryGetSlotPage(Slot.Left,out left)||left is PortalPageRwr))return;
                 before=page.Id;
                 foreach(object s in (Array)Fleet.Field(host,"_slots"))
                     if(ReferenceEquals(Fleet.Field(s,"Page"),page)){slot=s;break;}
@@ -34,7 +37,7 @@ namespace CnoExtensions
                 if(slot==null||set==null)throw new MissingMemberException("Center slot");
                 set.Invoke(host,new object[]{slot,PageId.RWR});
                 changed=true;
-                log.LogInfo("VL-49 center RWR selected.");
+                log.LogInfo(cargo?"C-75 left RWR selected.":"VL-49 center RWR selected.");
             }catch(Exception e){log.LogWarning("Center page: "+e.GetBaseException().Message);}
         }
         public void Dispose(){
@@ -43,7 +46,7 @@ namespace CnoExtensions
             try{
                 PortalPage left;
                 if(Fleet.Field(slot,"Page") is PortalPageRwr &&
-                   host.TryGetSlotPage(Slot.Left,out left) && left!=null && left.Id!=before)
+                   (mercator || (host.TryGetSlotPage(Slot.Left,out left) && left!=null && left.Id!=before)))
                     set.Invoke(host,new object[]{slot,before});
             }catch(Exception e){log.LogWarning("Center restore: "+e.GetBaseException().Message);}
         }

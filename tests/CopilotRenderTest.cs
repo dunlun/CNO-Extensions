@@ -20,6 +20,11 @@ namespace UnityEngine {
 }
 namespace CnoExtensions {
     static class Test {
+        sealed class MockSeat:IDisposable {
+            public static int created,disposed;
+            public MockSeat(){created++;}
+            public void Dispose(){disposed++;}
+        }
         static void Check(bool ok){if(!ok)throw new Exception("Copilot render schedule");}
         static void Replay(int fps){
             var camera=new Camera();
@@ -40,6 +45,18 @@ namespace CnoExtensions {
             Console.WriteLine("Copilot mock: {0} FPS, {1} of {2} frames scheduled, every display update retained, {3} bytes",fps,drawn,60*fps,bytes);
         }
         public static void Main(){
+            var seat=new SeatSession<MockSeat>();
+            foreach(int samples in new[]{183,278,294}){
+                for(int i=0;i<samples;i++){
+                    if(seat.CanAttach)seat.Begin();
+                    Check(seat.Current!=null && MockSeat.created==MockSeat.disposed+1);
+                }
+                seat.Reset();
+            }
+            Check(MockSeat.created==3 && MockSeat.disposed==3);
+            seat.Begin();seat.Fail();
+            for(int i=0;i<1000;i++)Check(!seat.CanAttach && seat.Current==null);
+            seat.Reset();Check(seat.CanAttach && MockSeat.disposed==4);
             var camera=new Camera();
             var target=camera.targetTexture;
             var render=new CopilotRender(camera,target);
