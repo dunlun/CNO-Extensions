@@ -14,11 +14,19 @@ namespace UnityEngine {
  public struct Vector2{public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero,one=new Vector2(1,1);public float sqrMagnitude{get{return x*x+y*y;}}public static Vector2 operator*(Vector2 v,float n){return new Vector2(v.x*n,v.y*n);}public static Vector2 operator-(Vector2 v,Vector2 u){return new Vector2(v.x-u.x,v.y-u.y);}
  public float magnitude{get{return (float)Math.Sqrt(sqrMagnitude);}}
  public Vector2 normalized{get{return magnitude>0?this*(1/magnitude):zero;}}
- public static float Dot(Vector2 a,Vector2 b){return a.x*b.x+a.y*b.y;}
+  public static float Dot(Vector2 a,Vector2 b){return a.x*b.x+a.y*b.y;}
+  public static bool operator!=(Vector2 a,Vector2 b){return !(a==b);}
+  public static bool operator==(Vector2 a,Vector2 b){return a.x==b.x&&a.y==b.y;}
+  public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}
  public static Vector2 operator+(Vector2 a,Vector2 b){return new Vector2(a.x+b.x,a.y+b.y);}
  }
  public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return (float)Math.Sqrt(x*x+y*y+z*z);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}public static bool operator!=(Vector3 a,Vector3 b){return !(a==b);}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x&&a.y==b.y&&a.z==b.z;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
- public struct Color{public float a;public static implicit operator Color(Color32 x){return new Color{a=1};}}
+ public struct Color{public float a;public static Color white=new Color{a=1};public static implicit operator Color(Color32 x){return new Color{a=1};}
+ public static bool operator!=(Color a,Color b){return a.a!=b.a;}public static bool operator==(Color a,Color b){return a.a==b.a;}
+ public override bool Equals(object o){return false;}public override int GetHashCode(){return 0;}}
+ public class Sprite:Object{public string name;}
+ public class Shader:Object{public bool isSupported=true;public static Shader Find(string name){return new Shader();}}
+ public class Material:Object{public Material(Shader sh){}}
  public class Renderer:Object{
   public bool enabled=true,activeInHierarchy=true;
   public Renderer gameObject{get{return this;}}
@@ -37,7 +45,10 @@ namespace UnityEngine {
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
  public class GameObject:Object{public int scans;public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){scans++;}}
- public class Transform{public Vector3 position,localScale,forward,right,up;}public class RectTransform{}
+ public class Transform{public Vector3 position,localScale,forward,right,up;}public class RectTransform{
+  public Transform parent;public Vector2 anchoredPosition,sizeDelta;
+  public void SetParent(Transform p,bool world){parent=p;}
+ }
  public class Canvas:Object{public RenderMode renderMode;public Transform transform=new Transform();public int sortingOrder;public bool enabled;public GameObject gameObject;}
  public class CanvasGroup{public float alpha;public bool blocksRaycasts;}
  public enum RenderMode{ScreenSpaceOverlay}
@@ -45,6 +56,12 @@ namespace UnityEngine {
 }
 namespace TMPro{public class TMP_FontAsset{}}
 namespace UnityEngine.UI{
+ public class Image:Object{
+  public static List<Image> all=new List<Image>();
+  public RectTransform rectTransform=new RectTransform();public bool enabled,raycastTarget;
+  public Material material;public Sprite sprite;public Color color;
+  public Image(){all.Add(this);}
+ }
  public class VertexHelper{
   public int currentVertCount,triangles;
   public Vector2[] vertices=new Vector2[8];
@@ -67,13 +84,19 @@ public class Body:UnityEngine.Object{
 }
 public class Aircraft:Unit{public Body rb;public float radarAlt;public Transform transform=new Transform();public FactionHQ NetworkHQ=new FactionHQ();public Manager weaponManager=new Manager();
 }
-namespace CnoEvil.Core{public static class PortalMFDGraphics{public static UnityEngine.Color Missile=new UnityEngine.Color{a=1},Amber=new UnityEngine.Color{a=1};}}
+namespace CnoEvil.Core{public static class PortalMFDGraphics{public static UnityEngine.Color Missile=new UnityEngine.Color{a=1},Amber=new UnityEngine.Color{a=1};
+ public static UnityEngine.UI.Image Box(string name,Transform p,Vector2 a,Vector2 b,Vector2 d,Color c){return new UnityEngine.UI.Image();}
+}}
 public class Manager:UnityEngine.Object{public Set[] hardpointSets={new Set()};}
 public class Set{public List<Weapon> weaponOptions=new List<Weapon>{new Weapon()};}
 public class Weapon:UnityEngine.Object{public WeaponInfo info=new WeaponInfo();}
 public class WeaponInfo:UnityEngine.Object{public Role effectiveness=new Role(),targetRequirements=new Role();}
 public class Role{public float antiAir=1,maxRange=5000;}
-public class UnitDefinition:UnityEngine.Object{public GameObject unitPrefab=new GameObject();public string code="FS-12";}
+public class UnitDefinition:UnityEngine.Object{public GameObject unitPrefab=new GameObject();public string code="FS-12";public Sprite hostileIcon;}
+public class GameAssets:UnityEngine.Object{public static GameAssets i=new GameAssets();public Sprite aircraftSprite=new Sprite{name="hudIcon_aircraft"};}
+public class Encyclopedia:UnityEngine.Object{
+ public static Encyclopedia i=new Encyclopedia();public List<UnitDefinition> vehicles,otherUnits,buildings=new List<UnitDefinition>{new UnitDefinition{hostileIcon=new Sprite{name="hudIcon_radar_hostile"}}};
+}
 public enum CameraMode{cockpit}
 public class CameraStateManager:UnityEngine.Object{public static CameraStateManager i=new CameraStateManager();public static CameraMode cameraMode;public Unit followingUnit;}
 public class DynamicMap{public static bool mapMaximized;}
@@ -124,7 +147,7 @@ namespace CnoExtensions{
   }
  }
  class Fleet{public const int Ibis=11,Chicane=12,Tarantula=13;public static string[] Names={"FS-12","VT-7"};}
-  class HmdText{public void Apply(Panel p){}public void Clear(){}}
+  class HmdText{public TMPro.TMP_FontAsset Face;public void Apply(Panel p){}public void Clear(){}}
   class Panel:UnityEngine.Object{public static Panel steady,flash,flight;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
   public int reserved;
   public bool ReserveLabel(int target,HmdText style){
@@ -921,22 +944,31 @@ namespace CnoExtensions{
   Check(def.unitPrefab.scans==0,"bearing fix without range scan");
   track.LastKnownFromFix=false;
  track.LastKnownGlobalPosition=new Vector3(7000,0,0);draw();
- Check(Panel.steady.label=="12"&&Panel.steady.first==40&&Panel.steady.lines==9,"far");
- track.LastKnownGlobalPosition=new Vector3(5000,0,0);draw();Check(Panel.steady.first==5,"threshold");
-  track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==13&&Panel.steady.first==10,"inside");
+ Check(Panel.steady.label=="12"&&Panel.steady.first==8&&Panel.steady.lines==1,"far");
+ track.LastKnownGlobalPosition=new Vector3(5000,0,0);draw();Check(Panel.steady.first==4,"threshold");
+  track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==2&&Math.Abs(Panel.steady.first-16f/3)<.001,"inside");
   Check(def.unitPrefab.scans==1,"one deferred scan for eligible searches");
   h.Sample(own,null,null);Check(!h.HasContacts,"contact gap resets first sample");
- track.HasRecentPreciseContact=false;draw();Check(Panel.steady.first==5,"stale");
+ track.HasRecentPreciseContact=false;draw();Check(Panel.steady.first==4,"stale");
  track.tier=IdentTier.Mid;draw();Check(Panel.steady.label=="AIR","ident");
- b.Classify=false;draw();Check(Panel.steady.label=="U","unclassified");
- t.State=RwrThreatState.Track;draw();Check(Panel.steady.first==120&&Panel.flash.text==0,"lock");
+ var icon=UnityEngine.UI.Image.all.Find(v=>v.enabled && v.rectTransform.parent==Panel.steady.transform);
+ Check(icon!=null && icon.sprite==GameAssets.i.aircraftSprite && !icon.raycastTarget,"native aircraft triangle");
+ var aircraftEmitter=t.EmitterUnit;
+ t.EmitterUnit=new Unit();b.Items[0].Label="RDR";draw();
+ Check(icon.enabled && icon.sprite==Encyclopedia.i.buildings[0].hostileIcon,"native radar marker");
+ b.Items[0].Label="SAM";draw();Check(!icon.enabled && Panel.steady.lines==9,"SAM not radar");
+ t.EmitterUnit=new Ship();b.Items[0].Label="NAV";draw();
+ Check(!icon.enabled && Panel.steady.label=="NAV" && Panel.steady.lines==9,"sea brackets");
+ t.EmitterUnit=aircraftEmitter;b.Items[0].Label="AIR";
+ b.Classify=false;draw();Check(Panel.steady.label=="U"&&!icon.enabled,"unclassified");
+ t.State=RwrThreatState.Track;draw();Check(Math.Abs(Panel.steady.first-68f/3)<.001&&Panel.flash.text==0,"lock");
  t.State=RwrThreatState.MissileGuidance;draw();Check(Panel.steady.lines==1&&Panel.flash.label=="U","launch");
  var parts=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i.parts;
- parts.Add(new Renderer{min=new Vector3(-10,-110,1),max=new Vector3(10,-90,1)});
- parts.Add(new Renderer{min=new Vector3(-10,-100,1),max=new Vector3(10,-80,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-43,1),max=new Vector3(10,-41,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-41,1),max=new Vector3(10,-39,1)});
  parts.Add(new Renderer{min=new Vector3(-10,43,1),max=new Vector3(10,48,1)});
  Time.unscaledTime=1;draw();
- Check(Math.Abs(Panel.steady.dimLength-42)<.001 && Panel.flash.alpha==.4f && Panel.flash.lines==10,"overlap");
+ Check(Math.Abs(Panel.steady.dimLength-16)<.001 && Panel.flash.alpha==.4f && Panel.flash.lines==10,"overlap");
  foreach(var part in parts)part.enabled=false;
  draw();Check(Panel.steady.dimLength==0&&Panel.flash.alpha==1,"restore");
  parts.Clear();Time.unscaledTime=2;
@@ -945,18 +977,18 @@ namespace CnoExtensions{
  var hudRoot=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i;
  hudRoot.CurrentAircraft=own;CameraStateManager.i.followingUnit=own;
  t.LastDirection=new Vector3(.5f,.25f,1);draw();
- Check(Math.Abs(Panel.flash.x-810)<.01 && Math.Abs(Panel.flash.y-314)<.01,"camera projection");
+ Check(Math.Abs(Panel.flash.x-810)<.01 && Math.Abs(Panel.flash.y-302)<.01 && icon.rectTransform.parent==Panel.flash.transform,"camera projection");
  hudRoot.fieldOfView=60;h.Frame(own);Check(Panel.flash.x>1000,"zoom between samples");
  hudRoot.fieldOfView=90;
  hudRoot.transform.right=new Vector3(0,0,-1);hudRoot.transform.forward=new Vector3(1,0,0);
  h.Frame(own);Check(Panel.flash.x<0 && Panel.flash.lines==4,"turn right moves cue to left edge");
  hudRoot.transform.right=new Vector3(1,0,0);hudRoot.transform.forward=new Vector3(0,0,1);
  hudRoot.transform.right=new Vector3(0,1,0);hudRoot.transform.up=new Vector3(-1,0,0);
- h.Frame(own);Check(Math.Abs(Panel.flash.x-630)<.01 && Math.Abs(Panel.flash.y-854)<.01,"roll and upright ID offset");
+ h.Frame(own);Check(Math.Abs(Panel.flash.x-630)<.01 && Math.Abs(Panel.flash.y-842)<.01,"roll and upright ID offset");
  hudRoot.transform.right=new Vector3(1,0,0);hudRoot.transform.up=new Vector3(0,1,0);
  hudRoot.transform.forward=new Vector3(0,.6f,.8f);hudRoot.transform.up=new Vector3(0,.8f,-.6f);
  t.LastDirection=hudRoot.transform.forward;draw();
- Check(Panel.flash.x==450 && Panel.flash.y==494,"look directly at elevated emitter");
+ Check(Panel.flash.x==450 && Panel.flash.y==482,"look directly at elevated emitter");
  hudRoot.transform.up=new Vector3(0,1,0);hudRoot.transform.forward=new Vector3(0,0,1);
  t.LastDirection=new Vector3(0,0,-1);draw();
  Check(Panel.flash.x>1500 && Panel.flash.lines==4,"rear lock stays off center");

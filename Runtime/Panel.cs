@@ -7,28 +7,16 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 
 namespace CnoExtensions
 {
-    // One preset per HMD canvas, shared by steady and flashing emitter IDs.
+    // Keep the flight warnings on their existing font. Only emitter IDs
+    // borrow the physical HMD's typeface.
     sealed class HmdText
     {
-        Material edge;
-        bool tried;
+        public TMP_FontAsset Face;
         public void Apply(Panel panel){
             var label=panel.LastLabel;
-            if(!tried){
-                tried=true;
-                var source=label.font?label.font.material:null;
-                if(!source || !source.HasProperty("_OutlineWidth") || !source.HasProperty("_OutlineColor"))return;
-                edge=new Material(source);
-                edge.SetFloat("_OutlineWidth",.23f);
-                edge.SetColor("_OutlineColor",new Color32(6,15,20,240));
-                edge.EnableKeyword("OUTLINE_ON");
-            }
-            if(edge && label.fontSharedMaterial!=edge)label.fontSharedMaterial=edge;
+            if(Face && label.font!=Face)label.font=Face;
         }
-        public void Clear(){
-            if(edge)UnityEngine.Object.Destroy(edge);
-            edge=null;tried=false;
-        }
+        public void Clear(){Face=null;}
     }
 
     // One batched mesh for lines, markers and fills. Positions are in page units,

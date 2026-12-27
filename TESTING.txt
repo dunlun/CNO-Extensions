@@ -1,4 +1,4 @@
-CNO Extensions 0.13.0.4 | Nuclear Option | Windows development build
+CNO Extensions 0.13.0.5 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.13.0.4]
-       Development build 0.13.0.4 ready
+       Loading [CNO Extensions 0.13.0.5]
+       Development build 0.13.0.5 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,9 +50,10 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
-  - HMD: check for stray text during the first quiet second. Bank until
-    emitter IDs cross the pitch ladder against bright sky. Check the thin
-    dark edge, unchanged overlap fade and steady bearings. Also try a
+  - HMD: compare the air triangle and RDR sprite with native markers.
+    Check for black boxes, stale icons, duplicate IDs and sea bracket size.
+    Verify U uses neutral corners. Check small IDs against bright sky, the
+    overlap fade and short stems. Try a
     spawn under immediate warning; cues must appear without waiting.
   - HMD: start with no emitters, acquire a contact and keep it visible
     for 30 seconds. Lose all contacts and reacquire. Check that the ID
@@ -237,8 +238,8 @@ Extended checklist by feature
   - Rotate through contacts at the heading, speed, altitude, weapon and
     countermeasure readouts. Check that overlapping corner markings fade
     and recover as you turn, including at different zoom settings.
-  - Open Corners: pan left/right, look up/down and zoom. Check that
-    emitter IDs stay upright and edge arrows turn into brackets when
+  - Fine Corners: pan left/right, look up/down and zoom. Check that
+    emitter IDs stay upright and edge arrows turn into class icons when
     looking toward the measured direction. Check rear contacts never
     appear centered while looking forward. AZ is a horizontal cue only.
     The cockpit RWR and missile spearheads stay aircraft-relative.
@@ -247,7 +248,7 @@ Extended checklist by feature
     Short solid green means outside estimated range, dashed amber inside.
     Range uses nominal weapon options and a recent precise friendly track.
     A gray dot means unknown. Never rely on this as a safe-distance cue.
-    A hard lock draws a long red line. Only the symbol flashes during
+    A hard lock draws a short red stem. Only the symbol flashes during
     detected missile guidance. Some launches have no guidance indication.
   - Check map, external camera, respawn, changing seats and switching teams.
     If permitted, repeat on a compatible host and client. Compare frame

@@ -45,7 +45,8 @@ namespace CnoExtensions
     {
         enum Zone { Unknown, Outside, Inside, Lock, Launch }
         struct Profile { public string Code; public float Reach; public bool Measured; }
-        struct Cue { public Vector3 Direction; public float Bearing; public Zone State; public string Code; }
+        enum Mark { Other,Air,Sea,Radar }
+        struct Cue { public Vector3 Direction; public float Bearing; public Zone State; public string Code; public Mark Icon; }
         readonly Dictionary<string,string> azimuthLabels=new Dictionary<string,string>();
         HmdView view;
         int visibleCount;
@@ -56,8 +57,8 @@ namespace CnoExtensions
         public bool HasContacts {get;private set;}
         readonly Cue[] cues=new Cue[ContactBuffer.HmdLimit];
         readonly Vector2[] positions=new Vector2[8];
-        static readonly Color Green=new Color32(151,255,175,255),Amber=new Color32(255,202,96,255),
-            Red=new Color32(255,99,89,255),Unknown=new Color32(195,215,217,255);
+        static readonly Color Green=new Color32(164,255,188,255),Amber=new Color32(255,204,137,255),
+            Red=new Color32(255,130,155,255),Unknown=new Color32(215,244,223,255);
         Canvas canvas;
         CanvasGroup pulse;
         Panel steady,flash,flightPanel;
@@ -65,6 +66,8 @@ namespace CnoExtensions
         TMP_FontAsset currentFont;
         readonly HmdMask mask=new HmdMask();
         readonly HmdText text=new HmdText();
+        readonly EmitterArt art=new EmitterArt();
+        public TMP_FontAsset EmitterFont;
         bool flightVisible;
         bool flashing,bright;
         float start;
@@ -149,7 +152,9 @@ namespace CnoExtensions
                 while(j>0 && Priority(cues[j-1].State)<Priority(state)){
                     cues[j]=cues[j-1];j--;
                 }
-                cues[j]=new Cue{Direction=t.LastDirection,Bearing=heading+t.RelativeBearing*Mathf.Deg2Rad,
+                Mark icon=!source.Classify?Mark.Other:unit is Aircraft?Mark.Air:unit is Ship?Mark.Sea:
+                    label=="RDR"?Mark.Radar:Mark.Other;
+                cues[j]=new Cue{Direction=t.LastDirection,Bearing=heading+t.RelativeBearing*Mathf.Deg2Rad,Icon=icon,
                     State=state,Code=string.IsNullOrEmpty(label)?"U":label};
             }
             return count;
@@ -177,7 +182,7 @@ namespace CnoExtensions
                 }
                 if(flightPanel.ReserveLabel(2,null))return;
             }
-            if(emitters && !flash.ReserveLabel(1,text))steady.ReserveLabel(4,text);
+            if(emitters && !flash.ReserveLabel(1,text) && !steady.ReserveLabel(4,text))art.Warm(steady);
         }
         public void Hide(){
             HasContacts=false;
@@ -190,7 +195,7 @@ namespace CnoExtensions
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
             canvas=null;steady=flash=flightPanel=null;pulse=null;
             currentFont=null;
-            text.Clear();flightVisible=false;
+            text.Clear();art.Clear();flightVisible=false;
             profiles.Clear();weapons.Clear();mask.Clear();azimuthLabels.Clear();
         }
         public static bool Visible(Aircraft ac){
@@ -218,6 +223,7 @@ namespace CnoExtensions
             bool warnings=flight!=null;
             if(flight!=null && !flight.MissileAlert && (flares<0 || flares>8))flight=null;
             if(canvas && currentFont!=font)Release();
+            text.Face=EmitterFont;
             if(count==0 && flight==null){
                 Hide();
                 if(source!=null || warnings)Prepare(font,source!=null,warnings);
@@ -267,7 +273,7 @@ namespace CnoExtensions
         void Draw(){
             float pixel=strokePixel;
             steady.Begin(pixel);flash.Begin(pixel);
-            float thin=Mathf.Max(2f,1.25f*pixel),heavy=Mathf.Max(2.5f,1.5f*pixel);
+            float thin=Mathf.Max(1.5f,1.05f*pixel),heavy=thin;
             int drawn=0;
             bool launch=false;
             for(int i=0;view.Valid && i<visibleCount && drawn<positions.Length;i++){
@@ -282,12 +288,12 @@ namespace CnoExtensions
                 Color ink=z==Zone.Unknown?Unknown:z==Zone.Outside?Green:z==Zone.Inside?Amber:Red;
                 Vector2 d=edge?arrow*(-1):new Vector2(0,-1);
                 mask.Focus(pos,d);
-                float end=edge && Mathf.Abs(d.x)>.6f?44:az?30:42;
+                float end=edge?39:30;
                 if(z==Zone.Inside){
-                    for(int k=0;k<5;k++)Ray(pos,d,end+k*17,10,ink,thin);
+                    for(int k=0;k<2;k++)Ray(pos,d,end+k*32f/3,16f/3,ink,thin);
                 }else if(z==Zone.Unknown){
-                    Ray(pos,d,end,5,ink,5);
-                }else Ray(pos,d,end,z==Zone.Outside?40:120,ink,z==Zone.Outside?thin:heavy);
+                    Ray(pos,d,end,4,ink,3);
+                }else Ray(pos,d,end,z==Zone.Outside?8:68f/3,ink,thin);
                 Panel p=z==Zone.Launch?flash:steady;
                 launch|=z==Zone.Launch;
                 float x=pos.x,y=pos.y;
@@ -299,22 +305,33 @@ namespace CnoExtensions
                     mask.Line(p,x-32,y+21,x+32,y+21,ink,thin);
                     if(side!=0)Chevron(p,pos,new Vector2(side,0),62,ink,thin);
                 }else if(edge){
-                    Chevron(p,pos,arrow,40,ink,heavy);
-                    if(critical)Chevron(p,pos,arrow,52,ink,heavy);
+                    Chevron(p,pos,arrow,28,ink,heavy);
+                    if(critical)Chevron(p,pos,arrow,39,ink,heavy);
                 }else{
+                    bool sprite=(cue.Icon==Mark.Air || cue.Icon==Mark.Radar) &&
+                        art.Draw(p,cue.Icon==Mark.Air,pos,mask.Label(x,y,15,ink));
                     for(int s=-1;s<=1;s+=2){
-                        for(int t=-1;t<=1;t+=2){
-                            mask.Line(p,x+s*11,y+t*23,x+s*25,y+t*23,ink,heavy);
-                            mask.Line(p,x+s*25,y+t*23,x+s*25,y+t*9,ink,heavy);
+                        if(cue.Icon==Mark.Sea){
+                            mask.Line(p,x+s*6,y-12,x+s*12,y-12,ink,thin);
+                            mask.Line(p,x+s*12,y-12,x+s*12,y-6,ink,thin);
+                            mask.Line(p,x+s*15,y-3,x+s*9,y+8,ink,thin);
+                        }else if(!sprite)for(int t=-1;t<=1;t+=2){
+                            mask.Line(p,x+s*8,y+t*16,x+s*16,y+t*16,ink,thin);
+                            mask.Line(p,x+s*16,y+t*16,x+s*16,y+t*8,ink,thin);
                         }
-                        if(critical)mask.Line(p,x+s*9,y-32,x,y-26,ink,heavy);
+                        if(critical)mask.Line(p,x+s*8,y-26,x,y-21,ink,thin);
                     }
-                    y+=44;
+                    if(cue.Icon==Mark.Sea){
+                        mask.Line(p,x-9,y+8,x+9,y+8,ink,thin);
+                        mask.Line(p,x-13,y+14,x+13,y+14,ink,thin);
+                    }
+                    y+=32;
                 }
-                p.Center(450+x,450+y,az?126:78,26,code,mask.Label(x,y,code.Length*8,ink));
+                p.Center(450+x,450+y,az?126:78,19,code,mask.Label(x,y,code.Length*6,ink));
                 text.Apply(p);
             }
             mask.Unfocus();
+            art.End();
             steady.End();flash.End();
             if(launch && !flashing){start=Time.unscaledTime;bright=true;pulse.alpha=1;}
             flashing=launch;
