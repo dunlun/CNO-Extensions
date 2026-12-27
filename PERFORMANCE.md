@@ -173,7 +173,19 @@ The dashboard's flight coverage table combines enabled windows from recordings o
 
 ### Multi-display acceptance
 
-Optional offline check: run `python tests/CockpitGlass.py "<game>\NuclearOption_Data\resources.assets"` with UnityPy installed. On Steam 27635720, both sides matched the expected UV area within 0.11% for SFB-81, C-75 and AB-4. The VL-49 outer and center glass matched within 0.64%. This checks the mesh geometry against the CNO-EVIL 1.1.9 rectangles. Live GPU buffer access, material assignment and camera output still require a flight.
+Optional read-only fleet checks (UnityPy and ILSpy CLI, from the project directory):
+
+```powershell
+$assets = "$game\NuclearOption_Data\resources.assets"
+$portal = Join-Path $env:TEMP 'CnoPortalLayout.cs'
+ilspycmd -t CnoEvil.Components.TacScreenPortalMFD "$game\BepInEx\plugins\CNO-EVIL\CNOEVIL.dll" | Set-Content -Encoding utf8 $portal
+python -B tests/FleetAssets.py $assets $portal
+python -B tests/CockpitGlass.py $assets
+```
+
+With 0.14.0.1 and CNO-EVIL 1.2.0, all 14 cockpit prefabs and 23 glass regions passed the fleet check. It compares mesh UV bounds with the dependency's screen rectangles (seven atlas pixels of edge tolerance), checks the native display components, verifies physical HMD references including the shared trainer/A-19 HUD, and checks named SFB-81 and C-75 mounts. Q-4D has a separate aircraft and HUD check. The layout parser expects ILSpy 9.1 formatting. A separate comparison of all 16 page sizes with `FleetTest` found differences below 0.001 page units.
+
+The narrower `CockpitGlass.py` test checks the CI-22 propeller border and split glass geometry. Both sides matched expected UV area within 0.11% for SFB-81, C-75 and AB-4. VL-49 outer and center glass matched within 0.64%. Live GPU buffer access, material assignment, individual loadouts and camera output still require flights.
 
 The report groups enabled windows by build across recordings. A layout is a distinct combination of TSD and RWR slots; two unrelated pages may share the same layout. Missing portal and extension-off windows do not count. The copilot field counts refreshes with an attached display root. Confirm camera output visually.
 
