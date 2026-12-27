@@ -9,30 +9,20 @@ namespace CnoExtensions
     sealed class EmitterArt
     {
         readonly Image[] images=new Image[8];
-        Sprite aircraft,radar;
+        Sprite aircraft;
         Material additive;
         int used,previous;
         bool ready;
 
-        static Sprite Radar<T>(System.Collections.Generic.List<T> defs) where T:UnitDefinition{
-            if(defs!=null)foreach(var def in defs){
-                if(!def)continue;
-                var icon=def.hostileIcon;
-                if(icon && icon.name=="hudIcon_radar_hostile")return icon;
-            }
-            return null;
-        }
         public void Prepare(){
             if(ready)return;
             var assets=GameAssets.i;
-            var book=Encyclopedia.i;
-            if(!assets || !book)return;
+            if(!assets)return;
             ready=true;
             var shader=Shader.Find("UI/AdditiveMasked");
             if(!shader || !shader.isSupported)return;
             additive=new Material(shader);
             aircraft=assets.aircraftSprite;
-            radar=Radar(book.vehicles)??Radar(book.buildings)??Radar(book.otherUnits);
         }
         Image New(Panel panel){
             var image=G.Box("Emitter",panel.transform,new Vector2(.5f,.5f),Vector2.zero,Vector2.one*30,Color.white);
@@ -46,21 +36,20 @@ namespace CnoExtensions
             if(!additive)return;
             for(int i=0;i<4;i++)if(!images[i]){images[i]=New(panel);return;}
         }
-        public bool Draw(Panel panel,bool air,Vector2 pos,Color ink){
+        public bool Draw(Panel panel,Vector2 pos,Color ink){
             Prepare();
-            var sprite=air?aircraft:radar;
-            if(!additive || !sprite)return false;
+            if(!additive || !aircraft)return false;
             var image=images[used];
             if(!image)images[used]=image=New(panel);
             used++;
             var rect=image.rectTransform;
             if(rect.parent!=panel.transform)rect.SetParent(panel.transform,false);
-            if(image.sprite!=sprite){
-                image.sprite=sprite;
-                rect.sizeDelta=Vector2.one*(air?38:29);
+            if(image.sprite!=aircraft){
+                image.sprite=aircraft;
+                rect.sizeDelta=Vector2.one*38;
             }
             // The ink in hudIcon_aircraft is centered at y=50 in a 128px sprite.
-            Vector2 point=new Vector2(pos.x,-pos.y-(air?4:0));
+            Vector2 point=new Vector2(pos.x,-pos.y-4);
             if(rect.anchoredPosition!=point)rect.anchoredPosition=point;
             if(image.color!=ink)image.color=ink;
             if(!image.enabled)image.enabled=true;
@@ -72,7 +61,7 @@ namespace CnoExtensions
         }
         public void Clear(){
             if(additive)Object.Destroy(additive);
-            additive=null;aircraft=radar=null;ready=false;
+            additive=null;aircraft=null;ready=false;
             System.Array.Clear(images,0,images.Length);
             previous=used=0;
         }

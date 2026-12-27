@@ -94,9 +94,6 @@ public class WeaponInfo:UnityEngine.Object{public Role effectiveness=new Role(),
 public class Role{public float antiAir=1,maxRange=5000;}
 public class UnitDefinition:UnityEngine.Object{public GameObject unitPrefab=new GameObject();public string code="FS-12";public Sprite hostileIcon;}
 public class GameAssets:UnityEngine.Object{public static GameAssets i=new GameAssets();public Sprite aircraftSprite=new Sprite{name="hudIcon_aircraft"};}
-public class Encyclopedia:UnityEngine.Object{
- public static Encyclopedia i=new Encyclopedia();public List<UnitDefinition> vehicles,otherUnits,buildings=new List<UnitDefinition>{new UnitDefinition{hostileIcon=new Sprite{name="hudIcon_radar_hostile"}}};
-}
 public enum CameraMode{cockpit}
 public class CameraStateManager:UnityEngine.Object{public static CameraStateManager i=new CameraStateManager();public static CameraMode cameraMode;public Unit followingUnit;}
 public class DynamicMap{public static bool mapMaximized;}
@@ -955,7 +952,7 @@ namespace CnoExtensions{
  Check(icon!=null && icon.sprite==GameAssets.i.aircraftSprite && !icon.raycastTarget,"native aircraft triangle");
  var aircraftEmitter=t.EmitterUnit;
  t.EmitterUnit=new Unit();b.Items[0].Label="RDR";draw();
- Check(icon.enabled && icon.sprite==Encyclopedia.i.buildings[0].hostileIcon,"native radar marker");
+ Check(!icon.enabled && Panel.steady.label=="RDR" && Panel.steady.lines==5,"hollow radar square plus search dot");
  b.Items[0].Label="SAM";draw();Check(!icon.enabled && Panel.steady.lines==9,"SAM not radar");
  t.EmitterUnit=new Ship();b.Items[0].Label="NAV";draw();
  Check(!icon.enabled && Panel.steady.label=="NAV" && Panel.steady.lines==9,"sea brackets");

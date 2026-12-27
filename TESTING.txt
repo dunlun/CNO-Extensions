@@ -1,4 +1,4 @@
-CNO Extensions 0.13.0.5 | Nuclear Option | Windows development build
+CNO Extensions 0.13.0.6 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.13.0.5]
-       Development build 0.13.0.5 ready
+       Loading [CNO Extensions 0.13.0.6]
+       Development build 0.13.0.6 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -50,7 +50,7 @@ Short check before a longer flight
      the next launch. No combat or online session is required.
 
 Extended checklist by feature
-  - HMD: compare the air triangle and RDR sprite with native markers.
+  - HMD: check the native air triangle and a hollow square above RDR.
     Check for black boxes, stale icons, duplicate IDs and sea bracket size.
     Verify U uses neutral corners. Check small IDs against bright sky, the
     overlap fade and short stems. Try a

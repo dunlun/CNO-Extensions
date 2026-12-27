@@ -308,10 +308,12 @@ namespace CnoExtensions
                     Chevron(p,pos,arrow,28,ink,heavy);
                     if(critical)Chevron(p,pos,arrow,39,ink,heavy);
                 }else{
-                    bool sprite=(cue.Icon==Mark.Air || cue.Icon==Mark.Radar) &&
-                        art.Draw(p,cue.Icon==Mark.Air,pos,mask.Label(x,y,15,ink));
+                    bool sprite=cue.Icon==Mark.Air && art.Draw(p,pos,mask.Label(x,y,15,ink));
                     for(int s=-1;s<=1;s+=2){
-                        if(cue.Icon==Mark.Sea){
+                        if(cue.Icon==Mark.Radar){
+                            mask.Line(p,x-14,y+s*14,x+14,y+s*14,ink,thin);
+                            mask.Line(p,x+s*14,y-14,x+s*14,y+14,ink,thin);
+                        }else if(cue.Icon==Mark.Sea){
                             mask.Line(p,x+s*6,y-12,x+s*12,y-12,ink,thin);
                             mask.Line(p,x+s*12,y-12,x+s*12,y-6,ink,thin);
                             mask.Line(p,x+s*15,y-3,x+s*9,y+8,ink,thin);
