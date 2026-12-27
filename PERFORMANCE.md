@@ -153,6 +153,12 @@ On supported hardware, a first-use icon now requests asynchronous GPU readback, 
 
 The follow-up contained 18 windows, 24,281 intervals in 261.61 seconds (92.81 FPS), 18.68 µs mean measured plugin time and two intervals over 33.33 ms. The longest measured call took 0.873 ms, including 0.762 ms in stores. No plugin call reached 2 ms. The earlier peaks did not recur in this recording. Conditions differed, and the callback and worker are outside the measured region.
 
+### 0.13.0.4: Open Corners
+
+The five `entry_*_us` fields (resolve, setup, mask, flight, draw) split the same slowest HMD acquisition in each window. Resolve includes initial countermeasure preparation; draw includes final canvas activation. Camera motion between receiver samples is charged to `hmd_frame`. Check both while turning and zooming. Instrument bounds and receiver data still refresh at the display rate.
+
+The preceding 0.13.0.3 FS-12 log had two runs, 18,802 measured intervals, 12 entries and 895 continuing updates. The slowest entry was 2.088 ms inside a 3.022 ms plugin call. Only one measured call reached 2 ms. The two runs had different workloads; only the first had busy samples.
+
 ### 0.13.0.2: FS-12 combat baseline for 0.13.0.3
 
 The December 27 recording session included 15,285 enabled intervals (172.67 s), 698 busy refreshes and six HMD entries. The two plugin calls above 2 ms took 3.588 and 2.287 ms, with HMD entry stages of 2.210 and 2.094 ms. The 798 continuing HMD refreshes averaged 152.46 µs. The separate 14.05 s disabled segment had a different workload and cannot establish the FPS cost.

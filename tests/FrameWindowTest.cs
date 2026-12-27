@@ -57,11 +57,16 @@ class FrameWindowTest {
         for(int i=0;i<1500;i++){
             w.Timer.Begin(time);
             w.Timer.Mark("weapon_name",time+12);
-            if(i<3)w.Timer.Contacts(time+12+(i==0?2300:i*100),i==0);
+            if(i==0){
+                w.Timer.Resolved(time+112);w.Timer.Prepared(time+312);
+                w.Timer.Projected(time+612);w.Timer.Warnings(time+1012);
+            }
+            if(i<4)w.Timer.Contacts(time+12+(i==0?2300:i*100),i==0||i==3);
             line=w.Record(time+=10000,i==0?2400:300,true,"FS-12",33,40);
         }
         Check(line.Contains("peak_stage=hmd_entry stage_us=2300.0"));
-        Check(line.Contains("hmd_entries=1 entry_peak_us=2300.0 hmd_repeats=2 repeat_peak_us=200.0 repeat_us=150.0"));
+        Check(line.Contains("entry_resolve_us=100.0 entry_setup_us=200.0 entry_mask_us=300.0 entry_flight_us=400.0 entry_draw_us=1300.0"));
+        Check(line.Contains("hmd_entries=2 entry_peak_us=2300.0 hmd_repeats=2 repeat_peak_us=200.0 repeat_us=150.0"));
         for(int i=0;i<1500;i++){
             w.Timer.Begin(time);
             line=w.Record(time+=10000,20,true,"FS-12",33,40);

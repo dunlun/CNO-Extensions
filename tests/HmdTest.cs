@@ -17,7 +17,7 @@ namespace UnityEngine {
  public static float Dot(Vector2 a,Vector2 b){return a.x*b.x+a.y*b.y;}
  public static Vector2 operator+(Vector2 a,Vector2 b){return new Vector2(a.x+b.x,a.y+b.y);}
  }
- public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return (float)Math.Sqrt(x*x+y*y+z*z);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}public static bool operator!=(Vector3 a,Vector3 b){return a.x!=b.x;}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
+ public struct Vector3{public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;} public float magnitude{get{return (float)Math.Sqrt(x*x+y*y+z*z);}} public Vector3 ToLocalPosition(){return this;}public static Vector3 operator-(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}public static bool operator!=(Vector3 a,Vector3 b){return !(a==b);}public static bool operator==(Vector3 a,Vector3 b){return a.x==b.x&&a.y==b.y&&a.z==b.z;}public override bool Equals(object x){return false;}public override int GetHashCode(){return 0;}}
  public struct Color{public float a;public static implicit operator Color(Color32 x){return new Color{a=1};}}
  public class Renderer:Object{
   public bool enabled=true,activeInHierarchy=true;
@@ -29,6 +29,7 @@ namespace UnityEngine {
  }
  public struct Color32{public byte a;public Color32(int r,int g,int b,int alpha){a=(byte)alpha;}}
  public static class Mathf{public const float Deg2Rad=.01745329252f,Rad2Deg=1/Deg2Rad;
+ public const float PI=(float)Math.PI;
  public static float Clamp01(float a){return Math.Max(0,Math.Min(1,a));}
  public static float Sqrt(float a){return (float)Math.Sqrt(a);}
  public static float Abs(float a){return Math.Abs(a);}
@@ -36,7 +37,7 @@ namespace UnityEngine {
  public static float Atan2(float a,float b){return (float)Math.Atan2(a,b);}
  public static float Cos(float a){return (float)Math.Cos(a);}public static float Sin(float a){return (float)Math.Sin(a);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Min(float a,float b){return Math.Min(a,b);}public static float Repeat(float a,float b){return a-(float)Math.Floor(a/b)*b;}}
  public class GameObject:Object{public int scans;public GameObject(params object[] o){}public T GetComponent<T>() where T:new(){return new T();}public T AddComponent<T>() where T:new(){return new T();}public void GetComponentsInChildren<T>(bool b,List<T> l){scans++;}}
- public class Transform{public Vector3 position,localScale,forward;}public class RectTransform{}
+ public class Transform{public Vector3 position,localScale,forward,right,up;}public class RectTransform{}
  public class Canvas:Object{public RenderMode renderMode;public Transform transform=new Transform();public int sortingOrder;public bool enabled;public GameObject gameObject;}
  public class CanvasGroup{public float alpha;public bool blocksRaycasts;}
  public enum RenderMode{ScreenSpaceOverlay}
@@ -77,6 +78,9 @@ public enum CameraMode{cockpit}
 public class CameraStateManager:UnityEngine.Object{public static CameraStateManager i=new CameraStateManager();public static CameraMode cameraMode;public Unit followingUnit;}
 public class DynamicMap{public static bool mapMaximized;}
 namespace NuclearOption.PhysicalHUD{public class PhysicalHUDRoot:UnityEngine.Object{public static PhysicalHUDRoot i=new PhysicalHUDRoot();public bool isActiveAndEnabled=true;public Aircraft CurrentAircraft;public PhysicalHUDRoot HUDOverlayCamera{get{return this;}}
+ public PhysicalHUDRoot MainCamera{get{return this;}}
+ public Transform transform=new Transform{right=new Vector3(1,0,0),up=new Vector3(0,1,0),forward=new Vector3(0,0,1)};
+ public float fieldOfView=90;
  public List<Renderer> parts=new List<Renderer>();
  public void GetComponentsInChildren<T>(bool include,List<T> results){results.Clear();results.AddRange((List<T>)(object)parts);}
  public int projections;
@@ -86,7 +90,7 @@ namespace CnoEvil.Patches{class UnitMapIcon_UpdateIcon_Patch{public static bool 
 public class Missile:Unit{}
 public class Ship:Unit{}
 namespace CnoEvil.Components{
- public class RwrThreatEntry{public bool IsActiveSeeker;public float SignalStrength01,RelativeBearing;public RwrThreatState State;public Unit EmitterUnit;}
+  public class RwrThreatEntry{public bool IsActiveSeeker;public float SignalStrength01,RelativeBearing;public Vector3 LastDirection=new Vector3(0,0,1);public RwrThreatState State;public Unit EmitterUnit;}
  public class PhysRWRReceiver:UnityEngine.Object{
   public static PhysRWRReceiver current;
   public static PhysRWRReceiver Get(Aircraft ac){return current;}
@@ -156,8 +160,8 @@ namespace CnoExtensions{
  float length=(float)Math.Sqrt((a-c)*(a-c)+(b-d)*(b-d));
  if(lines++==0)first=length;
  if(ink.a==.4f)dimLength+=length;else if(ink.a!=1)throw new Exception("alpha");
-  if(!flightCue&&(a<0||a>900||b<0||b>900||c<0||c>900||d<0||d>900))throw new Exception("clipped hook");}
-  public void Center(float x,float y,float w,float h,string s,Color c){if(flightCue && y==586)warningSize=h;if(cockpit){this.x=x;this.y=y;}else if(Math.Abs(Math.Sqrt((x-450)*(x-450)+(y-450)*(y-450))-385)>.001)throw new Exception("radius");alpha=c.a;label=s;text++;}}
+  if(!flightCue&&!cockpit&&(Math.Abs(a-450)>1280||Math.Abs(c-450)>1280||Math.Abs(b-450)>720||Math.Abs(d-450)>720))throw new Exception("offscreen stroke");}
+  public void Center(float x,float y,float w,float h,string s,Color c){if(flightCue && y==586)warningSize=h;this.x=x;this.y=y;if(!cockpit&&!flightCue&&!(Math.Abs(x-450)+w/2<=1280 && Math.Abs(y-450)+h/2<=720))throw new Exception("offscreen ID");alpha=c.a;label=s;text++;}}
   class Test{
   static void Check(bool ok,string s){if(!ok)throw new Exception(s);}
  static void MaskTest(){
@@ -917,9 +921,9 @@ namespace CnoExtensions{
   Check(def.unitPrefab.scans==0,"bearing fix without range scan");
   track.LastKnownFromFix=false;
  track.LastKnownGlobalPosition=new Vector3(7000,0,0);draw();
- Check(Panel.steady.label=="12"&&Panel.steady.first==40&&Panel.steady.lines==5,"far");
+ Check(Panel.steady.label=="12"&&Panel.steady.first==40&&Panel.steady.lines==9,"far");
  track.LastKnownGlobalPosition=new Vector3(5000,0,0);draw();Check(Panel.steady.first==5,"threshold");
-  track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==9&&Panel.steady.first==10,"inside");
+  track.LastKnownGlobalPosition=new Vector3(4000,0,0);draw();Check(Panel.steady.lines==13&&Panel.steady.first==10,"inside");
   Check(def.unitPrefab.scans==1,"one deferred scan for eligible searches");
   h.Sample(own,null,null);Check(!h.HasContacts,"contact gap resets first sample");
  track.HasRecentPreciseContact=false;draw();Check(Panel.steady.first==5,"stale");
@@ -928,23 +932,60 @@ namespace CnoExtensions{
  t.State=RwrThreatState.Track;draw();Check(Panel.steady.first==120&&Panel.flash.text==0,"lock");
  t.State=RwrThreatState.MissileGuidance;draw();Check(Panel.steady.lines==1&&Panel.flash.label=="U","launch");
  var parts=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i.parts;
- parts.Add(new Renderer{min=new Vector3(-10,-310,1),max=new Vector3(10,-290,1)});
- parts.Add(new Renderer{min=new Vector3(-10,-300,1),max=new Vector3(10,-280,1)});
- parts.Add(new Renderer{min=new Vector3(-10,-390,1),max=new Vector3(10,-380,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-110,1),max=new Vector3(10,-90,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,-100,1),max=new Vector3(10,-80,1)});
+ parts.Add(new Renderer{min=new Vector3(-10,43,1),max=new Vector3(10,48,1)});
  Time.unscaledTime=1;draw();
- Check(Math.Abs(Panel.steady.dimLength-42)<.001 && Panel.flash.alpha==.4f && Panel.flash.lines==6,"overlap");
+ Check(Math.Abs(Panel.steady.dimLength-42)<.001 && Panel.flash.alpha==.4f && Panel.flash.lines==10,"overlap");
  foreach(var part in parts)part.enabled=false;
  draw();Check(Panel.steady.dimLength==0&&Panel.flash.alpha==1,"restore");
  parts.Clear();Time.unscaledTime=2;
  t.EmitterUnit.friend=true;var canvas=(Canvas)typeof(HmdContacts).GetField("canvas",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(h);draw();Check(!canvas.enabled,"friend");
  t.EmitterUnit.friend=false;track.tier=IdentTier.High;b.Classify=true;
- for(int i=-360;i<=360;i++){t.RelativeBearing=i;draw();Check(Panel.flash.text==1,"rotation");}
+ var hudRoot=NuclearOption.PhysicalHUD.PhysicalHUDRoot.i;
+ hudRoot.CurrentAircraft=own;CameraStateManager.i.followingUnit=own;
+ t.LastDirection=new Vector3(.5f,.25f,1);draw();
+ Check(Math.Abs(Panel.flash.x-810)<.01 && Math.Abs(Panel.flash.y-314)<.01,"camera projection");
+ hudRoot.fieldOfView=60;h.Frame(own);Check(Panel.flash.x>1000,"zoom between samples");
+ hudRoot.fieldOfView=90;
+ hudRoot.transform.right=new Vector3(0,0,-1);hudRoot.transform.forward=new Vector3(1,0,0);
+ h.Frame(own);Check(Panel.flash.x<0 && Panel.flash.lines==4,"turn right moves cue to left edge");
+ hudRoot.transform.right=new Vector3(1,0,0);hudRoot.transform.forward=new Vector3(0,0,1);
+ hudRoot.transform.right=new Vector3(0,1,0);hudRoot.transform.up=new Vector3(-1,0,0);
+ h.Frame(own);Check(Math.Abs(Panel.flash.x-630)<.01 && Math.Abs(Panel.flash.y-854)<.01,"roll and upright ID offset");
+ hudRoot.transform.right=new Vector3(1,0,0);hudRoot.transform.up=new Vector3(0,1,0);
+ hudRoot.transform.forward=new Vector3(0,.6f,.8f);hudRoot.transform.up=new Vector3(0,.8f,-.6f);
+ t.LastDirection=hudRoot.transform.forward;draw();
+ Check(Panel.flash.x==450 && Panel.flash.y==494,"look directly at elevated emitter");
+ hudRoot.transform.up=new Vector3(0,1,0);hudRoot.transform.forward=new Vector3(0,0,1);
+ t.LastDirection=new Vector3(0,0,-1);draw();
+ Check(Panel.flash.x>1500 && Panel.flash.lines==4,"rear lock stays off center");
+ t.LastDirection=new Vector3(float.NaN,0,0);draw();
+ Check(Panel.flash.label=="12 AZ" && Panel.flash.y>1000,"bearing only");
+ for(int i=-360;i<=360;i++){
+  t.RelativeBearing=i;t.LastDirection=new Vector3(Mathf.Sin(i*Mathf.Deg2Rad),0,Mathf.Cos(i*Mathf.Deg2Rad));
+  draw();Check(Panel.flash.text==1,"rotation");
+ }
  var entries=new RwrThreatEntry[256];for(int i=0;i<256;i++)entries[i]=new RwrThreatEntry{EmitterUnit=new Aircraft{track=track,definition=def},RelativeBearing=i*47%360,SignalStrength01=i/256f,State=RwrThreatState.Search};
+ foreach(var e in entries)e.LastDirection=new Vector3(Mathf.Sin(e.RelativeBearing*Mathf.Deg2Rad),0,Mathf.Cos(e.RelativeBearing*Mathf.Deg2Rad));
  Action step=()=>{b.Clear();b.Classify=true;foreach(var e in entries)b.Add(e,"AIR");b.Add(t,"AIR");draw();};
  for(int i=0;i<100;i++)step();Check(b.Count==24&&b.Items[0].Threat==t&&Panel.steady.text==7&&Panel.flash.text==1,"capacity");
  var clock=System.Diagnostics.Stopwatch.StartNew();long start=GC.GetAllocatedBytesForCurrentThread();
  for(int i=0;i<10000;i++)step();
  long alloc=GC.GetAllocatedBytesForCurrentThread()-start;clock.Stop();
+ Check(alloc==0,"HMD refresh allocations");
  Console.WriteLine("Passed; 10000 x 257 simulated inputs, {0} ms, {1} allocated bytes (mock renderer)",clock.ElapsedMilliseconds,alloc);
+ int beforeScans=def.unitPrefab.scans,projections=hudRoot.projections;
+ start=GC.GetAllocatedBytesForCurrentThread();
+ for(int i=0;i<10000;i++){
+  float a=i*.01f;
+  hudRoot.transform.forward=new Vector3(Mathf.Sin(a),0,Mathf.Cos(a));
+  hudRoot.transform.right=new Vector3(Mathf.Cos(a),0,-Mathf.Sin(a));
+  h.Frame(own);
+  Check(Panel.flash.text==1 && Panel.steady.text<=7,"turning contact limit");
+ }
+ Check(GC.GetAllocatedBytesForCurrentThread()==start && def.unitPrefab.scans==beforeScans && hudRoot.projections==projections,"camera-only work");
+ DynamicMap.mapMaximized=true;h.Frame(own);Check(!canvas.enabled&&!h.HasContacts,"hide during map");
+ Console.WriteLine("Open Corners: pitch, roll, zoom, rear, AZ, map and 10000 allocation-free camera updates passed");
  }}
 }

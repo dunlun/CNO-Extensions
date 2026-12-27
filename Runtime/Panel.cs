@@ -19,8 +19,8 @@ namespace CnoExtensions
                 var source=label.font?label.font.material:null;
                 if(!source || !source.HasProperty("_OutlineWidth") || !source.HasProperty("_OutlineColor"))return;
                 edge=new Material(source);
-                edge.SetFloat("_OutlineWidth",.14f);
-                edge.SetColor("_OutlineColor",new Color32(6,15,20,210));
+                edge.SetFloat("_OutlineWidth",.23f);
+                edge.SetColor("_OutlineColor",new Color32(6,15,20,240));
                 edge.EnableKeyword("OUTLINE_ON");
             }
             if(edge && label.fontSharedMaterial!=edge)label.fontSharedMaterial=edge;

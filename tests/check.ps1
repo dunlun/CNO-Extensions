@@ -19,6 +19,10 @@ try{
     $tracks=Get-Content "$PSScriptRoot\..\Runtime\TrackData.cs" -Raw
     $src+="`n"+$tracks.Substring($tracks.IndexOf('namespace CnoExtensions'),$tracks.IndexOf('sealed partial class Instruments')-$tracks.IndexOf('namespace CnoExtensions'))+'}'
     $src+="`n"+(Get-Content "$PSScriptRoot\..\Runtime\FlightCues.cs" -Raw -Encoding UTF8).Replace("using UnityEngine;","")
+    foreach($part in 'FrameWindow','HmdView'){
+        $body=Get-Content "$PSScriptRoot\..\Runtime\$part.cs" -Raw -Encoding UTF8
+        $src+="`n"+$body.Substring($body.IndexOf('namespace CnoExtensions')).Replace('CultureInfo.InvariantCulture','System.Globalization.CultureInfo.InvariantCulture')
+    }
     $src+="`n"+(Get-Content "$PSScriptRoot\..\Runtime\Ifrit.cs" -Raw -Encoding UTF8).Replace("using UnityEngine;","").Replace("using System;","").Replace("using System.Globalization;","")
     # Fuel and navigation fields are unused in this extracted section.
     Set-Content -LiteralPath $sample -Value ("#pragma warning disable 0649,0414,0169`n"+$src) -Encoding UTF8

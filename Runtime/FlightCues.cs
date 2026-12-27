@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CnoExtensions
 {
-    // Same 1440p reference coordinates and bearing convention as the A12 hooks.
+    // Missile spearheads retain aircraft-relative bearings on the 1440p canvas.
     sealed class FlightCues
     {
         static readonly Color Amber=new Color32(255,202,96,255),

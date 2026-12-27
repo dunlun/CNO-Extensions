@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.13.0.3")]
+[assembly: AssemblyVersion("0.13.0.4")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.3")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.13.0.4")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -82,7 +82,7 @@ namespace CnoExtensions
             framesSetting = Config.Bind("Display", "Separators", true, "Draw side panel separators.");
             fontSetting = Config.Bind("Display", "CockpitFont", true, "Use Chakra Petch SemiBold on cockpit displays.");
             iconSetting = Config.Bind("Display","HmdIcons",true,"Show a distinct physical HMD icon for the selected countermeasure.");
-            contactsSetting=Config.Bind("Display","HmdContacts",true,"Show aircraft-relative RWR bearings on the physical HMD.");
+            contactsSetting=Config.Bind("Display","HmdContacts",true,"Show head-tracked receiver directions on the physical HMD.");
             beamSetting=Config.Bind("Display","RWRBeams",true,"Green perpendicular references for missile bearings or a primary radar lock before launch.");
             flightSetting=Config.Bind("Display","HmdFlight",true,"Low flare warning, missile count and directional missile chevrons.");
             weaponNameSetting=Config.Bind("Display","HmdWeaponName",true,"Use the full weapon designation alongside the native HMD weapon sprite and ammo.");
@@ -103,7 +103,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.13.0.3 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.13.0.4 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -465,8 +465,8 @@ namespace CnoExtensions
                         if(flight.HmdMissiles){
                             int[] cm=flight.Countermeasures(ac);
                             contacts.Sample(ac,source,font,flight,
-                                PlayerSettings.hudWeapons==0 && flight.SelectedCM==0?cm[0]:-1);
-                        }else contacts.Sample(ac,source,font);
+                                PlayerSettings.hudWeapons==0 && flight.SelectedCM==0?cm[0]:-1,hadContacts?null:perf);
+                        }else contacts.Sample(ac,source,font,null,-1,hadContacts?null:perf);
                     }
                     catch(Exception e){ContactError(e);}
                     if(perf!=null && contacts.HasContacts)perf.Timer.Contacts(Clock.GetTimestamp(),!hadContacts);

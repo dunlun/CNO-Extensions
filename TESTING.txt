@@ -1,4 +1,4 @@
-CNO Extensions 0.13.0.3 | Nuclear Option | Windows development build
+CNO Extensions 0.13.0.4 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -27,8 +27,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.13.0.3]
-       Development build 0.13.0.3 ready
+       Loading [CNO Extensions 0.13.0.4]
+       Development build 0.13.0.4 ready
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
@@ -112,8 +112,8 @@ Extended checklist by feature
     No old ammunition or duplicated overlays should remain.
   - With two TSDs, zoom one while turning and climbing. Check smooth
     motion at both ranges and terrain alignment after switching pages.
-  - HMD: check bearing lines, hooks and labels crossing native instruments.
-    Overlaps should retain 40% opacity and clear immediately on separation.
+  - HMD: check lines, corners and labels crossing native instruments.
+    Overlaps should retain 40% opacity and clear on the next display refresh.
   - Sweep power from idle to full. Check dial tick alignment, moving
     needles and fuel/throttle percentages. Compare all four VL-49
     turbine panels and the EW-25 commanded and actual nozzle angles.
@@ -220,7 +220,7 @@ Extended checklist by feature
     identification permits, and the total in both red warning phases.
     On VL-49 the SRC field changes to MSL when missiles are detected.
     Guidance alone should never invent a missile count.
-  - Check the edges of diagonal HMD hooks and bearing lines against sky
+  - Check the edges of HMD arrows, corners and bearing lines against sky
     and terrain during a slow turn. Look for jagged steps, shimmer, gaps
     at the tips or breaks where lines cross dimmed areas.
   - KR-67 and CI-22: TSD shows heading, speed, altitude; RWR shows SRCH / LOCK /
@@ -235,9 +235,13 @@ Extended checklist by feature
     Repeat while cycling pages, closing the camera, and toggling the mod.
     CameraRWR = false disables only the temporary page.
   - Rotate through contacts at the heading, speed, altitude, weapon and
-    countermeasure readouts. Check that overlapping A12 markings fade
+    countermeasure readouts. Check that overlapping corner markings fade
     and recover as you turn, including at different zoom settings.
-  - Physical cockpit HMD: compare contact bearings with RWR, nose up.
+  - Open Corners: pan left/right, look up/down and zoom. Check that
+    emitter IDs stay upright and edge arrows turn into brackets when
+    looking toward the measured direction. Check rear contacts never
+    appear centered while looking forward. AZ is a horizontal cue only.
+    The cockpit RWR and missile spearheads stay aircraft-relative.
     Check up to eight separated contacts, including a confirmed FS-12 (12).
     Lower identification quality should leave class labels or U.
     Short solid green means outside estimated range, dashed amber inside.

@@ -11,14 +11,16 @@ namespace CnoExtensions
         struct Box { public float left,right,top,bottom; }
         readonly List<Renderer> instruments=new List<Renderer>(128);
         readonly List<Box> boxes=new List<Box>(64);
+        readonly List<Box> nearby=new List<Box>(32);
+        bool focused;
         float nextScan;
         PhysicalHUDRoot root;
 
         public void Clear(){
-            instruments.Clear();boxes.Clear();root=null;nextScan=0;
+            instruments.Clear();boxes.Clear();nearby.Clear();focused=false;root=null;nextScan=0;
         }
         public void Sample(float scale){
-            boxes.Clear();
+            boxes.Clear();focused=false;
             var live=PhysicalHUDRoot.i;
             if(!live || scale<=0)return;
             if(root!=live || Time.unscaledTime>=nextScan){
@@ -46,14 +48,24 @@ namespace CnoExtensions
                     l=Mathf.Min(l,x);right=Mathf.Max(right,x);
                     t=Mathf.Min(t,y);b=Mathf.Max(b,y);
                 }
-                // Ignore full-field surfaces and anything outside the contact band.
-                if(behind || right-l>750 || b-t>750 || right< -455 || l>455 || b< -455 || t>455 ||
-                   (l> -135 && right<135 && t> -135 && b<135))continue;
+                // Open corners can cross the center and either screen edge.
+                if(behind || right-l>750 || b-t>750 || right< -w*.5f || l>w*.5f ||
+                   b< -h*.5f || t>h*.5f)continue;
                 boxes.Add(new Box{left=l-6,right=right+6,top=t-6,bottom=b+6});
             }
         }
-        public Color Label(float x,float y,float half,Color ink){
+        // Filter once per emitter before clipping its individual corner strokes.
+        public void Focus(Vector2 p,Vector2 d){
+            float left=p.x+Mathf.Min(-80,d.x*168),right=p.x+Mathf.Max(80,d.x*168);
+            float top=p.y+Mathf.Min(-80,d.y*168),bottom=p.y+Mathf.Max(80,d.y*168);
+            nearby.Clear();
             foreach(var b in boxes)
+                if(bottom>=b.top && top<=b.bottom && right>=b.left && left<=b.right)nearby.Add(b);
+            focused=true;
+        }
+        public void Unfocus(){focused=false;}
+        public Color Label(float x,float y,float half,Color ink){
+            foreach(var b in focused?nearby:boxes)
                 if(x+half>=b.left && x-half<=b.right && y+14>=b.top && y-14<=b.bottom){
                     ink.a*=.4f;break;
                 }
@@ -72,7 +84,7 @@ namespace CnoExtensions
             // Merge overlapping intervals so multiple instruments cannot compound the fade.
             while(start<1){
                 float first=1,last=1;
-                foreach(var b in boxes){
+                foreach(var b in focused?nearby:boxes){
                     // Keep equal edges for horizontal and vertical strokes.
                     if(bottom<b.top || top>b.bottom || right<b.left || left>b.right)continue;
                     float a=start,z=1;
