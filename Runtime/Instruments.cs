@@ -124,8 +124,7 @@ namespace CnoExtensions
         public readonly ContactBuffer Contacts=new ContactBuffer();
         public readonly OpenScope Picture=new OpenScope();
         public bool Enhanced,HmdMissiles;
-        float launchUntil, flashStart;
-        HashSet<Unit> guiding=new HashSet<Unit>(), previous=new HashSet<Unit>();
+        float flashStart;
         // A heard warning may be backed by the illuminator alone. Count its
         // missile now; use a separate seeker bearing only if one is present.
         readonly Dictionary<Missile,bool> warningContacts=new Dictionary<Missile,bool>();
@@ -134,8 +133,6 @@ namespace CnoExtensions
         {
             sampleTime = -1;
             Plan=null;
-            guiding.Clear();previous.Clear();
-            launchUntil=0;
             MissileAlert=Flash=false;
             Picture.Forget();
             ClearReceiver();
@@ -156,7 +153,7 @@ namespace CnoExtensions
             HasReceiver=false;
             Primary=null;Kind="--";
             Air=Sam=Other=Missiles=Searches=Locks=Guidance=0;
-            Picture.Clear();Contacts.Clear();guiding.Clear();
+            Picture.Clear();Contacts.Clear();
             warningContacts.Clear();
         }
 
@@ -174,8 +171,7 @@ namespace CnoExtensions
             return true;
         }
 
-        // Sample once for all seats, even when the RWR page is closed. Match
-        // CNO's five-second hold on a transition into missile guidance.
+        // Share one receiver pass. A retained strobe can outlive guidance.
         public void SampleWarning(Aircraft ac,bool collect,DroneRwr drone=null)
         {
             if(drone!=null)drone.Begin();
@@ -186,24 +182,30 @@ namespace CnoExtensions
             bool incoming=false;
             HasReceiver=receiver && receiver.isActiveAndEnabled && receiver.AttachedAircraft==ac;
             if(HasReceiver){
+                float now=Time.time;
                 Contacts.Classify=receiver.Capabilities.CanClassifyThreats;
                 // HearsMissile can expire before ActiveThreats drops the old
                 // seeker. Prefer the permitted warning position in that gap.
                 var warnings=MissileWarningModel.GetWarnings(ac);
                 if(warnings!=null)foreach(var warning in warnings.Values){
-                    if(warning==null || !warning.Warned || !warning.HasKinematics || !warning.Missile)continue;
+                    if(warning==null || !warning.Warned || !warning.Missile || warning.Missile.disabled)continue;
                     incoming=true;
-                    bool heard=receiver.HearsMissile(warning.Missile);
-                    warningContacts[warning.Missile]=heard;
                     Missiles++;
-                    if(heard)continue;
+                    // A held alert remains valid after its position expires.
+                    // Prefer a receiver bearing then, never a stale range or trend.
+                    bool useReceiver=!(directions || drone!=null) || !warning.HasPosition ||
+                        !warning.HasKinematics || !MissileWarningModel.KnowsRange(ac,warning.Missile) ||
+                        receiver.HearsMissile(warning.Missile);
+                    warningContacts[warning.Missile]=useReceiver;
+                    if(useReceiver)continue;
+                    Vector3 local=warning.Position.ToLocalPosition();
                     float bearing,distance;
-                    if((directions || drone!=null) && WarningBearing(ac,warning.Position,out bearing,out distance)){
+                    if(WarningBearing(ac,local,out bearing,out distance)){
                         if(drone!=null)drone.Warning(bearing,distance);
                         else {
                             int trend=0;
                             if(Picture.Beams && ac.rb && warning.Velocity.magnitude>0){
-                                var dr=warning.Position-ac.transform.position;
+                                var dr=local-ac.transform.position;
                                 var dv=warning.Velocity-ac.rb.linearVelocity;
                                 float rate=dr.x*dv.x+dr.y*dv.y+dr.z*dv.z;
                                 if(!float.IsInfinity(rate))trend=rate<0?-1:rate>0?1:0;
@@ -213,12 +215,12 @@ namespace CnoExtensions
                     }
                 }
                 foreach(var t in receiver.ActiveThreats){
-                    if(t==null || !t.EmitterUnit)continue;
+                    if(t==null || !t.EmitterUnit || t.EmitterUnit.disabled)continue;
                     if(t.IsActiveSeeker || t.EmitterUnit is Missile){
                         var missile=t.EmitterUnit as Missile;
-                        bool heard;
-                        if(missile && warningContacts.TryGetValue(missile,out heard)){
-                            if(!heard)continue; // Kinematic symbol already placed.
+                        bool useReceiver;
+                        if(missile && warningContacts.TryGetValue(missile,out useReceiver)){
+                            if(!useReceiver)continue; // Kinematic symbol already placed.
                         }else Missiles++;
                         incoming=true;
                         if(drone!=null)drone.Ping(t,"M");
@@ -243,11 +245,10 @@ namespace CnoExtensions
                     if(Primary==null || t.SignalStrength01>Primary.SignalStrength01){Primary=t;Kind=label;}
                     if((collect||enhanced) && t.State!=RwrThreatState.None)Contacts.Add(t,label,enhanced);
                     if(drone!=null && t.State!=RwrThreatState.None)drone.Ping(t,label);
-                    if(t.State!=RwrThreatState.MissileGuidance)continue;
-                    guiding.Add(t.EmitterUnit);
-                    if(!previous.Contains(t.EmitterUnit))launchUntil=Time.time+5f;
+                    if(t.State==RwrThreatState.MissileGuidance &&
+                       now-t.LastGuidanceTime<RwrStateLogic.GuidanceHoldSeconds)incoming=true;
                 }
-            }else launchUntil=0;
+            }
             if(enhanced && HasReceiver){
                 string code=Picture.Resolve(ac,Contacts);
                 if(Picture.PrimaryIndex>=0){
@@ -259,11 +260,9 @@ namespace CnoExtensions
                 Picture.Forget();
                 if(directions && HasReceiver && Missiles>0)Picture.ResolveMissiles();
             }
-            var swap=previous;previous=guiding;guiding=swap;
-            bool active=incoming || Time.time<launchUntil;
-            if(active && !MissileAlert)flashStart=Time.unscaledTime;
-            MissileAlert=active;
-            Flash=active && Mathf.Repeat(Time.unscaledTime-flashStart,.5f)<.25f;
+            if(incoming && !MissileAlert)flashStart=Time.unscaledTime;
+            MissileAlert=incoming;
+            Flash=incoming && Mathf.Repeat(Time.unscaledTime-flashStart,.5f)<.25f;
         }
 
         public void Sample(Aircraft ac,bool collect)

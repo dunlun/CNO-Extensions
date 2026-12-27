@@ -1,6 +1,8 @@
 # CNO Extensions
 
-**0.13.0.8 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.14.0.0 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+
+This development build requires [CNO-EVIL 1.2.0](https://github.com/croezus/CNO-EVIL/releases/tag/v1.2.0). Use matching versions on the host and clients (protocol 13). The extension follows CNO-EVIL's active state. A held missile warning can still contribute to the count after its sensor position expires. Direction then requires a receiver contact. Fresh positions are converted from global coordinates before computing bearing, distance and closure.
 
 **Minimal HMD** is the default. `HmdContacts = false` leaves emitter identification and bearings on the cockpit RWR. Missile warnings, spearheads, low flare alerts, countermeasures, weapon names and native instruments remain available. Existing profiles with `HmdContacts = true` retain the optional overlay until switched off.
 
@@ -23,7 +25,7 @@ Cockpit readings follow Nuclear Option's Metric or Imperial setting automaticall
 
 [Hybrid D](fleet/formation.html) gives the selected track first choice of space. It checks speed and altitude separately, tries small shifts and then uses a thin leader to a nearby pair. Each display remembers usable offsets as contacts move. Symbols stay at their native positions. Up to 16 aircraft can have labels; a fully occupied display can still run out of space. The browser comparison uses simulated tracks.
 
-Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.1.9. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
+Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.2.0. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
 On the SFB-81, C-75 and AB-4, the independent copilot RWR reuses its last image between display updates. Set `[Display]` → `LimitCopilotRendering = false` for continuous camera rendering, or `CopilotRWR = false` to mirror the pilot screen.
 
@@ -77,7 +79,7 @@ With `HmdContacts = true`, the optional A1 overlay uses triangles for aircraft, 
 
 On compact displays such as the KR-67 and CI-22, the TSD keeps heading, airspeed and altitude. The RWR reports searching radars (`SRCH`), hard locks (`LOCK`) and emitters providing missile guidance (`GUIDE`). `TRK` is the sum of locks and guidance. Missile seekers count separately under `MSL`. Rotorcraft keep the hover/cruise indication on the TSD and show `SRCH` on the RWR until a missile warning takes priority.
 
-`CameraRWR` is enabled by default. While the cockpit MISSILE warning is active, a temporary RWR covers the EOTS camera page. It uses the same detected seekers, missile warnings and five-second guidance transition hold as the banner. Search or hard lock alone leaves the camera visible. CNO keeps control of the camera and page selection, including its automatic return when the camera turns off. Select another page normally at any time. Set `CameraRWR = false` to disable this behavior independently.
+`CameraRWR` is enabled by default. While the cockpit MISSILE warning is active, a temporary RWR covers the EOTS camera page. Both follow detected seekers, confirmed missile warnings and active guidance within three seconds of the latest guidance ping. Search or hard lock alone leaves the camera visible. CNO keeps control of the camera and page selection, including its automatic return when the camera turns off. Select another page normally at any time. Set `CameraRWR = false` to disable this behavior independently.
 
 A1 projects the receiver's last measured world direction through the current cockpit view on camera movement or zoom. A direction may contain measurement error or lag. It gives no range or confirmed target position. IDs stay upright beneath the marker and use the same overlay font as missile warnings. Native instrument bounds refresh at the display rate. Overlapping strokes and IDs retain 40% opacity.
 
@@ -105,7 +107,7 @@ The UH-90, SAH-46 and VL-49 use `Runtime/Rotor.png`, the transparent 1200×900 c
 
 ## Historical FS-12 development notes (0.1.x)
 
-Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.1.9. Reference cockpit: FS-12 (`tacScreen_fighter1`), `PortalMFD` preset.
+Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.2.0. Reference cockpit: FS-12 (`tacScreen_fighter1`), `PortalMFD` preset.
 
 ## Установка и управление
 

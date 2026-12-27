@@ -85,7 +85,7 @@ namespace UnityEngine.UI{
  }
 }
 public class FactionHQ:UnityEngine.Object{}
-public class Unit:UnityEngine.Object{public UnitDefinition definition;public TriangulationTrack track;public bool friend;}
+public class Unit:UnityEngine.Object{public UnitDefinition definition;public TriangulationTrack track;public bool friend,disabled;}
 public class Body:UnityEngine.Object{
  public Vector3 value;public int reads;
  public Vector3 linearVelocity{get{reads++;return value;}}
@@ -126,7 +126,7 @@ namespace CnoEvil.Components{
   TMPro.TextMeshPro _physicalText;
   public FlightHUDEWIndicator(Aircraft ac,TMPro.TextMeshPro label){_aircraft=ac;_physicalText=label;}
  }
-  public class RwrThreatEntry{public bool IsActiveSeeker;public float SignalStrength01,RelativeBearing;public Vector3 LastDirection=new Vector3(0,0,1);public RwrThreatState State;public Unit EmitterUnit;}
+  public class RwrThreatEntry{public bool IsActiveSeeker;public float LastGuidanceTime=Time.time,SignalStrength01,RelativeBearing;public Vector3 LastDirection=new Vector3(0,0,1);public RwrThreatState State;public Unit EmitterUnit;}
  public class PhysRWRReceiver:UnityEngine.Object{
   public static PhysRWRReceiver current;
   public static PhysRWRReceiver Get(Aircraft ac){return current;}
@@ -137,14 +137,25 @@ namespace CnoEvil.Components{
   public Missile heard;
   public bool HearsMissile(Missile m){return heard==m;}
  }
+ public struct GlobalPosition{
+  public static Vector3 origin;
+  Vector3 world;
+  public static implicit operator GlobalPosition(Vector3 p){return new GlobalPosition{world=p};}
+  public Vector3 ToLocalPosition(){return world-origin;}
+ }
  public class MissileWarningModel{
-  public bool Warned,HasKinematics;
-  public Missile Missile;public Vector3 Position,Velocity;
+  public bool Warned,HasKinematics,HasPosition=true;
+  public float LastKnown=Time.time;
+  public Missile Missile;public GlobalPosition Position;public Vector3 Velocity;
+  public static bool KnowsRange(Aircraft ac,Missile m){
+   var w=warnings[m];return w.HasKinematics && Time.time-w.LastKnown<=.4f;
+  }
   public static Dictionary<Missile,MissileWarningModel> warnings;
   public static Dictionary<Missile,MissileWarningModel> GetWarnings(Aircraft ac){return warnings;}
  }
 }
 namespace CnoEvil.Core{
+ public static class RwrStateLogic{public const float GuidanceHoldSeconds=3f;}
  public enum IdentTier{Low,Mid,High}public enum RwrThreatState{None,Search,Track,MissileGuidance}
  public class TriangulationTrack{public bool located=true,HasRecentPreciseContact=true,LastKnownFromFix;public float LastKnownTime=1,UncertaintyRadiusMeters=100;public Vector3 LastKnownGlobalPosition;public IdentTier tier=IdentTier.High;}
  class TargetIdentification{public static string GetLabel(Unit u,IdentTier t){return u.definition.code;}public static IdentTier GetTier(TriangulationTrack t){return t.tier;}}
@@ -718,6 +729,17 @@ namespace CnoExtensions{
   var p=new Panel{cockpit=true};
   Action sample=()=>{f.SampleWarning(own,false);p.Begin();f.Picture.Draw(p,200,200,132,f.Flash);};
   sample();Check(f.MissileAlert&&f.Missiles==1&&p.text==1&&Math.Abs(p.x-128.72f)<.01,"relative warning bearing");
+  GlobalPosition.origin=new Vector3(5000,0,20000);
+  own.transform.position=new Vector3(-4880,500,-20020);
+  sample();Check(p.text==1&&Math.Abs(p.x-128.72f)<.01,"origin shift preserves missile geometry");
+  GlobalPosition.origin=new Vector3();own.transform.position=new Vector3(120,500,-20);
+  w.LastKnown=Time.time-.41f;sample();
+  Check(f.MissileAlert&&f.Missiles==1&&p.text==0,"held warning loses stale geometry");
+  w.LastKnown=Time.time;w.HasPosition=false;sample();
+  Check(f.Missiles==1&&p.text==0,"missing position");
+  w.HasPosition=true;m.disabled=true;sample();
+  Check(!f.MissileAlert&&f.Missiles==0&&p.text==0,"destroyed missile");
+  m.disabled=false;
   receiver.heard=m;sample();
   Check(f.MissileAlert && f.Missiles==1 && f.MissileText=="MSL 1" && p.text==0,"illuminator warning, no seeker bearing");
   var drone=new DroneRwr();
@@ -740,18 +762,20 @@ namespace CnoExtensions{
   w.Position=new Vector3(120,1250,-20);sample();
   Check(f.MissileAlert&&f.Missiles==1&&p.ticks==0&&p.text==0,"vertical warning");
   w.Position=new Vector3(float.NaN,0,0);sample();Check(p.text==0,"invalid warning geometry");
-  w.HasKinematics=false;sample();Check(!f.MissileAlert&&f.Missiles==0&&p.text==0,"lost kinematics");
+  w.HasKinematics=false;sample();Check(f.MissileAlert&&f.Missiles==1&&p.text==0,"held count without kinematics");
   w.HasKinematics=true;w.Warned=false;sample();Check(!f.MissileAlert&&f.Missiles==0,"unwarned");
   MissileWarningModel.warnings=null;
-  var guide=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.MissileGuidance};
+  var guide=new RwrThreatEntry{EmitterUnit=new Ship(),State=RwrThreatState.MissileGuidance,LastGuidanceTime=10};
   receiver.ActiveThreats.Add(guide);
   Time.time=10;sample();Check(f.MissileAlert&&p.ticks==0&&f.Missiles==0&&f.MissileWarningText=="MISSILE","guidance alone");
-  Time.time=14.99f;sample();Check(f.MissileAlert,"guidance hold");
-  Time.time=15;sample();Check(!f.MissileAlert,"continuous guidance does not retrigger");
-  guide.State=RwrThreatState.Track;sample();
-  guide.State=RwrThreatState.MissileGuidance;sample();Check(f.MissileAlert,"new guidance transition");
+  Time.time=12.99f;sample();Check(f.MissileAlert,"guidance hold");
+  Time.time=13;sample();Check(!f.MissileAlert,"retained strobe cannot extend guidance");
+  guide.LastGuidanceTime=13;sample();Check(f.MissileAlert,"new guidance ping without state transition");
+  guide.State=RwrThreatState.Track;sample();Check(!f.MissileAlert,"receiver downgrade");
+  guide.State=RwrThreatState.MissileGuidance;guide.EmitterUnit.disabled=true;sample();
+  Check(!f.MissileAlert&&f.Guidance==0&&p.text==0,"destroyed emitter");
   Time.time=0;
-  Console.WriteLine("Missile feed handoff, identity, relative bearing and warning loss passed");
+  Console.WriteLine("Missile feed handoff, origin shift, freshness, destroyed units and 3 s guidance passed");
  }
   static void DroneIdTest(){
    var own=new Aircraft();

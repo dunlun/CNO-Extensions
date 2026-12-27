@@ -1,13 +1,16 @@
-CNO Extensions 0.13.0.8 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.0 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
-  and CNO-EVIL 1.1.9. Those are separate downloads:
+  and CNO-EVIL 1.2.0. Those are separate downloads:
   https://github.com/BepInEx/BepInEx/releases
   https://github.com/croezus/CNO-EVIL/releases
 
   Start in single player. CNO-EVIL changes gameplay beyond the displays.
-  Check compatibility and server rules before any multiplayer test.
+  Host and clients need matching CNO-EVIL versions (protocol 13).
+  Check server rules before any multiplayer test. Existing configs retain
+  old defaults. To adopt 1.2.0 values, set RadarSidelobeClutter_dB = -45
+  and RWRStrobePersistence_s = 5 without deleting the config.
 
 Installation
   1. In Steam, open Nuclear Option > Manage > Browse local files.
@@ -27,8 +30,12 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.13.0.8]
-       Development build 0.13.0.8 ready
+       Loading [CNO Extensions 0.14.0.0]
+       Development build 0.14.0.0 ready
+  5. Check warning bearings across long flights and origin shifts. Lose
+     sensor contact: a held count can remain without range or trend.
+     Guidance alone should stop triggering the banner and EOTS popup
+     three seconds after the last guidance ping or on receiver loss.
      After entering a supported cockpit, look for:
        Cockpit font ready: Chakra Petch SemiBold
 
