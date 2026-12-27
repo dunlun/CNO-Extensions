@@ -153,6 +153,12 @@ On supported hardware, a first-use icon now requests asynchronous GPU readback, 
 
 The follow-up contained 18 windows, 24,281 intervals in 261.61 seconds (92.81 FPS), 18.68 µs mean measured plugin time and two intervals over 33.33 ms. The longest measured call took 0.873 ms, including 0.762 ms in stores. No plugin call reached 2 ms. The earlier peaks did not recur in this recording. Conditions differed, and the callback and worker are outside the measured region.
 
+### 0.13.0.2: FS-12 combat baseline for 0.13.0.3
+
+The December 27 recording session included 15,285 enabled intervals (172.67 s), 698 busy refreshes and six HMD entries. The two plugin calls above 2 ms took 3.588 and 2.287 ms, with HMD entry stages of 2.210 and 2.094 ms. The 798 continuing HMD refreshes averaged 152.46 µs. The separate 14.05 s disabled segment had a different workload and cannot establish the FPS cost.
+
+0.13.0.3 prepares a hidden canvas, four steady IDs, one flashing ID and two flight labels over quiet refreshes, adding at most one label per refresh. Live cues bypass preparation. Compare both `hmd_sample` during setup and `hmd_entry` on acquisition and reacquisition. The timings above do not isolate Unity object creation, rendering or first-use compilation. Live improvement remains unverified.
+
 ### 0.13.0.2: FS-12 quiet flight
 
 The 40 km TSD and RWR recording covered 10,785 measured intervals over 110.87 seconds (97.28 FPS). Mean plugin time was 12.62 µs. The peak was 0.788 ms, including 0.715 ms in stores. No measured plugin call reached 2 ms. Of 13 intervals over 33.33 ms, 11 occurred in window 5, where the longest measured plugin call was 0.417 ms. The log does not establish a cause. No emitters, HMD contact entries, warnings or extension-off baseline were recorded.

@@ -120,7 +120,13 @@ namespace CnoExtensions{
   }
  }
  class Fleet{public const int Ibis=11,Chicane=12,Tarantula=13;public static string[] Names={"FS-12","VT-7"};}
-  class Panel:UnityEngine.Object{public static Panel steady,flash;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
+  class HmdText{public void Apply(Panel p){}public void Clear(){}}
+  class Panel:UnityEngine.Object{public static Panel steady,flash,flight;public GameObject gameObject=new GameObject();public Transform transform=new Transform();public int lines,text;public float first;public string label;
+  public int reserved;
+  public bool ReserveLabel(int target,HmdText style){
+   if(reserved>=target)return false;
+   reserved++;return true;
+  }
  public static Color Green=new Color{a=1},Edge=Green,Dim=Green;
  public bool cockpit;
   public int ticks,rays,diamonds;
@@ -139,7 +145,7 @@ namespace CnoExtensions{
  public float rayStart,rayEnd;
  public float x,y,tx,ty;
  public void Arc(float x,float y,float r,float a,float b,Color ink,float w){}
- public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else steady=p;return p;}
+ public static Panel Create(Transform a,object b,string name,Vector2 c,Vector2 d,float e,float f){var p=new Panel();if(name=="Launch")flash=p;else if(name=="Flight")flight=p;else steady=p;return p;}
  public float alpha,dimLength;
  public void Begin(float pixel=0){diamonds=ticks=rays=lines=text=0;label=null;dimLength=0;}public void End(){}
  public void Line(float a,float b,float c,float d,Color ink,float w=1,byte caps=3){
@@ -886,6 +892,19 @@ namespace CnoExtensions{
   ScopeTest();
  StrokeTest();
  var own=new Aircraft();var h=new HmdContacts();var b=new ContactBuffer{Classify=true};
+  var quiet=new FlightSample();
+  Panel.flight=null;
+  int reserved=0;
+  for(int i=0;i<15;i++){
+   h.Sample(own,b,null,quiet);
+   int total=Panel.steady.reserved+Panel.flash.reserved+(Panel.flight?Panel.flight.reserved:0);
+   Check(!h.HasContacts && total-reserved<=1,"quiet HMD setup budget");
+   reserved=total;
+  }
+  Check(reserved==7 && Panel.flight.reserved==2 && Panel.flash.reserved==1,"bounded HMD pools");
+  long idle=GC.GetAllocatedBytesForCurrentThread();
+  for(int i=0;i<10000;i++)h.Sample(own,b,null,quiet);
+  Check(GC.GetAllocatedBytesForCurrentThread()==idle,"idle HMD allocations");
  var track=new TriangulationTrack();var def=new UnitDefinition();var t=new RwrThreatEntry{State=RwrThreatState.Search,EmitterUnit=new Aircraft{definition=def,track=track}};
   b.Add(t,"AIR");Action draw=()=>h.Sample(own,b,null);
   t.State=RwrThreatState.Track;draw();

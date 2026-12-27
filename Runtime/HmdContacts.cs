@@ -60,6 +60,8 @@ namespace CnoExtensions
         readonly FlightCues instruments=new FlightCues();
         TMP_FontAsset currentFont;
         readonly HmdMask mask=new HmdMask();
+        readonly HmdText text=new HmdText();
+        bool flightVisible;
         bool flashing,bright;
         float start;
 
@@ -151,11 +153,24 @@ namespace CnoExtensions
             currentFont=font;
             canvas=new GameObject("CNO HMD contacts",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
             canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvas.enabled=false;
             canvas.sortingOrder=10;
             steady=Panel.Create(canvas.transform,font,"Bearings",Vector2.zero,Vector2.one*900,900,900);
             flash=Panel.Create(canvas.transform,font,"Launch",Vector2.zero,Vector2.one*900,900,900);
             pulse=flash.gameObject.AddComponent<CanvasGroup>();
             pulse.blocksRaycasts=false;
+        }
+        void Prepare(TMP_FontAsset font,bool emitters,bool warnings){
+            if(!canvas){Create(font);return;}
+            if(emitters && steady.ReserveLabel(1,text))return;
+            if(warnings){
+                if(!flightPanel){
+                    flightPanel=Panel.Create(canvas.transform,font,"Flight",Vector2.zero,Vector2.one*900,900,900);
+                    return;
+                }
+                if(flightPanel.ReserveLabel(2,null))return;
+            }
+            if(emitters && !flash.ReserveLabel(1,text))steady.ReserveLabel(4,text);
         }
         public void Hide(){
             HasContacts=false;
@@ -167,6 +182,7 @@ namespace CnoExtensions
             if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);
             canvas=null;steady=flash=flightPanel=null;pulse=null;
             currentFont=null;
+            text.Clear();flightVisible=false;
             profiles.Clear();weapons.Clear();mask.Clear();
         }
         public static bool Visible(Aircraft ac){
@@ -185,9 +201,14 @@ namespace CnoExtensions
         }
         public void Sample(Aircraft ac,ContactBuffer source,TMP_FontAsset font,FlightSample flight=null,int flares=-1){
             int count=source==null || source.Count==0?0:Resolve(ac,source);
+            bool warnings=flight!=null;
             if(flight!=null && !flight.MissileAlert && (flares<0 || flares>8))flight=null;
-            if(count==0 && flight==null){Hide();return;}
             if(canvas && currentFont!=font)Release();
+            if(count==0 && flight==null){
+                Hide();
+                if(source!=null || warnings)Prepare(font,source!=null,warnings);
+                return;
+            }
             if(!canvas)Create(font);
             float scale=Mathf.Min(Screen.width/900f,Screen.height/1440f);
             if(count>0 || (flight!=null && flight.Picture.MissileCount>0))mask.Sample(scale);
@@ -200,7 +221,8 @@ namespace CnoExtensions
                 flightPanel.Begin(pixel);
                 instruments.Draw(flightPanel,mask,flight,flares);
                 flightPanel.End();
-            }else if(flightPanel){flightPanel.Begin();flightPanel.End();}
+            }else if(flightVisible){flightPanel.Begin();flightPanel.End();}
+            flightVisible=flight!=null;
             steady.Begin(pixel);flash.Begin(pixel);
             float thin=Mathf.Max(2f,1.25f*pixel),heavy=Mathf.Max(2.5f,1.5f*pixel);
             int drawn=0;
@@ -240,6 +262,7 @@ namespace CnoExtensions
                         mask.Line(p,tx,ty,d.x*(baseR+14.7f),d.y*(baseR+14.7f),ink,thin);
                 }
                 p.Center(450+pos.x,450+pos.y,78,26,cue.Code,mask.Label(pos.x,pos.y,cue.Code.Length*8,ink));
+                text.Apply(p);
             }
             steady.End();flash.End();
             if(launch && !flashing){start=Time.unscaledTime;bright=true;pulse.alpha=1;}
