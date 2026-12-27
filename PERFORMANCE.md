@@ -181,6 +181,7 @@ $portal = Join-Path $env:TEMP 'CnoPortalLayout.cs'
 ilspycmd -t CnoEvil.Components.TacScreenPortalMFD "$game\BepInEx\plugins\CNO-EVIL\CNOEVIL.dll" | Set-Content -Encoding utf8 $portal
 python -B tests/FleetAssets.py $assets $portal
 python -B tests/CockpitGlass.py $assets
+python -B tests/AlkyonStrip.py $assets
 ```
 
 With 0.14.0.1 and CNO-EVIL 1.2.0, all 14 cockpit prefabs and 23 glass regions passed the fleet check. It compares mesh UV bounds with the dependency's screen rectangles (seven atlas pixels of edge tolerance), checks the native display components, verifies physical HMD references including the shared trainer/A-19 HUD, and checks named SFB-81 and C-75 mounts. Q-4D has a separate aircraft and HUD check. The layout parser expects ILSpy 9.1 formatting. A separate comparison of all 16 page sizes with `FleetTest` found differences below 0.001 page units.

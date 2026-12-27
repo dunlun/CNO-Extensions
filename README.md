@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.14.0.2 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.14.0.3 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
 This development build requires [CNO-EVIL 1.2.0](https://github.com/croezus/CNO-EVIL/releases/tag/v1.2.0). Use matching versions on the host and clients (protocol 13). The extension follows CNO-EVIL's active state. A held missile warning can still contribute to the count after its sensor position expires. Direction then requires a receiver contact. Fresh positions are converted from global coordinates before computing bearing, distance and closure.
 
@@ -28,6 +28,8 @@ Cockpit readings follow Nuclear Option's Metric or Imperial setting automaticall
 Built for Steam 27635720, BepInEx 5.4.23.6 and CNO-EVIL 1.2.0. Install both dependencies separately. Start with the short checks in [TESTING.txt](TESTING.txt). Use `Left Ctrl + Home` with `FrameSummary` enabled to compare displays without toggling CNO-EVIL. The configured `Left Ctrl + F10` shortcut can also trigger CNO-EVIL.
 
 The AB-4 wide TSD includes a 60/40 map and receiver split on both monitors. Cycling away restores full-width pages. The C-75 starts with left RWR and right TSD when the pilot preset is TSD and the independent display initializes. The SFB-81 retains its right-seat RWR. These independent screens reuse their last image between display updates. Set `[Display]` → `LimitCopilotRendering = false` for continuous camera rendering, or `CopilotRWR = false` to mirror the pilot screen.
+
+The AB-4 upper strip shows the selected weapon, icon, quantity and four rack counts across the full width. This uses the space of the separate missile light. TSD, RWR and HMD warnings remain available. Disabling `Stores` restores the original glass and light. If the mesh layout changes or GPU readback fails, the compact strip and native light remain in use.
 
 Terrain textures expire individually after 15 seconds without a display using them. On Inverno the cache settles at 42.7 MiB at 40 km or 32 MiB at 5 km. Helicopter pages share motion readings. Development builds log local frame timing, receiver activity and estimated terrain memory by default. See [performance history and measurement notes](PERFORMANCE.md).
 

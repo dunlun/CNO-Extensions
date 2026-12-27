@@ -47,7 +47,7 @@ namespace CnoExtensions
                     Require(sm<0,"ambiguous emissive material");sm=i;
                 }
             Require(sm>=0,"screen texture was not identified");
-            CopyGeometry();
+            CopyGeometry(original,out copy);
             SplitGlass(sm,uv,host.Aircraft);
             CreatePage(host,uv,model,wide,detail);
             extra=new Material(materials[sm]);
@@ -59,7 +59,7 @@ namespace CnoExtensions
             screen.sharedMaterials=combined;
         }
 
-        void CopyGeometry()
+        internal static void CopyGeometry(Mesh original,out Mesh copy)
         {
             if(original.isReadable){copy=Obj.Instantiate(original);return;}
             // Some shipped cockpit meshes have discarded their CPU copy.

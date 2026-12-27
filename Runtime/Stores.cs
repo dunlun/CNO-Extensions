@@ -9,7 +9,7 @@ using G = CnoEvil.Core.PortalMFDGraphics;
 
 namespace CnoExtensions
 {
-    sealed class Stores : IDisposable
+    sealed partial class Stores : IDisposable
     {
         const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly FieldInfo MountField = typeof(Weapon).GetField("hardpoint",Fields);
@@ -50,7 +50,7 @@ namespace CnoExtensions
         readonly List<Weapon> guns = new List<Weapon>();
         bool dirty = true;
         float retry;
-        public bool Valid { get { return ui && manager && manager == ac.weaponManager; } }
+        public bool Valid { get { return ui && manager && manager == ac.weaponManager && (glass==null || glass.Valid); } }
 
         sealed class Station
         {
@@ -80,9 +80,20 @@ namespace CnoExtensions
                     return new Stores(portal,ac,log,parent,tile,app.name,app,model);
                 }
                 if(model==10){
-                    // fastBomber1 samples three rows of this tile side by side.
-                    // Its separate, rotated missile light starts at u=956.5.
                     Vector2 unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
+                    var glass=new StripGlass();
+                    try{glass.Attach(portal,parent);}
+                    catch(Exception ex){
+                        glass.Dispose();glass=null;
+                        log.LogWarning("Keeping compact AB-4 strip: "+ex.Message);
+                    }
+                    if(glass!=null){
+                        var full=new Rect(parent.rect.min+Vector2.Scale(new Vector2(809,10),unit),
+                                          Vector2.Scale(new Vector2(210,174),unit));
+                        try{return new Stores(portal,ac,log,parent,full,app.name,app,model,glass);}
+                        catch{glass.Dispose();throw;}
+                    }
+                    // Retain the three original tiles if the mesh changes.
                     var tile=new Rect(parent.rect.min+Vector2.Scale(new Vector2(812,15),unit),
                                       Vector2.Scale(new Vector2(138,170),unit));
                     return new Stores(portal,ac,log,parent,tile,app.name,app,model);
@@ -153,14 +164,15 @@ namespace CnoExtensions
         }
 
         Stores(TacScreenPortalMFD portal,Aircraft aircraft,ManualLogSource logger,
-               RectTransform parent,Rect area,string source,Component app,int index)
+               RectTransform parent,Rect area,string source,Component app,int index,StripGlass fullStrip=null)
         {
             ac=aircraft;
             log=logger;
             manager=ac.weaponManager;
             model=index;strip=index==10;
+            glass=fullStrip;
             portrait=index==0||index==1||index==2||index==3||index==7||index==9;
-            float w=strip?138:285,h=strip?170:portrait?310:148;
+            float w=glass!=null?210:strip?138:285,h=glass!=null?174:strip?170:portrait?310:148;
             split=portrait?182:108;
             background=G.At("CNOX_Weapons",parent,new Vector2(.5f,.5f),area.center-parent.rect.center,new Vector2(w,h));
             background.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
@@ -187,7 +199,18 @@ namespace CnoExtensions
                     image.texture=atlas;
                     image.uvRect=crop;
                 }
-                ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
+                Transform iconParent;
+                if(glass!=null){
+                    G.Box("Backing",background,new Vector2(.5f,.5f),Vector2.zero,new Vector2(w,h),Panel.Dark);
+                    ui=StripPanel(portal,"Racks",812,120,202,427);
+                    weaponLabel=StripPanel(portal,"Weapon",812,67,121,218);
+                    quantityLabel=StripPanel(portal,"Quantity",937,67,77,139);
+                    iconParent=StripTrim(portal);
+                    log.LogInfo("AB-4 full-width weapons strip ready.");
+                }else{
+                    ui=Panel.Create(background,portal.Font,"Stores",Vector2.zero,new Vector2(w,h),w,h);
+                    iconParent=ui.transform;
+                }
                 if (app)
                 {
                     // CI-22: the white frame is on WeaponCMStatus itself.
@@ -204,7 +227,7 @@ namespace CnoExtensions
                             nativeGraphics.Add(graphic);
                     }
                 }
-                icon=G.Box("WeaponIcon",ui.transform,new Vector2(.5f,.5f),new Vector2(11,-54),
+                icon=G.Box("WeaponIcon",iconParent,new Vector2(.5f,.5f),new Vector2(11,-54),
                            new Vector2(28,81),Panel.Green);
                 icon.rectTransform.localEulerAngles=new Vector3(0,0,90);
                 if(model==9){
@@ -308,14 +331,14 @@ namespace CnoExtensions
             bool cargo=model==9 && current!=null && current.Cargo;
             bool weapon=current!=null && !current.Cargo && current.WeaponInfo;
             bool idle=!cargo && !weapon;
-            if ((model!=9 && !weapon) || manager.hardpointSets==null)
+            if (glass==null && ((model!=9 && !weapon) || manager.hardpointSets==null))
             {
                 RestoreNative();
                 if (background.gameObject.activeSelf) background.gameObject.SetActive(false);
                 dirty=true;
                 return;
             }
-            if (dirty || (points.Count==0 && Time.unscaledTime>=retry))
+            if (glass==null && (dirty || (points.Count==0 && Time.unscaledTime>=retry)))
             {
                 ReadMounts();
                 retry=Time.unscaledTime+5;
@@ -333,7 +356,7 @@ namespace CnoExtensions
                 if(supply!=null)ammo=Mathf.RoundToInt(100*Mathf.Clamp01(supply.GetCharge()))+"%";
             }
             Color ink=idle?Panel.Dim:(cargo?payload!=null:current.Ammo>0||info.energy)?Panel.Green:G.Amber;
-            if(strip)Strip(current,name,ammo,ink);
+            if(strip)Strip(weapon?current:null,name,ammo,ink);
             else {
                 if(model==6)KrFrame();
                 else Frame(2,2,281,ui.H-4,Panel.Edge,1.3f);
@@ -361,7 +384,9 @@ namespace CnoExtensions
                 else if(model==9)TransportBays(current);
                 else AircraftDiagram(current);
             }
-            if(cargo || idle){
+            if(idle && glass!=null){
+                icon.enabled=false;
+            }else if(cargo || idle){
                 icon.sprite=definition?definition.friendlyIcon:null;
                 icon.enabled=icon.sprite!=null;
                 icon.preserveAspect=true;
@@ -372,9 +397,9 @@ namespace CnoExtensions
             bool rotate=!cargo && icon.sprite && icon.sprite.rect.height>icon.sprite.rect.width;
             var rotation=rotate?Quaternion.Euler(0,0,90):Quaternion.identity;
             if(icon.rectTransform.localRotation!=rotation)icon.rectTransform.localRotation=rotation;
-            var position=strip?new Vector2(0,-57):portrait?new Vector2(0,-85):model==6?new Vector2(0,-51):new Vector2(11,-54);
+            var position=glass!=null?Vector2.zero:strip?new Vector2(0,-57):portrait?new Vector2(0,-85):model==6?new Vector2(0,-51):new Vector2(11,-54);
             if(icon.rectTransform.anchoredPosition!=position)icon.rectTransform.anchoredPosition=position;
-            var size=strip?new Vector2(120,39):portrait?new Vector2(150,37):model==6?new Vector2(81,26):new Vector2(81,28);
+            var size=glass!=null?new Vector2(210,55):strip?new Vector2(120,39):portrait?new Vector2(150,37):model==6?new Vector2(81,26):new Vector2(81,28);
             size=cargo?new Vector2(43,43):rotate?new Vector2(size.y,size.x):size;
             if(icon.rectTransform.sizeDelta!=size)icon.rectTransform.sizeDelta=size;
             ui.End();
@@ -434,22 +459,27 @@ namespace CnoExtensions
 
         void Strip(WeaponStation current,string name,string ammo,Color ink)
         {
-            // Canvas y runs down here: groups 0..55, weapon 56..113, icon 114..170.
-            ui.Fill(0,0,138,170,Panel.Dark);
-            Frame(2,59,134,51,Panel.Edge,1.3f);
-            Frame(2,116,134,51,Panel.Edge,1.3f);
-            ui.Center(69,75,126,Mathf.Min(19,181f/Mathf.Max(1,name.Length)),name,ink);
-            ui.Center(69,97,126,Mathf.Min(18,180f/(4+ammo.Length)),"QTY "+ammo,Panel.Green);
+            if(glass!=null)StripLabels(name,ammo,ink);
+            else{
+                ui.Fill(0,0,138,170,Panel.Dark);
+                Frame(2,59,134,51,Panel.Edge,1.3f);
+                Frame(2,116,134,51,Panel.Edge,1.3f);
+                ui.Center(69,75,126,Mathf.Min(19,181f/Mathf.Max(1,name.Length)),name,ink);
+                ui.Center(69,97,126,Mathf.Min(18,180f/(4+ammo.Length)),"QTY "+ammo,Panel.Green);
+            }
+            var groups=manager.HardpointsIndexes;
             for(int i=0;i<4;i++){
-                List<Weapon> group;
+                List<Weapon> group=null;
                 bool selected=false;
                 int n=0;
-                bool found=manager.HardpointsIndexes.TryGetValue(i,out group);
+                bool found=groups!=null && groups.TryGetValue(i,out group) && group!=null;
                 if(found)foreach(var weapon in group){
                     if(!weapon || !weapon.IsAttached())continue;
-                    selected|=current.Weapons.Contains(weapon);
-                    n+=Mathf.Max(0,weapon.GetAmmoTotal());
+                    int count=Mathf.Max(0,weapon.GetAmmoTotal());
+                    selected|=current!=null && count>0 && current.Weapons.Contains(weapon);
+                    n+=count;
                 }
+                if(glass!=null){StripRack(i,selected,found?n:-1);continue;}
                 float x=4+i*33;
                 if(selected)ui.Fill(x,5,30,44,Panel.Green);else Frame(x,5,30,44,Panel.Edge,1);
                 ui.Center(x+15,17,28,12,Groups[i],selected?Panel.Dark:Panel.Dim);
@@ -542,6 +572,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            if(glass!=null)glass.Dispose();
             weapons.Dispose();
             RestoreNative();
             if (manager) manager.OnWeaponsLoaded-=Reload;

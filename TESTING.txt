@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.2 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.3 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.2]
-       Development build 0.14.0.2 ready
+       Loading [CNO Extensions 0.14.0.3]
+       Development build 0.14.0.3 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -136,7 +136,7 @@ Extended checklist by feature
   - Sweep power from idle to full. Check dial tick alignment, moving
     needles and fuel/throttle percentages. Compare all four VL-49
     turbine panels and the EW-25 commanded and actual nozzle angles.
-  - SFB-81, C-75, AB-4: check the right-seat RWR on first appearance,
+  - Check the SFB-81 right-seat RWR and C-75 right-seat TSD on first appearance,
     during a warning and after switching windows. If it flickers or freezes,
     close the game and compare with LimitCopilotRendering = false.
   - UH-90: compare FWD and AFT labels with different loads, then drop
@@ -330,7 +330,12 @@ Extended checklist by feature
     and copilot displays at launch, stays legible and clears with the
     warning. Check TSD alone, header clearance and ordinary track locks.
   - AB-4: check all four engine columns, round heat gauge and overhead
-    weapon name, quantity, icon and bay groups. Toggle off and back on.
+    strip: weapon, icon, quantity, FWD, AFT, HTR and WNG. Expend a
+    selected rack and rearm. Look for clipping or gaps. In a missile
+    warning the upper strip should keep showing weapons while TSD,
+    RWR and HMD warnings work. Toggle off to restore the original
+    glass and separate light. Toggle back on and check the log for
+    "AB-4 full-width weapons strip ready." once per attachment.
   - CI-22 and KR-67: check compact rows, map alignment, compass, target
     card, RWR warnings and CM selection. CI-22: compare prop RPM, AoA, power.
   - T/A-30, VT-7, A-19, FS-12, FS-20: cycle weapons, expend a rack,
@@ -338,9 +343,9 @@ Extended checklist by feature
     A-19 gun options. Look for clipped labels or covered status switches.
   - EW-25: change nozzle angle. Green shows actual, amber shows command.
     Compare both engines, both screen pairs and damage warnings.
-  - SFB-81, C-75 and AB-4: use ; to cycle the pilot page while the right
-    seat shows RWR. This is experimental. If both surfaces cannot be
-    identified, the screens stay mirrored. Check engine and fuel gauges,
+  - Use ; to cycle the pilot page. The SFB-81 right seat should keep
+    RWR and the C-75 right seat should keep TSD. AB-4 monitors switch
+    together. Check engine and fuel gauges,
     C-75 cargo readout and AB-4 bay groups against the original.
   - Toggle twice, change aircraft, exit and restart the mission. Check
     that controls, warnings, native pages and normal graphics return.
