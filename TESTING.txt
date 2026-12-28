@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.4 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.5 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.4]
-       Development build 0.14.0.4 ready
+       Loading [CNO Extensions 0.14.0.5]
+       Development build 0.14.0.5 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -139,6 +139,8 @@ Extended checklist by feature
   - Check the SFB-81 right-seat RWR and C-75 right-seat TSD on first appearance,
     during a warning and after switching windows. If it flickers or freezes,
     close the game and compare with LimitCopilotRendering = false.
+    On the C-75 compare the left edge of the weapons frame on both sides.
+    It should remain visible after changing cargo or weapons.
   - UH-90: compare FWD and AFT labels with different loads, then drop
     one and rearm. VL-49: compare both outer TSD cargo totals.
   - SFB-81: if mixed inner racks are available, verify the combined
@@ -344,6 +346,10 @@ Extended checklist by feature
   - FS-12: respawn and select the 20 mm cannon. Confirm the full aircraft
     and weapon name stay centered above the four native status buttons.
     At 1024 x 512 the logged stores area should stay 184 x 110.5.
+  - Repeat after respawning on T/A-30, VT-7, A-19 and FS-20. Check
+    the rounded Compass corners and the FS-20 status strip. On UH-90
+    and SAH-46 verify the stores readout stays aligned after moving
+    across the map, toggling the extension and respawning.
   - EW-25: change nozzle angle. Green shows actual, amber shows command.
     Compare both engines, both screen pairs and damage warnings.
   - Use ; to cycle the pilot page. The SFB-81 right seat should keep

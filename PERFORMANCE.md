@@ -181,12 +181,14 @@ $portal = Join-Path $env:TEMP 'CnoPortalLayout.cs'
 ilspycmd -t CnoEvil.Components.TacScreenPortalMFD "$game\BepInEx\plugins\CNO-EVIL\CNOEVIL.dll" | Set-Content -Encoding utf8 $portal
 python -B tests/FleetAssets.py $assets $portal
 python -B tests/CockpitGlass.py $assets
-python -B tests/AlkyonStrip.py $assets
+python -B tests/StoresGlass.py $assets
 ```
 
 With 0.14.0.1 and CNO-EVIL 1.2.0, all 14 cockpit prefabs and 23 glass regions passed the fleet check. It compares mesh UV bounds with the dependency's screen rectangles (seven atlas pixels of edge tolerance), checks the native display components, verifies physical HMD references including the shared trainer/A-19 HUD, and checks named SFB-81 and C-75 mounts. Q-4D has a separate aircraft and HUD check. The layout parser expects ILSpy 9.1 formatting. A separate comparison of all 16 page sizes with `FleetTest` found differences below 0.001 page units.
 
-The narrower `CockpitGlass.py` test checks the CI-22 propeller border and split glass geometry. Both sides matched expected UV area within 0.11% for SFB-81, C-75 and AB-4. VL-49 outer and center glass matched within 0.64%. Live GPU buffer access, material assignment, individual loadouts and camera output still require flights.
+`CockpitGlass.py` checks the FS-12 respawn measurements, CI-22 propeller border and split glass geometry. Both sides matched expected UV area within 0.11% for SFB-81, C-75 and AB-4. VL-49 outer and center glass matched within 0.64%.
+
+`StoresGlass.py` checks all 14 weapons layouts against the cockpit meshes. It models the native status layout groups and checks each mirrored readout separately, including the narrower C-75 copilot glass. It also checks the archived A-19 width and runs `AlkyonStrip.py` for the AB-4 mesh remap (Windows .NET Framework compiler required). Live GPU buffer access, material assignment, individual loadouts and camera output still require flights.
 
 The report groups enabled windows by build across recordings. A layout is a distinct combination of TSD and RWR slots; two unrelated pages may share the same layout. Missing portal and extension-off windows do not count. The copilot field counts refreshes with an attached display root. Confirm camera output visually.
 

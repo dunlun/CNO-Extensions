@@ -53,11 +53,16 @@ namespace CnoExtensions
             G.Box("Backing",root,Mid,Vector2.zero,new Vector2(w,h),Panel.Dark);
             return root;
         }
-        RectTransform Replace(RectTransform t,float height){
-            if(!t||t.rect.width<1||t.rect.height<1)throw new InvalidOperationException("Missing stores area");
+        RectTransform Replace(RectTransform t,float height,float bottomInset=0){
+            if(!t||t.rect.width<1||t.rect.height<1+bottomInset)throw new InvalidOperationException("Missing stores area");
             var parent=(RectTransform)t.parent;
-            Vector2 pos=(Vector2)parent.InverseTransformPoint(t.TransformPoint(t.rect.center))-parent.rect.center;
-            var result=Surface(parent,pos,Vector2.Scale(t.rect.size,t.localScale),300,height);
+            var area=t.rect;
+            area.yMin+=bottomInset;
+            // The replacement is a sibling. Avoid losing precision by moving
+            // the center through world coordinates far from the scene origin.
+            Vector3 center=t.localPosition+t.localRotation*Vector3.Scale(area.center,t.localScale);
+            Vector2 pos=(Vector2)center-parent.rect.center;
+            var result=Surface(parent,pos,Vector2.Scale(area.size,t.localScale),300,height);
             result.localRotation=t.localRotation;
             Hide(t);
             return result;
@@ -81,7 +86,8 @@ namespace CnoExtensions
                 }else{
                     var app=canvas.GetComponentInChildren<WeaponCMStatus>(true);
                     if(!app)throw new InvalidOperationException("No WeaponCMStatus");
-                    bottom=Replace((RectTransform)app.transform,uh?160:360);
+                    // The rotated UH-90 readout extends 0.34 pixels past both panes.
+                    bottom=Replace((RectTransform)app.transform,uh?160:360,uh?1:0);
                     top=uh?Replace(app.transform.parent.Find("WeaponPanel") as RectTransform,200):bottom;
                 }
                 float height=uh?200:360;

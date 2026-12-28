@@ -16,9 +16,10 @@ namespace CnoExtensions
         // fighter1_targetScreen: center on u=889, above SystemIcons (v<=33.90).
         // Compensate for the glass's unequal horizontal and vertical UV scales.
         static readonly Rect RevokerTile=new Rect(797,34,184,110.5f);
-        static readonly string[] Readouts = {
-            "weaponName","weaponAmmo","weaponImage","flaresToggleImage","flaresValue","jammerToggleImage","jammerValue"
-        };
+        // smallFighter1_tacScreen: center on u=523 above SystemIcons (v<=29.46).
+        static readonly Rect VortexTile=new Rect(430,31,186,113.5f);
+        // multirole1_tacScreen: the rounded weapons glass has its own UV tile.
+        static readonly Rect KrTile=new Rect(790,243.1f,205,118.6f);
         // TMP can render above an opaque UI mesh. Suppress only the original
         // cockpit readouts, leaving WeaponCMStatus subscribed to game events.
         static readonly string[] NativeFields = {
@@ -74,21 +75,14 @@ namespace CnoExtensions
             foreach(var app in apps)
             {
                 if (!app.gameObject.activeInHierarchy) continue;
-                if(model==4){
+                if(model==4 || model==5 || model==6){
                     // The native rotated icon and labels can change bounds between
                     // spawns. Only the glass determines where the overlay belongs.
                     if(parent.rect.width<=1 || parent.rect.height<=1)return null;
                     var unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
-                    var tile=new Rect(parent.rect.min+Vector2.Scale(RevokerTile.min,unit),
-                                      Vector2.Scale(RevokerTile.size,unit));
-                    return new Stores(portal,ac,log,parent,tile,app.name,app,model);
-                }
-                if(model==6){
-                    // multirole1_tacScreen: the rotated icon and native labels
-                    // extend left of the glass. Use the complete rounded UV tile.
-                    Vector2 unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
-                    var tile=new Rect(parent.rect.min+Vector2.Scale(new Vector2(790,243.1f),unit),
-                                      Vector2.Scale(new Vector2(205,118.6f),unit));
+                    var glass=model==4?RevokerTile:model==5?VortexTile:KrTile;
+                    var tile=new Rect(parent.rect.min+Vector2.Scale(glass.min,unit),
+                                      Vector2.Scale(glass.size,unit));
                     return new Stores(portal,ac,log,parent,tile,app.name,app,model);
                 }
                 if(model==10){
@@ -111,60 +105,23 @@ namespace CnoExtensions
                     return new Stores(portal,ac,log,parent,tile,app.name,app,model);
                 }
                 var local=app.transform as RectTransform;
-                if(!local)continue;
-                // Native children can extend beyond the frame. Use the actual glass
-                // in the app's local axes, keeping the sibling status strip clear.
-                if((model==0 || model==7 || model==8 || model==9) && local.rect.width>1 && local.rect.height>1)
-                    return new Stores(portal,ac,log,local,local.rect,app.name,app,model);
-                var global=BoundsOfReadouts(app,parent);
-                if(!Usable(global,parent))continue;
-                // Use the app's local axes: Darkreach stores are turned in the texture.
-                var bounds=BoundsOfReadouts(app,local);
-                if(bounds.width<=0 || bounds.height<=0){
-                    local=parent;
-                    bounds=global;
+                if(!local || local.rect.width<=1 || local.rect.height<=1)continue;
+                // These panels already exclude the sibling status controls.
+                // Stay in their local axes even for rotated cockpit textures.
+                var bounds=local.rect;
+                if(model==1){
+                    // Compass: inset the top corners inside the rounded glass.
+                    bounds.xMin+=3;bounds.xMax-=3;bounds.yMax-=3;
+                }else if(model==9){
+                    // The copilot's glass starts at u=518.74, the panel at 517.80.
+                    bounds.xMin+=2;
                 }
-                if(bounds.width<=0 || bounds.height<=0)continue;
-                float pad=Mathf.Min(bounds.height*.04f,bounds.width*.025f);
-                bounds.xMin-=pad;bounds.xMax+=pad;
-                bounds.yMin-=pad;bounds.yMax+=pad;
+                if(bounds.width<=1 || bounds.height<=1)continue;
                 return new Stores(portal,ac,log,local,bounds,app.name,app,model);
             }
             log.LogWarning("No matching cockpit weapons area (weapon apps: "+apps.Count+
                            ", canvas "+parent.rect+"). Keeping original readout.");
             return null;
-        }
-
-        static Rect BoundsOfReadouts(Component app, RectTransform parent)
-        {
-            Vector3[] corners=new Vector3[4];
-            Rect bounds=new Rect();
-            int seen=0;
-            foreach(string name in Readouts)
-            {
-                var f=app.GetType().GetField(name,Fields);
-                Component c=f==null?null:f.GetValue(app) as Component;
-                if (!c || !c.transform.IsChildOf(parent)) continue;
-                var rt=c.transform as RectTransform;
-                if (!rt) continue;
-                rt.GetWorldCorners(corners);
-                foreach(Vector3 corner in corners)
-                {
-                    Vector2 v=parent.InverseTransformPoint(corner);
-                    if (seen++==0) bounds=new Rect(v,Vector2.zero);
-                    bounds=Rect.MinMaxRect(Mathf.Min(bounds.xMin,v.x),Mathf.Min(bounds.yMin,v.y),
-                                           Mathf.Max(bounds.xMax,v.x),Mathf.Max(bounds.yMax,v.y));
-                }
-            }
-            return seen>=12?bounds:new Rect();
-        }
-
-        static bool Usable(Rect area,RectTransform parent)
-        {
-            Rect canvas=parent.rect;
-            return area.width>canvas.width*.025f && area.width<canvas.width*.8f &&
-                   area.height>canvas.height*.018f && area.height<canvas.height*.77f &&
-                   area.width*area.height<canvas.width*canvas.height*.18f && canvas.Contains(area.center);
         }
 
         Stores(TacScreenPortalMFD portal,Aircraft aircraft,ManualLogSource logger,

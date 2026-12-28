@@ -58,9 +58,13 @@ def check_screen(mesh, rect, sides):
         require(abs(ratio-1) < .09, "Glass outside SplitGlass tolerance")
 
 
-def glass_contains(mesh, min_y=0):
+def glass_contains(mesh, min_y=0, seat=0):
     uv = [(u * 1024, v * 512) for u, v in mesh.m_UV0]
     triangles = mesh.get_triangles()[0]
+    if seat:
+        # Mirrored panels share the texture but may have different UV edges.
+        triangles = [tri for tri in triangles
+                     if seat * sum(mesh.m_Vertices[i][0] for i in tri) / 3 > .03]
 
     def side(a, b, point):
         return (b[0]-a[0])*(point[1]-a[1]) - (b[1]-a[1])*(point[0]-a[0])
