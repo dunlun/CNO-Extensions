@@ -13,6 +13,9 @@ namespace CnoExtensions
     {
         const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly FieldInfo MountField = typeof(Weapon).GetField("hardpoint",Fields);
+        // fighter1_targetScreen: center on u=889, above SystemIcons (v<=33.90).
+        // Compensate for the glass's unequal horizontal and vertical UV scales.
+        static readonly Rect RevokerTile=new Rect(797,34,184,110.5f);
         static readonly string[] Readouts = {
             "weaponName","weaponAmmo","weaponImage","flaresToggleImage","flaresValue","jammerToggleImage","jammerValue"
         };
@@ -71,6 +74,15 @@ namespace CnoExtensions
             foreach(var app in apps)
             {
                 if (!app.gameObject.activeInHierarchy) continue;
+                if(model==4){
+                    // The native rotated icon and labels can change bounds between
+                    // spawns. Only the glass determines where the overlay belongs.
+                    if(parent.rect.width<=1 || parent.rect.height<=1)return null;
+                    var unit=new Vector2(parent.rect.width/1024,parent.rect.height/512);
+                    var tile=new Rect(parent.rect.min+Vector2.Scale(RevokerTile.min,unit),
+                                      Vector2.Scale(RevokerTile.size,unit));
+                    return new Stores(portal,ac,log,parent,tile,app.name,app,model);
+                }
                 if(model==6){
                     // multirole1_tacScreen: the rotated icon and native labels
                     // extend left of the glass. Use the complete rounded UV tile.
@@ -115,16 +127,8 @@ namespace CnoExtensions
                 if(bounds.width<=0 || bounds.height<=0)continue;
                 float pad=Mathf.Min(bounds.height*.04f,bounds.width*.025f);
                 bounds.xMin-=pad;bounds.xMax+=pad;
-                bounds.yMin-=model==4?7:pad;bounds.yMax+=pad;
+                bounds.yMin-=pad;bounds.yMax+=pad;
                 return new Stores(portal,ac,log,local,bounds,app.name,app,model);
-            }
-            // Some cockpit prefabs have a named panel and a separate HUD app.
-            if(model==4 && apps.Count==0)foreach(var r in canvas.GetComponentsInChildren<RectTransform>(true))
-            {
-                if (!r.gameObject.activeInHierarchy || r.name!="WeaponPanel") continue;
-                var b=RectTransformUtility.CalculateRelativeRectTransformBounds(parent,r);
-                Rect rect=new Rect(b.min.x,b.min.y,b.size.x,b.size.y);
-                if (Usable(rect,parent) && rect.height<parent.rect.height*.36f) return new Stores(portal,ac,log,parent,rect,r.name,null,model);
             }
             log.LogWarning("No matching cockpit weapons area (weapon apps: "+apps.Count+
                            ", canvas "+parent.rect+"). Keeping original readout.");

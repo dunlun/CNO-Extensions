@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.3 | Nuclear Option | Windows development build
+CNO Extensions 0.14.0.4 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.3]
-       Development build 0.14.0.3 ready
+       Loading [CNO Extensions 0.14.0.4]
+       Development build 0.14.0.4 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -341,6 +341,9 @@ Extended checklist by feature
   - T/A-30, VT-7, A-19, FS-12, FS-20: cycle weapons, expend a rack,
     rearm and compare ammo and highlighting with the original. Check both
     A-19 gun options. Look for clipped labels or covered status switches.
+  - FS-12: respawn and select the 20 mm cannon. Confirm the full aircraft
+    and weapon name stay centered above the four native status buttons.
+    At 1024 x 512 the logged stores area should stay 184 x 110.5.
   - EW-25: change nozzle angle. Green shows actual, amber shows command.
     Compare both engines, both screen pairs and damage warnings.
   - Use ; to cycle the pilot page. The SFB-81 right seat should keep
