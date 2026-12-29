@@ -15,8 +15,11 @@ const choices=[...document.querySelectorAll('.choice')]
 const metric=()=>!el('units').selectedIndex
 const course=a=>String((Math.round(a)%360+360)%360).padStart(3,'0')+'°'
 const distance=(km,zoom=false)=>metric()?(zoom?km:km.toFixed(1))+' KM':(km/1.852).toFixed(1)+' NM'
-const height=m=>Math.round(metric()?m:m/.3048)+(metric()?' M':' FT')
+const measure=m=>Math.round(metric()?m:m/.3048)
+const height=m=>measure(m)+(metric()?' M':' FT')
 const speed=v=>Math.round(metric()?v:v/1.852)+(metric()?' KM/H':' KT')
+const mapScale=range=>radius/(range*1000)
+const trueWidth=()=>el('widthMode').value==='true'
 let fields=[],terrain,km=10,mode=1,before=false,aligned=false
 const selected=()=>fields[el('base').selectedIndex]
 function affiliation(field){
@@ -84,7 +87,7 @@ function offsetApproach(){
 }
 function viewpoint(){
  const [,width,depth]=maps[el('world').selectedIndex]
- const focus=selected().lanes[0],hdg=+el('heading').value,k=radius/(km*1000)
+ const focus=selected().lanes[0],hdg=+el('heading').value,k=mapScale(km)
  const {dx,dz,limit,a}=selected().paths[+aligned]
  const reach=Math.min(km*530,limit)
  const east=focus.x+dx*reach,north=focus.z+dz*reach
@@ -118,47 +121,41 @@ function scope({width,depth,east,north,k,hdg}){
  for(let j=1;j<4;j++)arc(c,cy,radius*j/4,'#67c28a73',.83)
  g.setLineDash([3.8,2.7]);arc(c,cy,radius,dim,1);g.setLineDash([])
 }
-// Symbol sizes are in page units, independent of physical runway length.
-// Each doubling of map magnification shrinks both dimensions together.
-const iconLength=range=>11+1.5*Math.log2(range/5)
-function mark(p,style,length,side){
- const {line,box,g}=p,{ink}=side
- g.save()
- g.scale(length/18,length/18)
- const half=9,b=3.5
+// Terrain, endpoints and pavement all use the same metres-to-page conversion.
+// The optional visibility aid widens thin strips without moving either end.
+function dimensions(t,k){
+ const length=t.length*k,width=t.width*k
+ if(trueWidth())return {length,width}
+ const visible=Math.min(5,Math.max(1.2,.82*Math.sqrt(length)))
+ return {length,width:Math.max(width,visible)}
+}
+function mark(p,style,length,width,side){
+ const {box,g}=p,{ink}=side
+ const h=length/2,b=width/2
+ // Filled paths have no end caps extending past the projected thresholds.
+ if(side===enemy){
+  const tip=Math.min(b,length*.21)
+  g.beginPath();g.moveTo(0,-h);g.lineTo(b,-h+tip);g.lineTo(b,h-tip)
+  g.lineTo(0,h);g.lineTo(-b,h-tip);g.lineTo(-b,-h+tip);g.closePath()
+  g.fillStyle=ink;g.fill()
+ }else box(-b,-h,width,length,ink)
  if(side===unknown){
-  for(const s of [-1,1]){
-   line(s*b,-half,s*b,half,shade,3.8)
-   line(s*b,-half,s*b,half,ink,1.65)
-  }
-  g.restore()
+  if(width>=1.8)box(-b*.3,-h,.6*b,length,shade)
   return
  }
- if(style===0){
-  for(const [color,t] of [[shade,3.8],[ink,1.65]]){
-   line(0,-half,0,half,color,t)
-   for(const s of [-1,1]){
-    if(side===enemy){
-     line(-b,s*(half-2),0,s*half,color,t)
-     line(0,s*half,b,s*(half-2),color,t)
-    }else line(-b,s*half,b,s*half,color,t)
-   }
+ if(style===0||length<7)return
+ if(width>=2.4){
+  const inset=Math.min(1.2,width*.27),cap=side===enemy?b+inset:inset
+  box(-b+inset,-h+cap,width-2*inset,length-2*cap,shade)
+  if(side===enemy){
+   if(width>=4&&length>=14)box(-.48,-length*.17,.96,length*.34,ink)
+  }else if(length>=13){
+   for(const s of [-1,1])box(-b,s*(h-2.6*inset)-inset/2,width,inset,ink)
   }
-   g.restore()
-   return
+ }else if(length>=14&&width>=.8){
+  // At true scale a runway can be only a few pixels wide, even up close.
+  for(const s of [-1,1])box(-b,s*(h-1.6)-.35,width,.7,shade)
  }
- if(side===enemy){
-  const outline='M0 -9L3.5 -6V6L0 9L-3.5 6V-6Z'
-  p.path(outline,shade,shade,3.4)
-  p.path(outline,ink,shade,1.6)
-  line(0,-3,0,3,ink,1.4)
- }else{
-  box(-4.5,-10,9,20,shade)
-  box(-b,-half,7,18,ink)
-  box(-2.1,-7.6,4.2,15.2,shade)
-  for(const s of [-1,1])line(-b,s*5.5,b,s*5.5,ink,1.35)
- }
- g.restore()
 }
 // Oriented rectangles let nearby bases remain distinct as the map rotates.
 function bounds(x,y,rx,ry,a=0){
@@ -187,21 +184,29 @@ function reserved({hdg,traffic}){
  return keep
 }
 function runwayMarks(view,keep=reserved(view)){
- const {project,hdg}=view
- const marks=[],length=iconLength(km)
+ const {project,hdg,k}=view
+ const marks=[]
  for(const field of fields){
   const side=affiliation(field)
   if(!side)continue
   // One fixed reference per airfield, including crossing and parallel strips.
   const t=field.lanes[0],[x,y]=project(t.x,t.z),a=t.a-hdg*rad
-  const q=bounds(x,y,5.5*length/18,11*length/18,a)
+  const {length,width}=dimensions(t,k)
+  let q=bounds(x,y,width/2,length/2,a)
   const sn=Math.abs(q.s),cs=Math.abs(q.co)
-  const rx=q.rx*cs+q.ry*sn,ry=q.rx*sn+q.ry*cs
-  if(x-rx<4||x+rx>w-4||y-ry<26||y+ry>290)continue
-  if(Math.abs(x-c)+rx>103&&Math.abs(y-cy)+ry>94)continue
-  // Keep the real midpoint and the same zoom scale for every airfield.
-  if(keep.some(r=>overlaps(r,q))||marks.some(m=>overlaps(m,q)))continue
-  marks.push({...q,length,t,side})
+  const blocked=()=>{
+   const rx=q.rx*cs+q.ry*sn,ry=q.rx*sn+q.ry*cs
+   return x-rx<4||x+rx>w-4||y-ry<26||y+ry>290||
+    (Math.abs(x-c)+rx>103&&Math.abs(y-cy)+ry>94)||
+    keep.some(r=>overlaps(r,q))||marks.some(m=>overlaps(m,q))
+  }
+  // Give up the extra width before hiding a field near the compass or a track.
+  if(blocked()){
+   if(width<=t.width*k)continue
+   q=bounds(x,y,t.width*k/2,length/2,a)
+   if(blocked())continue
+  }
+  marks.push({...q,length,width:q.rx*2,t,side})
  }
  return marks
 }
@@ -210,7 +215,7 @@ function runways(view){
  if(mode===2&&km<=20){
   const q=marks.find(q=>q.t===view.focus&&q.t.landing&&q.side===own)
   if(q){
-   const start=q.length/2+3,end=start+5000*view.k,a=view.approachAngle
+   const start=q.length/2+3,end=q.length/2+5000*view.k,a=view.approachAngle
    g.save();g.translate(q.x,q.y);g.rotate(a)
    for(let d=start;d<end;d+=7){
     const stop=Math.min(end,d+4),mid=(stop+d)/2
@@ -223,7 +228,7 @@ function runways(view){
  }
  for(const q of marks){
   g.save();g.translate(q.x,q.y);g.rotate(q.a)
-  mark(p,mode,q.length,q.side);g.restore()
+  mark(p,mode,q.length,q.width,q.side);g.restore()
  }
  return marks.length
 }
@@ -288,6 +293,13 @@ function render(){
  for(const b of el('ranges').querySelectorAll('button')){
   b.querySelector('span').textContent=distance(+b.value,true)
   b.setAttribute('aria-pressed',+b.value===km)
+  // Range swatches compare the same strip at one common miniature scale.
+  const {g:ctx}=b.swatch
+  ctx.clearRect(0,0,46,22)
+  if(side){
+   const length=view.focus.length*mapScale(+b.value)*.5
+   b.swatch.box(23-length/2,10,length,2,side.ink)
+  }
  }
  el('guide').textContent=`Adds a dashed extension for one friendly runway at ${distance(20,true).toLowerCase()} or closer.`
  el('strips').hidden=!side
@@ -295,15 +307,19 @@ function render(){
   const row=document.createElement('div')
   row.className='line'
   const dirs=course(t.a/rad)+(t.reversible?' / '+course(t.a/rad+180):'')
-  row.innerHTML=`<span>${dirs}${t.landing?'':' · Takeoff only'}</span><span>${height(t.length).toLowerCase()}</span>`
+  row.innerHTML=`<span>${dirs}${t.landing?'':' · Takeoff only'}</span><span>${measure(t.length)} × ${measure(t.width)} ${metric()?'m':'ft'}</span>`
   return row
  }))
+ el('widthHint').hidden=!side
+ el('widthHint').textContent=trueWidth()?
+  'Actual runway length and width. Thin strips may fade at long range.':
+  'Actual runway length. Only the width is increased for visibility.'
  el('message').textContent=before?'Original terrain · Runway overlay hidden':
-  `${'ABC'[mode]} · ${count} airfield${count===1?'':'s'} in view · One icon per airfield`
+  `${'ABC'[mode]} · ${count} airfield${count===1?'':'s'} in view · ${trueWidth()?'True scale':'True length · Enhanced width'}`
 }
 function reset(){
  km=10;mode=1;before=false
- el('world').selectedIndex=el('units').selectedIndex=el('side').selectedIndex=0
+ el('world').selectedIndex=el('units').selectedIndex=el('side').selectedIndex=el('widthMode').selectedIndex=0
  el('traffic').checked=true
  setMap()
 }
@@ -311,14 +327,11 @@ function sample(side,length,style){
  const icon=pen(26,24)
  icon.g.clearRect(0,0,26,24)
  icon.g.translate(13,12);icon.g.rotate(.46)
- mark(icon,style,length,side)
+ mark(icon,style,length,6,side)
  icon.canvas.setAttribute('aria-hidden','true')
  return icon.canvas
 }
 function samples(){
- for(const b of el('ranges').querySelectorAll('button')){
-  b.querySelector('canvas').replaceWith(sample(own,iconLength(+b.value),mode))
- }
  document.querySelectorAll('.key span:not(#mission)').forEach((label,i)=>{
   label.querySelector('canvas')?.remove()
   label.prepend(sample([own,enemy,unknown][i],18,mode))
@@ -326,14 +339,16 @@ function samples(){
 }
 for(const zoom of [5,10,20,40,80]){
  const b=document.createElement('button')
- b.append(sample(own,iconLength(zoom),mode),document.createElement('span'))
+ b.swatch=pen(46,22)
+ b.swatch.canvas.setAttribute('aria-hidden','true')
+ b.append(b.swatch.canvas,document.createElement('span'))
  b.value=zoom;b.onclick=()=>{km=zoom;render()};el('ranges').append(b)
 }
 choices.forEach((b,i)=>{
  const icon=pen(56,56)
  icon.g.translate(28,28);icon.g.rotate(.46)
  if(i===2){icon.g.translate(0,-8);icon.g.setLineDash([3,3]);icon.line(0,14,0,36,cyan,1.5);icon.g.setLineDash([])}
- mark(icon,i,i===2?27:36,own)
+ mark(icon,i,i===2?27:36,i===0?2.5:8,own)
  icon.canvas.setAttribute('aria-hidden','true')
  b.prepend(icon.canvas)
  b.onclick=()=>{mode=i;before=false;samples();render()}
@@ -341,7 +356,7 @@ choices.forEach((b,i)=>{
 if(window.runwayExamples){
  el('world').onchange=setMap
  el('base').onchange=setField
- el('side').onchange=el('owner').onchange=render
+ el('side').onchange=el('owner').onchange=el('widthMode').onchange=render
  el('heading').oninput=el('traffic').onchange=el('units').onchange=render
  el('before').onclick=()=>{before=!before;render()}
  el('align').onclick=()=>{
