@@ -11,11 +11,11 @@ using NuclearOption.PhysicalHUD;
 using NuclearOption.UIStyleSystem;
 using TMPro;
 
-[assembly: AssemblyVersion("0.14.0.5")]
+[assembly: AssemblyVersion("0.15.0.0")]
 
 namespace CnoExtensions
 {
-    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.14.0.5")]
+    [BepInPlugin("local.nuclearoption.cnoextensions", "CNO Extensions", "0.15.0.0")]
     [BepInDependency("com.cnoevil.nuclearoption.overhaul","1.2.0")]
     [DefaultExecutionOrder(26000)]
     public sealed class Plugin : BaseUnityPlugin
@@ -31,7 +31,8 @@ namespace CnoExtensions
         Aircraft droneOwner;
         ConfigEntry<bool> cameraRwrSetting;
         ConfigEntry<bool> enhancedSetting;
-        ConfigEntry<bool> mapSetting,detailSetting,trackSetting;
+        ConfigEntry<bool> mapSetting,detailSetting,trackSetting,runwaySetting;
+        readonly RunwaySurvey runways=new RunwaySurvey();
         ConfigEntry<float> brightnessSetting;
         ConfigEntry<int> selectedTextPercent,otherTextPercent;
         ConfigEntry<bool> perfSetting;
@@ -90,6 +91,7 @@ namespace CnoExtensions
             cameraRwrSetting=Config.Bind("Display","CameraRWR",true,"Temporarily cover the EOTS camera page with RWR during a missile warning.");
             enhancedSetting=Config.Bind("Display","EnhancedRWR",true,"Open scope cockpit contacts and missile bearing lines.");
             mapSetting=Config.Bind("Display","WideTSD",true,"09B heading-up tactical map. Rotorcraft retain hover instruments. Uses CNO-EVIL's TSD terrain setting.");
+            runwaySetting=Config.Bind("Display","TSDRunways",true,"Fixed airfield runways on wide TSD terrain, with one friendly approach guide at 20 km or closer.");
             trackSetting=Config.Bind("Display","TSDContactData",true,"B3 live hostile aircraft readings and selected 30-second motion vector on fixed-wing 09B maps.");
             selectedTextPercent=Config.Bind("Display","TSDSelectedTextPercent",100,new ConfigDescription(
                 "Speed and altitude text size for the selected hostile aircraft (%).",new AcceptableValueRange<int>(90,130)));
@@ -104,7 +106,7 @@ namespace CnoExtensions
                                 "Toggle overlays for this session.");
             storesKey=Config.Bind("Display","OuterStores",new KeyboardShortcut(KeyCode.Backslash,KeyCode.LeftControl),"VL-49: switch outer TSDs to weapons.");
             perfSetting=Config.Bind("Diagnostics","FrameSummary",true,"Log focused flight frame timing summaries locally every 15 seconds.");
-            Logger.LogInfo("Development build 0.14.0.5 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
+            Logger.LogInfo("Development build 0.15.0.0 ready ("+Fleet.Names.Length+" cockpit profiles + Q-4D RWR). Left Ctrl+Home toggles the extension for comparison.");
         }
 
         static Plugin instance;
@@ -197,6 +199,7 @@ namespace CnoExtensions
                 pages[i]=null;
             }
             TerrainFilter.Release();
+            runways.Reset();
             if (stores != null) stores.Dispose();
             stores = null;
             if(center!=null)center.Dispose();
@@ -552,6 +555,7 @@ namespace CnoExtensions
         }
 
         void ConfigureTracks(Instruments view){
+            view.Runways=view.MapRequested && runwaySetting.Value?runways:null;
             view.TrackData=view.Page is PortalPageTsd && trackSetting.Value;
             if(view.TrackData){
                 view.SelectedTextSize=HybridLabels.TextSize(true,selectedTextPercent.Value);

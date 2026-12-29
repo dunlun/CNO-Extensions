@@ -139,6 +139,11 @@ namespace CnoExtensions
             Write(new Quad { A=At(left,top), B=At(right,top), C=At(lowerRight,bottom), D=At(lowerLeft,bottom), Ink=ink });
         }
 
+        internal void Triangle(Vector2 a,Vector2 b,Vector2 c,Color ink){
+            Vector2 tip=At(a.x,a.y);
+            Write(new Quad{A=tip,B=At(b.x,b.y),C=At(c.x,c.y),D=tip,Ink=ink});
+        }
+
         // The tip-to-notch diagonal divides the centered contact into two triangles.
         public void AircraftMark(Vector2 center,Vector2 dir,float scale,Color ink){
             Vector2 a=center+dir*(6*scale),b=center-dir*(2.5f*scale);

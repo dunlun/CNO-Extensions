@@ -75,6 +75,21 @@ namespace CnoExtensions
             if(count==boxes.Length)Array.Resize(ref boxes,count*2);
             boxes[count++]=new Box{x=p.x,y=p.y,hw=hw,hh=hh};
         }
+        // Runways yield to the completed contact layout. Check both the page
+        // axes and the strip axes so a long diagonal can pass beside a label.
+        public bool ClearStrip(Vector2 p,Vector2 axis,float half,float across){
+            float x=Mathf.Abs(axis.x),y=Mathf.Abs(axis.y);
+            float hw=x*half+y*across,hh=y*half+x*across;
+            if(!(Mathf.Abs(p.x)+hw<=width && Mathf.Abs(p.y)+hh<=height))return false;
+            for(int i=0;i<count;i++){
+                var b=boxes[i];
+                float dx=p.x-b.x,dy=p.y-b.y;
+                if(Mathf.Abs(dx)>hw+b.hw || Mathf.Abs(dy)>hh+b.hh)continue;
+                if(Mathf.Abs(dx*axis.x+dy*axis.y)<=half+x*b.hw+y*b.hh &&
+                   Mathf.Abs(dx*axis.y-dy*axis.x)<=across+y*b.hw+x*b.hh)return false;
+            }
+            return true;
+        }
         bool Free(Vector2 p,float hw,float hh){
             if(!(Mathf.Abs(p.x)+hw<=width && Mathf.Abs(p.y)+hh<=height))return false;
             // Most rejected candidates hit a recently placed reading.
@@ -200,12 +215,14 @@ namespace CnoExtensions
             }
         }
         TrackLayer tracks;
+        List<PortalSymbolPool.Item> mapSymbols;
         void BindTracks(TMP_FontAsset font,float native){
             if(PoolField==null || ItemsField==null || contacts==null)return;
             var pool=PoolField.GetValue(Page) as PortalSymbolPool;
             if(pool==null)return;
             var items=ItemsField.GetValue(pool) as List<PortalSymbolPool.Item>;
-            if(items==null)return;
+            mapSymbols=items;
+            if(items==null || rotor)return;
             var clip=grid.transform.parent;
             tracks=new TrackLayer{Items=items,Scale=radius/native,HalfHeight=Mathf.Min(cy-26,h-4-cy)};
             restore.Add(tracks.Dispose);

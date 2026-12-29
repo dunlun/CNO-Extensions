@@ -431,7 +431,7 @@ namespace CnoExtensions
                 try{
                     if(wideTerrain){
                         FitMap(native);
-                        if(!rotor)BindTracks(host.Font,native);
+                        BindTracks(host.Font,native);
                         if(mapOffset.x!=0)AttachSplit(host);
                     }
                     ClipCoverage(native,coverage);
@@ -473,6 +473,7 @@ namespace CnoExtensions
 
         public void Dispose()
         {
+            ReleaseRunways();
             ReleaseSplit();
             foreach(var undo in restore)undo();
             foreach (var tick in hiddenTicks) if (tick) tick.SetActive(true);
@@ -590,6 +591,7 @@ namespace CnoExtensions
                 mapGeometry=-1;
                 if(reuse)ui.KeepGeometry();
                 DrawMap(ac,flight,frames && !reuse);
+                DrawRunways(ac,flight.Position);
                 if(!reuse && (flight.MissileAlert || frames))Banner(flight.MissileAlert,flight.Flash,frames);
                 else if(flight.MissileAlert)WarningText(MapLayout.HeaderBottom,BannerHalf,flight.Flash);
                 ui.End();
@@ -602,7 +604,10 @@ namespace CnoExtensions
                 Banner(flight.MissileAlert,flight.Flash,frames);
                 ui.End();return;
             }
-            if(rotor)RotorLayout(ac,flight,frames,rwr);
+            if(rotor){
+                RotorLayout(ac,flight,frames,rwr);
+                if(wideTerrain)DrawRunways(ac,flight.Position);
+            }
             else if (frames)
             {
                 if(compact)

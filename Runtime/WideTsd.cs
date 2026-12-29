@@ -63,6 +63,7 @@ namespace CnoExtensions
         TerrainDetail terrainDetail;
         float nativeMapRadius;
         public void MoveTerrain(Aircraft ac,MapPosition position){
+            if(runwayPanel && runwayRange!=Page.RangeState && runwayPanel.enabled)runwayPanel.enabled=false;
             if(terrainDetail==null)return;
             float range=Page.RangeState;
             if(range>0)terrainDetail.Move(ac,position,nativeMapRadius/(range*1000f));
@@ -162,6 +163,8 @@ namespace CnoExtensions
             float factor=native/radius;
             float halfHeight=rotor?radius:Mathf.Min(cy-26,h-4-cy);
             clip.sizeDelta=new Vector2(w-8,halfHeight*2)*factor;
+            nativeMapRadius=native;
+            runwayTerrain=clip.Find("TerrainRot/Terrain") as RectTransform;
             if(DetailRequested){
                 var terrain=clip.Find("TerrainRot/Terrain").GetComponent<Image>();
                 if(terrain){
@@ -175,7 +178,6 @@ namespace CnoExtensions
                             restore.Add(delegate{if(renderer)renderer.SetAlpha(alpha);});
                         }
                     }
-                    nativeMapRadius=native;
                     restore.Add(terrainDetail.Dispose);
                 }
             }

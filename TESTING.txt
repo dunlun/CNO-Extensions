@@ -1,4 +1,4 @@
-CNO Extensions 0.14.0.5 | Nuclear Option | Windows development build
+CNO Extensions 0.15.0.0 | Nuclear Option | Windows development build
 
 Before installing
   Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
@@ -30,8 +30,8 @@ Installation
        PortalMFDRightPage = RWR
        PortalMFDRenderScale = 2
   4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.14.0.5]
-       Development build 0.14.0.5 ready
+       Loading [CNO Extensions 0.15.0.0]
+       Development build 0.15.0.0 ready
   5. Check warning bearings across long flights and origin shifts. Lose
      sensor contact: a held count can remain without range or trend.
      Guidance alone should stop triggering the banner and EOTS popup
@@ -175,6 +175,15 @@ Extended checklist by feature
     water, terrain outside the radar cone and the visibility of symbols.
   - Fly straight and bank over roads or coastlines at 5, 10, 20, 40 and
     80 km. Check motion, shimmer and alignment when changing zoom.
+  - With WideTSD, PortalMFDTsdTerrain and TSDRunways on, check the main
+    runway at Maris, Feldspar and Borealis. One icon per airfield, no text.
+    Double the range: the length should halve and the width stay fixed.
+    Check cyan friendly, red enemy and gray unconfirmed icons after a
+    capture and a side change. Disabled fields and carriers should be absent.
+    At 20 km / 10.8 NM or closer, look for one dashed friendly approach
+    guide. Check both ends of a reversible runway and verify decluttering
+    around contacts, hover instruments, AB-4 and C-75 copilot displays.
+    Toggle TSDRunways off to check restoration without losing the map.
     Compare contrast and FPS with HighResolutionTSD
     disabled. Confirm the original map returns on Left Ctrl + Home.
   - On FS-12 compare the tops and bottoms of the dashed TSD and solid

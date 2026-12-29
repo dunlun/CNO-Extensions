@@ -1,6 +1,6 @@
 # CNO Extensions
 
-**0.14.0.5 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
+**0.15.0.0 development build** · [Published 0.5.0.38 tester ZIP](https://github.com/dunlun/CNO-Extensions/releases/download/v0.5.0.38/CNO-Extensions-0.5.0.38-test.zip) · [Release notes](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.5.0.38)
 
 This development build requires [CNO-EVIL 1.2.0](https://github.com/croezus/CNO-EVIL/releases/tag/v1.2.0). Use matching versions on the host and clients (protocol 13). The extension follows CNO-EVIL's active state. A held missile warning can still contribute to the count after its sensor position expires. Direction then requires a receiver contact. Fresh positions are converted from global coordinates before computing bearing, distance and closure.
 
@@ -18,6 +18,10 @@ The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compa
 - `HmdWeaponName = true`: Expand short weapon designations using the station's full name. The game retains its own icons, ammunition, safety colors, ID, RCS and engagement cues. Aryx weapons use the same station interface as vanilla weapons.
 
 Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.
+
+`[Display] TSDRunways = true` enables [C · Approach](fleet/runways.html) on wide TSDs with terrain enabled. Each fixed field shows one runway, preferring the longest landing strip. Its length and orientation follow the actual endpoints. Width stays fixed, and the threshold bars drop out when the symbol is too short. Cyan outlines indicate friendly fields, red pointed ends indicate the opposing side and gray rails indicate unconfirmed control. The layer yields to cockpit readings and contacts. Disabled fields and moving decks are omitted.
+
+At 20 km (10.8 NM) or closer, a dashed 5 km (2.7 NM) line extends from the nearest visible friendly landing runway. Reversible runways use the nearer end. This is a geometric reference only; check landing clearance and runway condition separately. The plugin reads live airfields locally and shares one survey per second across displays. The browser preview uses local example missions only.
 
 `TSDContactData = true` in `[Display]` enables [B3](fleet/target-vectors.html) on fixed-wing 09B maps. Ground speed is normally centered above each eligible hostile aircraft and altitude MSL below. The selected readings and 30-second ground track use the thin selection ring's green. Crossbars mark 10 and 20 seconds where space permits. The arrow assumes constant horizontal velocity. Other readings match each aircraft symbol. Only visible, live, located tracks with recent precise observations qualify. Readings expire within four seconds of their sample; missing velocity also hides the vector.
 

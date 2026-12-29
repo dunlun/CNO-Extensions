@@ -43,6 +43,15 @@ try{
     if($LASTEXITCODE){throw 'Terrain test compilation failed'}
     & $out
     if($LASTEXITCODE){throw 'Terrain tests failed'}
+    # Exercise the production runway survey, terrain attachment, renderer and
+    # contact reservations, optionally against local (untracked) scene examples.
+    $start=$tracks.IndexOf('sealed class HybridLabels')
+    $layout=$tracks.Substring($start,$tracks.IndexOf('sealed partial class Instruments')-$start)
+    Set-Content -LiteralPath $sample -Value ("using System; using UnityEngine; namespace CnoExtensions {"+$layout+"}") -Encoding UTF8
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /r:System.Web.Extensions.dll "/out:$out" "$PSScriptRoot\..\Runtime\RunwayMap.cs" "$PSScriptRoot\..\Runtime\RunwayLayer.cs" "$PSScriptRoot\RunwayTest.cs" $sample
+    if($LASTEXITCODE){throw 'Runway test compilation failed'}
+    & $out "$PSScriptRoot\..\fleet\runways-local.js"
+    if($LASTEXITCODE){throw 'Runway tests failed'}
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\FrameWindow.cs" "$PSScriptRoot\FrameWindowTest.cs"
     if($LASTEXITCODE){throw 'Frame timing test compilation failed'}
     & $out
