@@ -9,8 +9,7 @@ const maps=[
 ]
 const w=421.4847,h=296,c=w/2,cy=158,radius=125.5,rad=Math.PI/180
 const cyan='#86efff',shade='#031921',red='#ff806c'
-const own={tag:'OWN',ink:cyan,half:15},enemy={tag:'ENEMY',ink:'#ff786c',half:21}
-const unknown={tag:'?',ink:'#c4d2d7',half:6}
+const own={ink:cyan},enemy={ink:'#ff786c'},unknown={ink:'#c4d2d7'}
 const p=pen(w,h),{canvas,g,box,line,arc,path,text}=p
 const choices=[...document.querySelectorAll('.choice')]
 const metric=()=>!el('units').selectedIndex
@@ -18,7 +17,7 @@ const course=a=>String((Math.round(a)%360+360)%360).padStart(3,'0')+'°'
 const distance=(km,zoom=false)=>metric()?(zoom?km:km.toFixed(1))+' KM':(km/1.852).toFixed(1)+' NM'
 const height=m=>Math.round(metric()?m:m/.3048)+(metric()?' M':' FT')
 const speed=v=>Math.round(metric()?v:v/1.852)+(metric()?' KM/H':' KT')
-let fields=[],terrain,km=40,mode=1,before=false,aligned=false
+let fields=[],terrain,km=10,mode=1,before=false,aligned=false
 const selected=()=>fields[el('base').selectedIndex]
 function affiliation(field){
  const owner=field===selected()&&el('owner').value||field.owner
@@ -34,13 +33,26 @@ function strip([x,z,endX,endZ,width,reversible,landing,takeoff]){
  const a=Math.atan2(endX-x,endZ-z)
  return {x:(x+endX)/2,z:(z+endZ)/2,length,width,a,reversible,landing,takeoff}
 }
+// Set up an example flight on the approach side of the main strip.
+// For coastal fields, use the reciprocal approach if the original would
+// put the preview aircraft on top of the icon at the widest range.
+function approach(t,width,depth,aligned){
+ const u=Math.sin(t.a),v=Math.cos(t.a)
+ const dx=-u+(aligned?0:-.19*v),dz=-v+(aligned?0:.19*u)
+ const space=(x,d,span)=>d===0?Infinity:(Math.sign(d)*span/2-x)/d
+ const limit=s=>Math.min(space(t.x,s*dx,width),space(t.z,s*dz,depth))
+ const reverse=t.reversible&&limit(1)<16000&&limit(-1)>limit(1)
+ const sign=reverse?-1:1
+ return {dx:dx*sign,dz:dz*sign,limit:limit(sign),a:t.a+(reverse?Math.PI:0)}
+}
 function setMap(){
  const i=el('world').selectedIndex,[file,width,depth,example]=maps[i]
  el('mission').textContent=maps[i][4]
  fields=window.runwayExamples[i].map(({name,strips,owner})=>{
   const lanes=strips.map(strip).filter(t=>t.length>0&&(t.landing||t.takeoff))
   lanes.sort((a,b)=>b.landing-a.landing||b.length-a.length)
-  return {name,lanes,owner}
+  const paths=lanes.length?[false,true].map(onAxis=>approach(lanes[0],width,depth,onAxis)):[]
+  return {name,lanes,owner,paths}
  }).filter(f=>f.lanes.length)
  el('base').replaceChildren(...fields.map(f=>new Option(f.name)))
  el('base').value=example
@@ -67,22 +79,18 @@ function setField(){
 }
 function offsetApproach(){
  aligned=false
- el('heading').value=(Math.round(selected().lanes[0].a/rad)+360-24)%360
+ el('heading').value=(Math.round(selected().paths[0].a/rad)+360-24)%360
  render()
 }
 function viewpoint(){
  const [,width,depth]=maps[el('world').selectedIndex]
  const focus=selected().lanes[0],hdg=+el('heading').value,k=radius/(km*1000)
- const u=Math.sin(focus.a),v=Math.cos(focus.a)
- // Move the example aircraft until the runway center is about half a ring
- // ahead. Keep it within the edges of the rectangular game world.
- const dx=-u+(aligned?0:-.19*v),dz=-v+(aligned?0:.19*u)
- const space=(x,d,span)=>d===0?Infinity:(Math.sign(d)*span/2-x)/d
- const reach=Math.min(km*530,space(focus.x,dx,width),space(focus.z,dz,depth))
+ const {dx,dz,limit,a}=selected().paths[+aligned]
+ const reach=Math.min(km*530,limit)
  const east=focus.x+dx*reach,north=focus.z+dz*reach
  const co=Math.cos(hdg*rad),si=Math.sin(hdg*rad)
  const project=(x,z)=>[c+k*((x-east)*co-(z-north)*si),cy-k*((x-east)*si+(z-north)*co)]
- const reference=focus.a/rad-24
+ const reference=a/rad-24
  const traffic=el('traffic').checked?[
   [-59,.73,139,731,2650],[103,.8,223,586,1490],[210,.65,300,644,3340]
  ].map(([az,fraction,direction,v,alt])=>{
@@ -90,7 +98,7 @@ function viewpoint(){
   return {x:c+radius*fraction*Math.sin(a),y:cy-radius*fraction*Math.cos(a),
    bearing,heading:reference+direction,v,alt,fraction}
  }):[]
- return {width,depth,east,north,k,hdg,project,focus,traffic}
+ return {width,depth,east,north,k,hdg,project,focus,traffic,approachAngle:a-hdg*rad}
 }
 function scope({width,depth,east,north,k,hdg}){
  box(0,0,w,h,dark);box(1,1,w-2,h-2,edge,false)
@@ -110,11 +118,22 @@ function scope({width,depth,east,north,k,hdg}){
  for(let j=1;j<4;j++)arc(c,cy,radius*j/4,'#67c28a73',.83)
  g.setLineDash([3.8,2.7]);arc(c,cy,radius,dim,1);g.setLineDash([])
 }
-// All three designs share one projected axis. Only the drawn symbol is
-// enlarged at long range. Projection, heading and the aircraft stay fixed.
-function mark(p,style,length,width,side){
+// Symbol sizes are in page units, independent of physical runway length.
+// Each doubling of map magnification shrinks both dimensions together.
+const iconLength=range=>11+1.5*Math.log2(range/5)
+function mark(p,style,length,side){
  const {line,box,g}=p,{ink}=side
- const half=length/2,b=width/2
+ g.save()
+ g.scale(length/18,length/18)
+ const half=9,b=3.5
+ if(side===unknown){
+  for(const s of [-1,1]){
+   line(s*b,-half,s*b,half,shade,3.8)
+   line(s*b,-half,s*b,half,ink,1.65)
+  }
+  g.restore()
+  return
+ }
  if(style===0){
   for(const [color,t] of [[shade,3.8],[ink,1.65]]){
    line(0,-half,0,half,color,t)
@@ -125,105 +144,87 @@ function mark(p,style,length,width,side){
     }else line(-b,s*half,b,s*half,color,t)
    }
   }
-  return
- }
- box(-b-1,-half-1,width+2,length+2,shade)
- if(side===enemy){
-  p.path(`M0 ${-half}L${b} ${2-half}V${half-2}L0 ${half}L${-b} ${half-2}V${2-half}Z`,ink,shade,1.3)
- }else{
-  box(-b,-half,width,length,ink)
-  box(-b+1.15,-half+1.2,width-2.3,length-2.4,shade)
- }
- if(length>=18)for(const s of [-1,1])line(-b,s*(half-2.8),b,s*(half-2.8),ink,1.25)
- if(length>=23){
-  g.setLineDash([2.6,2.3]);line(0,-half+5,0,half-5,ink,.88);g.setLineDash([])
- }
-}
-// One upright tag for the whole field. Try both sides, then above and
-// below it. The label yields to cockpit information and all track readings.
-function baseTags(view,groups,marks,occupied){
- occupied.push([c,cy,9,12])
- for(const t of view.traffic)occupied.push([t.x,t.y,23,20])
- for(const q of marks)occupied.push([q.x,q.y,q.rx,q.ry])
- for(let i=0;i<4;i++){
-  const a=(i*90-view.hdg)*rad
-  occupied.push([c+(radius-14)*Math.sin(a),cy-(radius-14)*Math.cos(a),6,7])
- }
- for(const group of groups){
-  const {side}=group[0],{ink,half,tag}=side
-  const left=Math.min(...group.map(q=>q.x-q.rx)),right=Math.max(...group.map(q=>q.x+q.rx))
-  const top=Math.min(...group.map(q=>q.y-q.ry)),bottom=Math.max(...group.map(q=>q.y+q.ry))
-  const midX=(left+right)/2,midY=(top+bottom)/2
-  const candidates=[[right+half+2,midY],[left-half-2,midY],[midX,top-9],[midX,bottom+9]]
-  for(const [x,y] of candidates){
-   if(x-half<5||x+half>w-5||y<34||y>282)continue
-   if(Math.abs(x-c)+half>104&&Math.abs(y-cy)>87)continue
-   if(occupied.some(([a,b,rx,ry])=>Math.abs(x-a)<rx+half+1&&Math.abs(y-b)<ry+7))continue
-   occupied.push([x,y,half,6])
-   g.save();g.translate(x,y)
-   if(side===enemy){
-    path(`M${-half} 0l4 -6H${half-4}l4 6 -4 6H${4-half}Z`,'#3b1a1b','#230e12dc',.6)
-    for(const s of [-1,1])path(`M${s*(half-4)} -5.5L${s*half} 0L${s*(half-4)} 5.5`,ink,null,1.35)
-   }else{
-    box(-half,-6,half*2,12,'#02151cdc')
-    if(side===own)for(const s of [-1,1])path(`M${s*(half-3)} -5H${s*half}V5H${s*(half-3)}`,ink,null,1.25)
-   }
-   text(0,0,tag,10,ink,'center',half*2-7)
    g.restore()
-   break
-  }
+   return
  }
+ if(side===enemy){
+  const outline='M0 -9L3.5 -6V6L0 9L-3.5 6V-6Z'
+  p.path(outline,shade,shade,3.4)
+  p.path(outline,ink,shade,1.6)
+  line(0,-3,0,3,ink,1.4)
+ }else{
+  box(-4.5,-10,9,20,shade)
+  box(-b,-half,7,18,ink)
+  box(-2.1,-7.6,4.2,15.2,shade)
+  for(const s of [-1,1])line(-b,s*5.5,b,s*5.5,ink,1.35)
+ }
+ g.restore()
 }
-function runways(view){
- const {project,k,hdg,focus}=view
- const marks=[],groups=[],occupied=[]
+// Oriented rectangles let nearby bases remain distinct as the map rotates.
+function bounds(x,y,rx,ry,a=0){
+ return {x,y,rx,ry,a,s:Math.sin(a),co:Math.cos(a)}
+}
+function overlaps(a,b){
+ const de=b.x-a.x,dn=b.y-a.y
+ const cs=Math.abs(a.co*b.co+a.s*b.s),sn=Math.abs(a.co*b.s-a.s*b.co)
+ return Math.abs(de*a.co+dn*a.s)<=a.rx+b.rx*cs+b.ry*sn&&
+        Math.abs(dn*a.co-de*a.s)<=a.ry+b.ry*cs+b.rx*sn&&
+        Math.abs(de*b.co+dn*b.s)<=b.rx+a.rx*cs+a.ry*sn&&
+        Math.abs(dn*b.co-de*b.s)<=b.ry+a.ry*cs+a.rx*sn
+}
+function reserved({hdg,traffic}){
+ const keep=[bounds(c,cy,5.5,10)]
+ for(let j=0;j<4;j++){
+  const a=(j*90-hdg)*rad,u=Math.sin(a),v=-Math.cos(a)
+  keep.push(bounds(c+(radius-14)*u,cy+(radius-14)*v,5.5,6.5),
+            bounds(c+(radius-3.5)*u,cy+(radius-3.5)*v,1.6,4.5,a))
+ }
+ for(const t of traffic){
+  const primary=t===traffic[0],r=primary?11:7
+  keep.push(bounds(t.x,t.y,r,r),bounds(t.x,t.y-14,primary?23:21,5.5),
+            bounds(t.x,t.y+14,primary?22:20,5.5))
+ }
+ return keep
+}
+function runwayMarks(view,keep=reserved(view)){
+ const {project,hdg}=view
+ const marks=[],length=iconLength(km)
  for(const field of fields){
   const side=affiliation(field)
   if(!side)continue
-  const drawn=[]
-  for(const t of field.lanes){
-   const [x,y]=project(t.x,t.z),a=t.a-hdg*rad
-   const length=Math.max(12,t.length*k),width=Math.max(5,Math.min(7,4.7+1.5*t.width*k))
-   const sn=Math.abs(Math.sin(a)),cs=Math.abs(Math.cos(a))
-   const rx=(length*sn+width*cs)/2+1,ry=(length*cs+width*sn)/2+1
-   if(x+rx<4||x-rx>w-4||y+ry<26||y-ry>290)continue
-   // Keep the 09B corner readouts unobstructed. Never slide a runway.
-   if(Math.abs(x-c)+rx>103 && Math.abs(y-cy)+ry>94)continue
-   // At 40 and 80 km, a single symbol shows the longest landing strip.
-   // At close range keep crossing runways and combine overlapping parallels.
-   if(km>=40&&drawn.length)break
-   const overlap=drawn.some(q=>Math.abs(Math.sin(q.a-a))<.055 &&
-    Math.abs((x-q.x)*Math.cos(a)+(y-q.y)*Math.sin(a))<width+1 &&
-    Math.abs((x-q.x)*Math.sin(a)-(y-q.y)*Math.cos(a))<(q.length+length)/2)
-   if(!overlap)drawn.push({x,y,a,length,width,t,rx,ry,side})
-  }
-  if(drawn.length)groups.push(drawn)
-  marks.push(...drawn)
+  // One fixed reference per airfield, including crossing and parallel strips.
+  const t=field.lanes[0],[x,y]=project(t.x,t.z),a=t.a-hdg*rad
+  const q=bounds(x,y,5.5*length/18,11*length/18,a)
+  const sn=Math.abs(q.s),cs=Math.abs(q.co)
+  const rx=q.rx*cs+q.ry*sn,ry=q.rx*sn+q.ry*cs
+  if(x-rx<4||x+rx>w-4||y-ry<26||y+ry>290)continue
+  if(Math.abs(x-c)+rx>103&&Math.abs(y-cy)+ry>94)continue
+  // Keep the real midpoint and the same zoom scale for every airfield.
+  if(keep.some(r=>overlaps(r,q))||marks.some(m=>overlaps(m,q)))continue
+  marks.push({...q,length,t,side})
  }
- if(mode===2&&km<=20&&focus.landing&&affiliation(selected())===own){
-  const q=marks.find(q=>q.t===focus)
+ return marks
+}
+function runways(view){
+ const keep=reserved(view),marks=runwayMarks(view,keep)
+ if(mode===2&&km<=20){
+  const q=marks.find(q=>q.t===view.focus&&q.t.landing&&q.side===own)
   if(q){
-   const start=q.length/2+1,end=start+5000*k
-   g.save();g.translate(q.x,q.y);g.rotate(q.a)
-   g.setLineDash([4,3]);line(0,start,0,end,shade,2.7);line(0,start,0,end,cyan,1.15);g.setLineDash([])
-   g.restore()
-   for(const side of [1,-1]){
-    const x=q.x-(start+8)*Math.sin(q.a)+side*19*Math.cos(q.a)
-    const y=q.y+(start+8)*Math.cos(q.a)+side*19*Math.sin(q.a)
-    if(Math.hypot(x-c,y-cy)<21||view.traffic.some(t=>Math.abs(t.x-x)<39&&Math.abs(t.y-y)<25))continue
-    if(marks.some(m=>Math.abs((x-m.x)*Math.cos(m.a)+(y-m.y)*Math.sin(m.a))<16 &&
-       Math.abs((x-m.x)*Math.sin(m.a)-(y-m.y)*Math.cos(m.a))<m.length/2+12))continue
-    g.save();g.shadowColor=shade;g.shadowBlur=4;text(x,y,course(focus.a/rad),10,cyan);g.restore()
-    occupied.push([x,y,14,6])
-    break
+   const start=q.length/2+3,end=start+5000*view.k,a=view.approachAngle
+   g.save();g.translate(q.x,q.y);g.rotate(a)
+   for(let d=start;d<end;d+=7){
+    const stop=Math.min(end,d+4),mid=(stop+d)/2
+    const dash=bounds(q.x-mid*Math.sin(a),q.y+mid*Math.cos(a),1.5,(stop-d)/2,a)
+    if(keep.some(r=>overlaps(r,dash))||marks.some(m=>overlaps(m,dash)))continue
+    line(0,d,0,stop,shade,2.7);line(0,d,0,stop,cyan,1.15)
    }
+   g.restore()
   }
  }
- for(const q of marks.reverse()){
+ for(const q of marks){
   g.save();g.translate(q.x,q.y);g.rotate(q.a)
-  mark(p,mode,q.length,q.width,q.side);g.restore()
+  mark(p,mode,q.length,q.side);g.restore()
  }
- baseTags(view,groups,marks,occupied)
  return marks.length
 }
 function instruments({hdg,traffic}){
@@ -285,10 +286,10 @@ function render(){
  el('before').textContent=before?'Show runways':'Original TSD'
  choices.forEach((b,i)=>b.setAttribute('aria-pressed',!before&&mode===i))
  for(const b of el('ranges').querySelectorAll('button')){
-  b.textContent=distance(+b.value,true)
+  b.querySelector('span').textContent=distance(+b.value,true)
   b.setAttribute('aria-pressed',+b.value===km)
  }
- el('guide').textContent=`Adds a dashed line and course for a friendly runway at ${distance(20,true).toLowerCase()} or closer.`
+ el('guide').textContent=`Adds a dashed extension for one friendly runway at ${distance(20,true).toLowerCase()} or closer.`
  el('strips').hidden=!side
  el('strips').replaceChildren(...selected().lanes.map(t=>{
   const row=document.createElement('div')
@@ -298,27 +299,44 @@ function render(){
   return row
  }))
  el('message').textContent=before?'Original terrain · Runway overlay hidden':
-  `${'ABC'[mode]} · ${count} runway symbol${count===1?'':'s'} in view`+
-  (km>=40?' · One per airfield':mode===2?(side===own?' · One friendly approach':' · No friendly approach at this field'):'')
+  `${'ABC'[mode]} · ${count} airfield${count===1?'':'s'} in view · One icon per airfield`
 }
 function reset(){
- km=40;mode=1;before=false
+ km=10;mode=1;before=false
  el('world').selectedIndex=el('units').selectedIndex=el('side').selectedIndex=0
  el('traffic').checked=true
  setMap()
 }
+function sample(side,length,style){
+ const icon=pen(26,24)
+ icon.g.clearRect(0,0,26,24)
+ icon.g.translate(13,12);icon.g.rotate(.46)
+ mark(icon,style,length,side)
+ icon.canvas.setAttribute('aria-hidden','true')
+ return icon.canvas
+}
+function samples(){
+ for(const b of el('ranges').querySelectorAll('button')){
+  b.querySelector('canvas').replaceWith(sample(own,iconLength(+b.value),mode))
+ }
+ document.querySelectorAll('.key span:not(#mission)').forEach((label,i)=>{
+  label.querySelector('canvas')?.remove()
+  label.prepend(sample([own,enemy,unknown][i],18,mode))
+ })
+}
 for(const zoom of [5,10,20,40,80]){
  const b=document.createElement('button')
+ b.append(sample(own,iconLength(zoom),mode),document.createElement('span'))
  b.value=zoom;b.onclick=()=>{km=zoom;render()};el('ranges').append(b)
 }
 choices.forEach((b,i)=>{
  const icon=pen(56,56)
  icon.g.translate(28,28);icon.g.rotate(.46)
  if(i===2){icon.g.translate(0,-8);icon.g.setLineDash([3,3]);icon.line(0,14,0,36,cyan,1.5);icon.g.setLineDash([])}
- mark(icon,i,i===2?27:36,7,own)
+ mark(icon,i,i===2?27:36,own)
  icon.canvas.setAttribute('aria-hidden','true')
  b.prepend(icon.canvas)
- b.onclick=()=>{mode=i;before=false;render()}
+ b.onclick=()=>{mode=i;before=false;samples();render()}
 })
 if(window.runwayExamples){
  el('world').onchange=setMap
@@ -328,10 +346,10 @@ if(window.runwayExamples){
  el('before').onclick=()=>{before=!before;render()}
  el('align').onclick=()=>{
   if(aligned)return offsetApproach()
-  aligned=true;el('heading').value=(Math.round(selected().lanes[0].a/rad)+360)%360;render()
+  aligned=true;el('heading').value=(Math.round(selected().paths[1].a/rad)+360)%360;render()
  }
- el('reset').onclick=reset
- reset()
+ el('reset').onclick=()=>{reset();samples()}
+ reset();samples()
  document.fonts.ready.then(render)
 }else{
  el('error').hidden=false

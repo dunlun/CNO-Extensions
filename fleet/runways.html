@@ -29,7 +29,8 @@ canvas{display:block;width:100%;height:auto}
 .monitor canvas{aspect-ratio:421.4847/296}
 .scale{margin-top:14px;gap:6px}
 .scale h2{margin-right:5px}
-.scale button{flex:1;padding:7px 0;font-size:15px}
+.scale button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 0;font-size:15px}
+.scale button canvas,.key canvas{width:26px;height:24px;flex-shrink:0}
 aside{display:grid;gap:10px}
 .choice{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:11px;text-align:left;padding:13px 10px;background:#0d171d;border-radius:7px}
 .choice[aria-pressed=true]{background:#10282f;color:var(--cyan);border-color:#68d6ea}
@@ -47,7 +48,7 @@ output{color:var(--cyan);font-size:17px}
 .summary .line span:last-child{font-family:Chakra,sans-serif;color:#eef8fc}
 .summary h2{margin-bottom:7px}
 .key{display:flex;align-items:center;gap:8px 18px;font:14px Chakra,sans-serif;flex-wrap:wrap;margin-top:12px}
-.key span{white-space:nowrap}.key b{margin-right:5px;font-weight:400}
+.key span{white-space:nowrap;display:flex;align-items:center;gap:6px}
 .key .own{color:var(--cyan)}.key .enemy{color:#ff8579}.key .unknown{color:#bdc9cb}
 #mission{margin-left:auto;color:var(--muted);font:13px system-ui}
 .summary select{font-size:13px;padding:5px 8px}
@@ -72,7 +73,8 @@ footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:v
  .settings{margin-top:3px;padding-top:9px}.settings input[type=range]{margin:8px 0}
  header{padding-bottom:10px}.tag{font-size:10px}
 }
-@media(max-width:480px){.choice small{display:none}.choice strong{font-size:13px}.scale button{font-size:13px}.toolbar{gap:7px}button,select{padding:6px 8px}}
+@media(max-width:580px){.scale button{flex-direction:column;gap:0}.scale h2{display:none}.scale button{font-size:13px}.key{gap:6px 11px;font-size:12px}.key span{gap:2px}}
+@media(max-width:480px){.choice small{display:none}.choice strong{font-size:13px}.toolbar{gap:7px}button,select{padding:6px 8px}}
 </style>
 <main>
  <header>
@@ -90,13 +92,13 @@ footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:v
   <section aria-label="Tactical situation display">
    <div class="monitor" id="monitor"></div>
    <div class="scale" id="ranges" role="group" aria-label="Display range"><h2>Range</h2></div>
-   <div class="key"><span class="own"><b>[ OWN ]</b> Your side</span><span class="enemy"><b>〈 ENEMY 〉</b> Opposing side</span><span class="unknown"><b>?</b> Unconfirmed</span><span id="mission"></span></div>
+   <div class="key"><span class="own">Your side</span><span class="enemy">Opposing side</span><span class="unknown">Unconfirmed</span><span id="mission"></span></div>
   </section>
   <aside>
    <h2>Runway style</h2>
    <button class="choice" aria-pressed="false"><span><strong><span class="number">A</span>Centerline</strong><small>One line with a bar at each end.</small></span></button>
-   <button class="choice" aria-pressed="true"><span><strong><span class="number">B</span>Thresholds</strong><small>Outlined strip with threshold bars. Compact at long range.</small></span></button>
-   <button class="choice" aria-pressed="false"><span><strong><span class="number">C</span>Approach</strong><small id="guide">Adds a dashed extension and course to one runway at close range.</small></span></button>
+   <button class="choice" aria-pressed="true"><span><strong><span class="number">B</span>Thresholds</strong><small>One outline per airfield, aligned with its longest landing runway.</small></span></button>
+   <button class="choice" aria-pressed="false"><span><strong><span class="number">C</span>Approach</strong><small id="guide">Adds a dashed extension to one friendly runway at close range.</small></span></button>
    <div class="settings">
     <div class="line"><label for="heading">Aircraft heading</label><output id="hdg" for="heading"></output></div>
     <input id="heading" type="range" min="0" max="359" step="1">
@@ -115,7 +117,7 @@ footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:v
  <footer>
   <span id="message" aria-live="polite"></span>
   <span>Preview · Fixed runways and starting factions from the installed missions. Aircraft, traffic and captures are simulated.</span>
-  <span>Range changes also reposition the preview aircraft to keep the airfield in view.</span>
+  <span>Zoom in for smaller symbols. The preview keeps the chosen field in view as you change range.</span>
  </footer>
 </main>
 <script src="display.js"></script>
