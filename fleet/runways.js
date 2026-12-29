@@ -19,8 +19,7 @@ const measure=m=>Math.round(metric()?m:m/.3048)
 const height=m=>measure(m)+(metric()?' M':' FT')
 const speed=v=>Math.round(metric()?v:v/1.852)+(metric()?' KM/H':' KT')
 const mapScale=range=>radius/(range*1000)
-const trueWidth=()=>el('widthMode').value==='true'
-let fields=[],terrain,km=10,mode=1,before=false,aligned=false
+let fields=[],terrain,km=20,mode=2,before=false,aligned=false
 const selected=()=>fields[el('base').selectedIndex]
 function affiliation(field){
  const owner=field===selected()&&el('owner').value||field.owner
@@ -121,40 +120,40 @@ function scope({width,depth,east,north,k,hdg}){
  for(let j=1;j<4;j++)arc(c,cy,radius*j/4,'#67c28a73',.83)
  g.setLineDash([3.8,2.7]);arc(c,cy,radius,dim,1);g.setLineDash([])
 }
-// Terrain, endpoints and pavement all use the same metres-to-page conversion.
-// The optional visibility aid widens thin strips without moving either end.
-function dimensions(t,k){
- const length=t.length*k,width=t.width*k
- if(trueWidth())return {length,width}
- const visible=Math.min(5,Math.max(1.2,.82*Math.sqrt(length)))
- return {length,width:Math.max(width,visible)}
-}
+// Match the 8 px Approach artwork on a 2x cockpit display. Only the
+// distance between runway ends follows terrain magnification.
+const stripWidth=4
 function mark(p,style,length,width,side){
  const {box,g}=p,{ink}=side
  const h=length/2,b=width/2
- // Filled paths have no end caps extending past the projected thresholds.
+ const stroke=width*.15
+ // Draw inside the projected endpoints. No line cap or minimum length.
+ if(style===0){
+  box(-width*.16,-h,width*.32,length,ink)
+  return
+ }
+ if(side===unknown){
+  for(const s of [-1,1])box(s*(b-stroke/2)-stroke/2,-h,stroke,length,ink)
+  return
+ }
  if(side===enemy){
   const tip=Math.min(b,length*.21)
   g.beginPath();g.moveTo(0,-h);g.lineTo(b,-h+tip);g.lineTo(b,h-tip)
   g.lineTo(0,h);g.lineTo(-b,h-tip);g.lineTo(-b,-h+tip);g.closePath()
   g.fillStyle=ink;g.fill()
- }else box(-b,-h,width,length,ink)
- if(side===unknown){
-  if(width>=1.8)box(-b*.3,-h,.6*b,length,shade)
+  const cap=tip+Math.min(stroke,length*.11)
+  box(-b+stroke,-h+cap,width-2*stroke,length-2*cap,shade)
+  if(length>=2*width)box(-stroke*.4,-length*.17,stroke*.8,length*.34,ink)
   return
  }
- if(style===0||length<7)return
- if(width>=2.4){
-  const inset=Math.min(1.2,width*.27),cap=side===enemy?b+inset:inset
-  box(-b+inset,-h+cap,width-2*inset,length-2*cap,shade)
-  if(side===enemy){
-   if(width>=4&&length>=14)box(-.48,-length*.17,.96,length*.34,ink)
-  }else if(length>=13){
-   for(const s of [-1,1])box(-b,s*(h-2.6*inset)-inset/2,width,inset,ink)
-  }
- }else if(length>=14&&width>=.8){
-  // At true scale a runway can be only a few pixels wide, even up close.
-  for(const s of [-1,1])box(-b,s*(h-1.6)-.35,width,.7,shade)
+ box(-b,-h,width,length,ink)
+ const cap=Math.min(stroke,length*.23)
+ box(-b+stroke,-h+cap,width-2*stroke,length-2*cap,shade)
+ // Keep the original C threshold spacing until the bars would merge.
+ if(length>=width){
+  const inset=Math.min(2.6*stroke,length*.21)
+  const bar=Math.min(stroke,length*.095)
+  for(const s of [-1,1])box(-b,s*(h-inset)-bar/2,width,bar,ink)
  }
 }
 // Oriented rectangles let nearby bases remain distinct as the map rotates.
@@ -173,7 +172,8 @@ function reserved({hdg,traffic}){
  const keep=[bounds(c,cy,5.5,10)]
  for(let j=0;j<4;j++){
   const a=(j*90-hdg)*rad,u=Math.sin(a),v=-Math.cos(a)
-  keep.push(bounds(c+(radius-14)*u,cy+(radius-14)*v,5.5,6.5),
+  // Chakra 10 compass glyphs measure at most 9 x 7 page units.
+  keep.push(bounds(c+(radius-14)*u,cy+(radius-14)*v,5.5,5.25),
             bounds(c+(radius-3.5)*u,cy+(radius-3.5)*v,1.6,4.5,a))
  }
  for(const t of traffic){
@@ -191,22 +191,14 @@ function runwayMarks(view,keep=reserved(view)){
   if(!side)continue
   // One fixed reference per airfield, including crossing and parallel strips.
   const t=field.lanes[0],[x,y]=project(t.x,t.z),a=t.a-hdg*rad
-  const {length,width}=dimensions(t,k)
-  let q=bounds(x,y,width/2,length/2,a)
+  const length=t.length*k,width=stripWidth
+  const q=bounds(x,y,width/2,length/2,a)
   const sn=Math.abs(q.s),cs=Math.abs(q.co)
-  const blocked=()=>{
-   const rx=q.rx*cs+q.ry*sn,ry=q.rx*sn+q.ry*cs
-   return x-rx<4||x+rx>w-4||y-ry<26||y+ry>290||
-    (Math.abs(x-c)+rx>103&&Math.abs(y-cy)+ry>94)||
-    keep.some(r=>overlaps(r,q))||marks.some(m=>overlaps(m,q))
-  }
-  // Give up the extra width before hiding a field near the compass or a track.
-  if(blocked()){
-   if(width<=t.width*k)continue
-   q=bounds(x,y,t.width*k/2,length/2,a)
-   if(blocked())continue
-  }
-  marks.push({...q,length,width:q.rx*2,t,side})
+  const rx=q.rx*cs+q.ry*sn,ry=q.rx*sn+q.ry*cs
+  if(x-rx<4||x+rx>w-4||y-ry<26||y+ry>290)continue
+  if(Math.abs(x-c)+rx>103&&Math.abs(y-cy)+ry>94)continue
+  if(keep.some(r=>overlaps(r,q))||marks.some(m=>overlaps(m,q)))continue
+  marks.push({...q,length,width,t,side})
  }
  return marks
 }
@@ -215,13 +207,13 @@ function runways(view){
  if(mode===2&&km<=20){
   const q=marks.find(q=>q.t===view.focus&&q.t.landing&&q.side===own)
   if(q){
-   const start=q.length/2+3,end=q.length/2+5000*view.k,a=view.approachAngle
+   const start=q.length/2+1.5,end=q.length/2+5000*view.k,a=view.approachAngle
    g.save();g.translate(q.x,q.y);g.rotate(a)
-   for(let d=start;d<end;d+=7){
-    const stop=Math.min(end,d+4),mid=(stop+d)/2
-    const dash=bounds(q.x-mid*Math.sin(a),q.y+mid*Math.cos(a),1.5,(stop-d)/2,a)
+   for(let d=start;d<end;d+=3){
+    const stop=Math.min(end,d+1.5),mid=(stop+d)/2
+    const dash=bounds(q.x-mid*Math.sin(a),q.y+mid*Math.cos(a),1,(stop-d)/2,a)
     if(keep.some(r=>overlaps(r,dash))||marks.some(m=>overlaps(m,dash)))continue
-    line(0,d,0,stop,shade,2.7);line(0,d,0,stop,cyan,1.15)
+    line(0,d,0,stop,shade,1.65);line(0,d,0,stop,cyan,.75)
    }
    g.restore()
   }
@@ -307,19 +299,16 @@ function render(){
   const row=document.createElement('div')
   row.className='line'
   const dirs=course(t.a/rad)+(t.reversible?' / '+course(t.a/rad+180):'')
-  row.innerHTML=`<span>${dirs}${t.landing?'':' · Takeoff only'}</span><span>${measure(t.length)} × ${measure(t.width)} ${metric()?'m':'ft'}</span>`
+  row.innerHTML=`<span>${dirs}${t.landing?'':' · Takeoff only'}</span><span>${height(t.length).toLowerCase()}</span>`
   return row
  }))
  el('widthHint').hidden=!side
- el('widthHint').textContent=trueWidth()?
-  'Actual runway length and width. Thin strips may fade at long range.':
-  'Actual runway length. Only the width is increased for visibility.'
  el('message').textContent=before?'Original terrain · Runway overlay hidden':
-  `${'ABC'[mode]} · ${count} airfield${count===1?'':'s'} in view · ${trueWidth()?'True scale':'True length · Enhanced width'}`
+  `${'ABC'[mode]} · ${count} airfield${count===1?'':'s'} in view · True length · Fixed width`
 }
 function reset(){
- km=10;mode=1;before=false
- el('world').selectedIndex=el('units').selectedIndex=el('side').selectedIndex=el('widthMode').selectedIndex=0
+ km=20;mode=2;before=false
+ el('world').selectedIndex=el('units').selectedIndex=el('side').selectedIndex=0
  el('traffic').checked=true
  setMap()
 }
@@ -348,7 +337,7 @@ choices.forEach((b,i)=>{
  const icon=pen(56,56)
  icon.g.translate(28,28);icon.g.rotate(.46)
  if(i===2){icon.g.translate(0,-8);icon.g.setLineDash([3,3]);icon.line(0,14,0,36,cyan,1.5);icon.g.setLineDash([])}
- mark(icon,i,i===2?27:36,i===0?2.5:8,own)
+ mark(icon,i,i===2?27:36,8,own)
  icon.canvas.setAttribute('aria-hidden','true')
  b.prepend(icon.canvas)
  b.onclick=()=>{mode=i;before=false;samples();render()}
@@ -356,7 +345,7 @@ choices.forEach((b,i)=>{
 if(window.runwayExamples){
  el('world').onchange=setMap
  el('base').onchange=setField
- el('side').onchange=el('owner').onchange=el('widthMode').onchange=render
+ el('side').onchange=el('owner').onchange=render
  el('heading').oninput=el('traffic').onchange=el('units').onchange=render
  el('before').onclick=()=>{before=!before;render()}
  el('align').onclick=()=>{

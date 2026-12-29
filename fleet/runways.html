@@ -43,9 +43,6 @@ aside{display:grid;gap:10px}
 .settings,.summary{padding-top:14px;border-top:1px solid var(--edge);margin-top:6px}
 .settings input[type=range]{width:100%;display:block;cursor:pointer;margin:14px 0;accent-color:var(--cyan)}
 .settings button{font-size:13px;padding:6px 10px}
-.settings .width{margin-bottom:12px;gap:6px}
-.width select{font-size:13px;padding:5px 8px}
-.width label{color:var(--muted)}
 .settings label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px}
 .settings input[type=checkbox]{accent-color:var(--cyan);width:15px;height:15px}
 output{color:var(--cyan);font-size:17px}
@@ -105,12 +102,9 @@ footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:v
   <aside>
    <h2>Runway style</h2>
    <button class="choice" aria-pressed="false"><span><strong><span class="number">A</span>Centerline</strong><small>One line between the runway ends.</small></span></button>
-   <button class="choice" aria-pressed="true"><span><strong><span class="number">B</span>Thresholds</strong><small>One main runway per field. Threshold details appear when space permits.</small></span></button>
-   <button class="choice" aria-pressed="false"><span><strong><span class="number">C</span>Approach</strong><small id="guide">Adds a dashed extension to one friendly runway at close range.</small></span></button>
+   <button class="choice" aria-pressed="false"><span><strong><span class="number">B</span>Thresholds</strong><small>Outlined strip with a bar inside each end.</small></span></button>
+   <button class="choice" aria-pressed="true"><span><strong><span class="number">C</span>Approach</strong><small id="guide">Adds a dashed extension to one friendly runway at close range.</small></span></button>
    <div class="settings">
-    <div class="line width"><label for="widthMode">Runway width</label><select id="widthMode">
-     <option value="true">True scale</option><option value="enhanced">Enhanced visibility</option>
-    </select></div>
     <div class="line"><label for="heading">Aircraft heading</label><output id="hdg" for="heading"></output></div>
     <input id="heading" type="range" min="0" max="359" step="1">
     <div class="line"><button id="align">Align with runway</button><label><input id="traffic" type="checkbox" checked>Traffic</label></div>
@@ -122,7 +116,7 @@ footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:v
      <option value="unknown">Unknown</option><option value="hidden">Hidden</option>
     </select></label>
     <div id="strips"></div>
-    <p id="widthHint"></p>
+    <p id="widthHint">The icon follows the main runway from end to end. Its width stays fixed at every range.</p>
    </div>
   </aside>
  </div>
