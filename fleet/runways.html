@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runways &amp; base ownership · 09B TSD</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#83eafb;--muted:#a3b8c2;--edge:#293a43;--green:#80efaf}
+body{background:#080f13;color:#e5efee;margin:0;font:14px/1.45 system-ui,sans-serif}
+main{width:min(95%,1280px, calc(125vh + 200px));margin:clamp(12px,3vh,36px) auto}
+header,.row,.toolbar,.scale,.line,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.toolbar,.line,footer{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--edge)}
+h1,h2,button,select,output,.tag,.number{font:400 15px Chakra,sans-serif}
+h1{font-size:clamp(24px,3.2vw,36px);line-height:1.13;letter-spacing:-.7px;margin:6px 0 0}
+.tag,h2{font-size:12px;letter-spacing:1.6px;color:var(--green);margin:0;text-transform:uppercase}
+h2{color:var(--muted)}
+button,select{cursor:pointer;background:#121e25;border:1px solid #33454e;color:inherit;border-radius:6px;padding:8px 13px}
+button:hover,select:hover,button:focus-visible,select:focus-visible{border-color:var(--cyan)}
+button[aria-pressed=true]{color:#061411;border-color:var(--cyan);background:var(--cyan)}
+.toolbar{padding:15px 0;gap:10px 24px}
+.row{justify-content:flex-start;gap:8px}
+.toolbar label{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}
+select{max-width:100%;color:#e7f2f5}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,27%,344px);gap:22px;align-items:start}
+.monitor{position:relative;background:#03090c;box-shadow:0 12px 30px #0004}
+canvas{display:block;width:100%;height:auto}
+.monitor canvas{aspect-ratio:421.4847/296}
+.scale{margin-top:14px;gap:6px}
+.scale h2{margin-right:5px}
+.scale button{flex:1;padding:7px 0;font-size:15px}
+aside{display:grid;gap:10px}
+.choice{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:11px;text-align:left;padding:13px 10px;background:#0d171d;border-radius:7px}
+.choice[aria-pressed=true]{background:#10282f;color:var(--cyan);border-color:#68d6ea}
+.choice strong{font:400 17px Chakra,sans-serif}
+.choice small{display:block;margin-top:3px;font:13px/1.4 system-ui,sans-serif;color:var(--muted)}
+.choice canvas{aspect-ratio:1/1;border-radius:4px}
+.number{color:var(--cyan);margin-right:8px}
+.settings,.summary{padding-top:14px;border-top:1px solid var(--edge);margin-top:6px}
+.settings input[type=range]{width:100%;display:block;cursor:pointer;margin:14px 0;accent-color:var(--cyan)}
+.settings button{font-size:13px;padding:6px 10px}
+.settings label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.settings input[type=checkbox]{accent-color:var(--cyan);width:15px;height:15px}
+output{color:var(--cyan);font-size:17px}
+.summary .line{font-size:13px;color:var(--muted);margin:4px 0}
+.summary .line span:last-child{font-family:Chakra,sans-serif;color:#eef8fc}
+.summary h2{margin-bottom:7px}
+.key{display:flex;align-items:center;gap:8px 18px;font:14px Chakra,sans-serif;flex-wrap:wrap;margin-top:12px}
+.key span{white-space:nowrap}.key b{margin-right:5px;font-weight:400}
+.key .own{color:var(--cyan)}.key .enemy{color:#ff8579}.key .unknown{color:#bdc9cb}
+#mission{margin-left:auto;color:var(--muted);font:13px system-ui}
+.summary select{font-size:13px;padding:5px 8px}
+#affiliation{font-family:Chakra,sans-serif}
+footer{margin-top:17px;padding-top:12px;border-top:1px solid var(--edge);color:var(--muted);font-size:12px;gap:5px 22px}
+#message{color:var(--cyan)}
+#error{color:#ffb05d}
+@media(max-width:950px){
+ .board{gap:14px}.choice{padding:9px 8px;grid-template-columns:46px 1fr;gap:9px}
+ .choice strong{font-size:15px}.choice small{font-size:12px}.summary{padding-top:10px}
+}
+@media(max-width:790px){
+ main{width:96%;margin-top:12px}
+ .board{grid-template-columns:1fr}
+ .toolbar{padding:10px 0}.toolbar label{flex:1;min-width:139px;display:grid;gap:2px}.toolbar label:nth-child(2){flex:1.6}
+ .toolbar select{width:100%;font-size:14px;min-width:0}
+ aside{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ aside>h2,.settings,.summary{grid-column:1/-1}
+ aside>h2{display:none}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+ .choice canvas{width:100%;height:44px;object-fit:contain;background:#061016}
+ .number{margin-right:5px}.scale{margin-top:9px}
+ .settings{margin-top:3px;padding-top:9px}.settings input[type=range]{margin:8px 0}
+ header{padding-bottom:10px}.tag{font-size:10px}
+}
+@media(max-width:480px){.choice small{display:none}.choice strong{font-size:13px}.scale button{font-size:13px}.toolbar{gap:7px}button,select{padding:6px 8px}}
+</style>
+<main>
+ <header>
+  <div><div class="tag">CNO Extensions &nbsp; / &nbsp; FS-12 &nbsp; / &nbsp; 09B Open Corners</div><h1>Runways &amp; base ownership</h1></div>
+  <div class="row"><button id="before" aria-pressed="false">Original TSD</button><button id="reset">Reset</button></div>
+ </header>
+ <div class="toolbar">
+  <label>Map<select id="world"><option>Heartland</option><option>Ignus Archipelago</option><option>Inverno</option></select></label>
+  <label>Airfield<select id="base"></select></label>
+  <label>Your side<select id="side"><option value="Boscali">BDF · Boscali</option><option value="Primeva">PALA · Primeva</option></select></label>
+  <label>Units<select id="units"><option>Metric</option><option>Imperial</option></select></label>
+ </div>
+ <p id="error" hidden></p>
+ <div class="board">
+  <section aria-label="Tactical situation display">
+   <div class="monitor" id="monitor"></div>
+   <div class="scale" id="ranges" role="group" aria-label="Display range"><h2>Range</h2></div>
+   <div class="key"><span class="own"><b>[ OWN ]</b> Your side</span><span class="enemy"><b>〈 ENEMY 〉</b> Opposing side</span><span class="unknown"><b>?</b> Unconfirmed</span><span id="mission"></span></div>
+  </section>
+  <aside>
+   <h2>Runway style</h2>
+   <button class="choice" aria-pressed="false"><span><strong><span class="number">A</span>Centerline</strong><small>One line with a bar at each end.</small></span></button>
+   <button class="choice" aria-pressed="true"><span><strong><span class="number">B</span>Thresholds</strong><small>Outlined strip with threshold bars. Compact at long range.</small></span></button>
+   <button class="choice" aria-pressed="false"><span><strong><span class="number">C</span>Approach</strong><small id="guide">Adds a dashed extension and course to one runway at close range.</small></span></button>
+   <div class="settings">
+    <div class="line"><label for="heading">Aircraft heading</label><output id="hdg" for="heading"></output></div>
+    <input id="heading" type="range" min="0" max="359" step="1">
+    <div class="line"><button id="align">Align with runway</button><label><input id="traffic" type="checkbox" checked>Traffic</label></div>
+   </div>
+   <div class="summary">
+    <div class="line"><h2>Selected airfield</h2><span id="affiliation"></span></div>
+    <label class="line">Simulate control<select id="owner">
+     <option value="">Mission start</option><option value="Boscali">BDF control</option><option value="Primeva">PALA control</option>
+     <option value="unknown">Unknown</option><option value="hidden">Hidden</option>
+    </select></label>
+    <div id="strips"></div>
+   </div>
+  </aside>
+ </div>
+ <footer>
+  <span id="message" aria-live="polite"></span>
+  <span>Preview · Fixed runways and starting factions from the installed missions. Aircraft, traffic and captures are simulated.</span>
+  <span>Range changes also reposition the preview aircraft to keep the airfield in view.</span>
+ </footer>
+</main>
+<script src="display.js"></script>
+<script src="runways-local.js"></script>
+<script src="runways.js"></script>
+</html>
