@@ -6,15 +6,15 @@ In *Nuclear Option*, you can read speed and altitude beside tracked aircraft, li
 
 ## In-game previews
 
-[![FS-12 cockpit with a heading-up tactical map on the left and radar warning receiver on the right](assets/screenshots/fs-12-displays.jpg)](assets/screenshots/fs-12-displays.jpg?raw=true)
+[![FS-12 with a missile warning on both screens, a red missile bearing on the RWR and AAM-29s selected](assets/screenshots/fs-12-missile-warning.jpg)](assets/screenshots/fs-12-missile-warning.jpg?raw=true)
 
 <p align="center">
-  <a href="assets/screenshots/fs-12-weapons.jpg?raw=true"><img width="32%" src="assets/screenshots/fs-12-weapons.jpg" alt="FS-12 weapons panel showing selected hardpoints and ammunition"></a>
-  <a href="assets/screenshots/helmet-display.jpg?raw=true"><img width="32%" src="assets/screenshots/helmet-display.jpg" alt="Helmet display with flare count and AGR-24 Kingpin readout over snow-covered mountains"></a>
-  <a href="assets/screenshots/sah-46-hover.jpg?raw=true"><img width="32%" src="assets/screenshots/sah-46-hover.jpg" alt="SAH-46 cockpit in hover mode with engine gauges, tactical map and weapons display"></a>
+  <a href="assets/screenshots/fs-12-ground.jpg?raw=true"><img width="32%" src="assets/screenshots/fs-12-ground.jpg" alt="Parked FS-12 showing the 40 km tactical map, countermeasures and 20 mm cannon ammunition"></a>
+  <a href="assets/screenshots/sah-46-cockpit.jpg?raw=true"><img width="32%" src="assets/screenshots/sah-46-cockpit.jpg" alt="SAH-46 cockpit with hover instruments, turbine gauges and weapons display"></a>
+  <a href="assets/screenshots/fs-12-contacts.jpg?raw=true"><img width="32%" src="assets/screenshots/fs-12-contacts.jpg" alt="FS-12 in flight with speed and altitude beside tracked aircraft and radar contacts on the RWR"></a>
 </p>
 
-Select an image to enlarge it. Below the FS-12 map and RWR: the weapons panel, helmet display and SAH-46 hover instruments.
+The FS-12 shows a missile warning on both screens. Below, from left to right: the FS-12 on the ground, the SAH-46 cockpit and the FS-12 tracking aircraft in flight. Select any screenshot to view it at full resolution.
 
 **[Download 0.15.0 for Windows x64](https://github.com/dunlun/CNO-Extensions/releases/download/v0.15.0/CNO-Extensions-0.15.0-test.zip)** · [Release notes and test status](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.15.0)
 
