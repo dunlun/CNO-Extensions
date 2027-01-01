@@ -1,386 +1,63 @@
-CNO Extensions 0.15.0.0 | Nuclear Option | Windows development build
+CNO Extensions 0.15.0 | Nuclear Option | Windows x64 | Plugin 0.15.0.0
 
-Before installing
-  Built for Steam build 27635720, BepInEx 5.4.23.6 (Windows x64)
-  and CNO-EVIL 1.2.0. Those are separate downloads:
-  https://github.com/BepInEx/BepInEx/releases
-  https://github.com/croezus/CNO-EVIL/releases
+This is an add-on for CNO-EVIL. Thanks to croezus, the author of CNO-EVIL,
+for the cockpit pages, sensor tracks and warnings this add-on uses.
+https://github.com/croezus/CNO-EVIL
 
-  Start in single player. CNO-EVIL changes gameplay beyond the displays.
-  Host and clients need matching CNO-EVIL versions (protocol 13).
-  Check server rules before any multiplayer test. Existing configs retain
-  old defaults. To adopt 1.2.0 values, set RadarSidelobeClutter_dB = -45
-  and RWRStrobePersistence_s = 5 without deleting the config.
-
-Installation
-  1. In Steam, open Nuclear Option > Manage > Browse local files.
-     Close the game. Install BepInEx 5 x64 and CNO-EVIL per their instructions.
-     Run once and quit to generate their configuration files.
-  2. Back up any previous CnoExtensions.dll OUTSIDE the game folder.
-     Merge the BepInEx folder from this ZIP into the folder containing
-     NuclearOption.exe. The final path must be:
-     BepInEx\plugins\CNO-Extensions\CnoExtensions.dll
-     Keep ChakraPetch-SemiBold.ttf and chakrapetch-OFL.txt next to the DLL.
-     No Windows font installation is required. Keep one copy under plugins.
-  3. In BepInEx\config\com.cnoevil.nuclearoption.overhaul.cfg set the
-     existing settings below. Keep your other settings and key bindings.
+Install or update (Steam build 27635720)
+  1. Install BepInEx 5.4.23.6 (win_x64) and CNO-EVIL 1.2.0:
+     https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
+     https://github.com/croezus/CNO-EVIL/releases/tag/v1.2.0
+     Run the game once, then quit to generate the configuration files.
+  2. In Steam, open Nuclear Option > Manage > Browse local files.
+     Back up an older version outside the game folder. Merge the ZIP's
+     BepInEx folder into the folder containing NuclearOption.exe.
+     Keep one copy of BepInEx\plugins\CNO-Extensions\CnoExtensions.dll
+     with ChakraPetch-SemiBold.ttf and chakrapetch-OFL.txt beside it.
+  3. Edit these entries in BepInEx\config\com.cnoevil.nuclearoption.overhaul.cfg
+     for a map and radar warning receiver. Keep your other settings.
        TacScreenDisplayPreset = PortalMFD
        PortalMFDLeftPage = TSD
-       PortalMFDTsdTerrain = true
        PortalMFDRightPage = RWR
-       PortalMFDRenderScale = 2
-  4. Launch and check BepInEx\LogOutput.log for:
-       Loading [CNO Extensions 0.15.0.0]
-       Development build 0.15.0.0 ready
-  5. Check warning bearings across long flights and origin shifts. Lose
-     sensor contact: a held count can remain without range or trend.
-     Guidance alone should stop triggering the banner and EOTS popup
-     three seconds after the last guidance ping or on receiver loss.
-     After entering a supported cockpit, look for:
-       Cockpit font ready: Chakra Petch SemiBold
+       PortalMFDTsdTerrain = true
 
-Controls (defaults)
-  Left Ctrl + Home  Toggle only this extension with FrameSummary enabled
-  Left Ctrl + F10   Configured toggle; F10 may also trigger CNO-EVIL
-  Left Ctrl + \     VL-49: toggle stores on mirrored outer TSDs (OuterStores)
-  /                 Cycle the VL-49 center page
-  ; and '           Cycle the pilot's left and right pages, where present
-  Left Shift + page key   Cycle range on supported pages
+First flight
+  Try the FS-12 in single player. On the tactical map (TSD), look for
+  speed above and altitude below hostile aircraft with recent track data.
+  Units follow the game's Metric or Imperial setting.
 
-Short check before a longer flight
-  1. Start an FS-12 free flight. Check TSD terrain, RWR and all seven
-     stations. Turn, change map range and cycle the selected weapon.
-  2. Press Left Ctrl + Home twice, pausing between presses. Confirm
-     the original pages return and the overlays reattach only once.
-  3. Switch aircraft or restart the mission. Check for stale symbols,
-     duplicate panels or errors in LogOutput.log. Save the log before
-     the next launch. No combat or online session is required.
+  Runways: cyan = friendly, red = enemy, gray = unconfirmed. Set TSD range
+  to 20 km (10.8 NM) or less for a dashed 5 km (2.7 NM) alignment guide
+  at the nearest visible friendly landing runway. Check clearance separately.
 
-Extended checklist by feature
-  - Default HMD (HmdContacts = false): check a busy cockpit RWR while
-    turning. No extra emitter IDs, white blocks, stems or edge arrows.
-    Native contacts, weapon and CM readouts stay visible. Check missile
-    spearheads and low flares with the RWR page open and closed.
-    With CNO-EVIL EW cues enabled, check both phases of MISSILE and PITBULL
-    below the reticle while turning and zooming. Hold still and watch for
-    jitter during flashes. Check low flares during guidance without a bearing.
-    No duplicate or HMD count.
-    ECM cues stay above the compass. Check restoration with HmdFlight off.
-    Frame summaries should show hmd_entries=0 and hmd_repeats=0.
-  - Emitter-specific checks below require HmdContacts = true temporarily.
-    Check the native air triangle and a hollow square above RDR.
-    Check for black boxes, stale icons, duplicate IDs and sea bracket size.
-    Verify U uses neutral corners. Check small IDs against bright sky, the
-    overlap fade and short stems. Try a
-    spawn under immediate warning; cues must appear without waiting.
-  - Optional HMD: start with no emitters, acquire a contact and keep it visible
-    for 30 seconds. Lose all contacts and reacquire. Check that the ID
-    and line style follow lock, guidance and search transitions. Save
-    the log before restarting for entry and continuing timing comparison.
-  - Fixed-wing TSD: verify TSDSelectedTextPercent and TSDOtherTextPercent
-    default to 100. Test 90/130 and 130/90 with close tracks, change the
-    selection and check speed/altitude placement in both unit systems.
-    Restore 100/100. Symbols, vector and corner text should stay unchanged.
-  - T/A-30 and VT-7: verify the outer four connectors reach the main
-    wing above the tailplane. Check the wider Compass spacing and cycle
-    weapons to confirm each quantity stays under its station.
-  - CI-22, T/A-30, FS-12 and KR-67: check clean wing outlines with no
-    extended flaps. Check station connectors while cycling weapons.
-  - FS-12, FS-20 and KR-67: after hits, check the native damage indicator
-    and verify the weapons display has no damage labels or highlights.
-    Check selection brackets and ammunition for remaining stores.
-  - FS-20: inner connectors should start below the exhaust and body
-    when cycling weapons, including empty stations.
-  - KR-67: check FUEL/BURN on the left engine and END H:M/RTB on the right.
-    Allow five seconds of fuel consumption, switch units and check that
-    stopping or losing the friendly base clears RTB. Refuel and take off.
-    Compare with EngineFuel disabled. No extra pages or controls are required.
-  - RWR C: check opposite green diamonds 90 degrees from a hard lock and
-    each visible missile bearing. Shared axes should use one pair. Check
-    warning-only counts do not produce a false bearing. Lose the receiver.
-  - HMD: check only native bank and altitude instruments remain. Check low
-    flares at 8 and 15% smaller single and stacked
-    spearheads with open trailing chevrons and upright M labels. Switch camera and map.
-    Cycle vanilla and installed Aryx stations; inspect full names, icons,
-    ID, RCS and ammo. Check toggling off restores native names.
-  - RWRBeams, HmdFlight and HmdWeaponName may be disabled individually.
-  - Fixed-wing 09B, 10 or 20 km: select a live moving hostile aircraft.
-    Check centered green speed above and altitude below, a centered red
-    symbol and continuous green 30-second arrow with 10-second ticks.
-    Check the thin ring and lighter lettering through turns and zooms.
-    Secondary readings should match their aircraft symbol color. Check
-    loss of tracking, deselection, page swaps and both unit systems.
-    Follow two or more aircraft through a merge and separation, including
-    near the map edges. Check the readings shift or use thin leader lines
-    while the symbols stay fixed to the tracks. Check for jitter, ambiguous
-    lines, and stale readings after a target disappears. Disable
-    TSDContactData to check native symbol restoration.
-  - Switch Metric / Imperial in Nuclear Option. Check the same 40 km map
-    reads 21.6 NM without changing zoom, including legacy and rotor pages.
-    Check speed, closure, altitude, vertical speed, base distance, mass,
-    hover drift, engine power and thrust. Check stationary readings at zero
-    switch units too. Approximate contact ranges must retain < or ~.
-  - CI-22: check the full-height PROP panel, round RPM dial and live
-    AOA/PWR readings. No green disc or white stores frame should show
-    behind the overlays. Check the four status buttons and toggle twice.
-  - KR-67: cycle each weapon twice, then switch rapidly. On first use
-    the icon may be blank briefly while it loads. Check that the name,
-    ammo and selected stations update immediately and the correct icon
-    appears. Repeat after changing aircraft or toggling overlays.
-  - Helicopters: check stores after respawn or equipment replacement.
-    No old ammunition or duplicated overlays should remain.
-  - With two TSDs, zoom one while turning and climbing. Check smooth
-    motion at both ranges and terrain alignment after switching pages.
-  - Optional HMD: check lines, corners and labels crossing native instruments.
-    Overlaps should retain 40% opacity and clear on the next display refresh.
-  - Sweep power from idle to full. Check dial tick alignment, moving
-    needles and fuel/throttle percentages. Compare all four VL-49
-    turbine panels and the EW-25 commanded and actual nozzle angles.
-  - Check the SFB-81 right-seat RWR and C-75 right-seat TSD on first appearance,
-    during a warning and after switching windows. If it flickers or freezes,
-    close the game and compare with LimitCopilotRendering = false.
-    On the C-75 compare the left edge of the weapons frame on both sides.
-    It should remain visible after changing cargo or weapons.
-  - UH-90: compare FWD and AFT labels with different loads, then drop
-    one and rearm. VL-49: compare both outer TSD cargo totals.
-  - SFB-81: if mixed inner racks are available, verify the combined
-    and split bays show their own selections and remaining counts.
-  - At short range check that radar shading stops at the 09B outer ring.
-    Terrain should still fill the corners. Toggle off and back on.
-  - VT-7 and A-19: select adjacent loaded stations and check bracket gaps.
-  - Helicopters: compare header baselines with title and status chips.
-    Check VL-49 outer stores for two red warning phases.
-  - On 09B check G and MAX during a turn. Verify both missile warning
-    phases and the return to HDG UP. Fire a store and check its badge.
-  - On Inverno, hold 40 km for 35 seconds, 5 km for 35 seconds, then
-    return to 40 km. Check the first zoom change for a hitch. Expect
-    terrain_KiB to settle at 43690, 32768 and 43690 with brightness 1.5.
-  - With the same settings, compare quiet flight and a busy RWR. Check
-    busy_us, quiet_us and p99_ms. Include a camera popup if available.
-  - VL-49: with center RWR, use Left Shift + ; to change the shared
-    range. Both outer TSDs should match at each setting. Use / to cycle
-    the center page and return to RWR. Check both outer stores overlays
-    with Left Ctrl + \ and confirm the maps return together.
-    UH-90 and SAH-46: cross 12 kt and 9 kt, check drift and hover mode.
-    C-75: start with the TSD preset. Check left RWR and right TSD.
-    SFB-81: check right RWR. Cycle pilot pages with ; on both aircraft.
-    Verify one independent right display initialization per cockpit.
-    AB-4: check the 60/40 wide TSD and RWR on both monitors, cycle
-    away and back, then check range, selection and missile warnings.
-  - Hold the same cockpit view for 35 seconds, toggle Left Ctrl + Home
-    for 35 seconds, then toggle back for 35 seconds with FrameSummary on.
-    Compare layout 33 with -1. Exclude -2 (missing cockpit portal).
-  - Leave the TSD for 20 seconds and return. Check terrain and any hitch.
-  - Compare MapBrightness = 1 and 1.5 on the same coastline. Check dark
-    water, terrain outside the radar cone and the visibility of symbols.
-  - Fly straight and bank over roads or coastlines at 5, 10, 20, 40 and
-    80 km. Check motion, shimmer and alignment when changing zoom.
-  - With WideTSD, PortalMFDTsdTerrain and TSDRunways on, check the main
-    runway at Maris, Feldspar and Borealis. One icon per airfield, no text.
-    Double the range: the length should halve and the width stay fixed.
-    Check cyan friendly, red enemy and gray unconfirmed icons after a
-    capture and a side change. Disabled fields and carriers should be absent.
-    At 20 km / 10.8 NM or closer, look for one dashed friendly approach
-    guide. Check both ends of a reversible runway and verify decluttering
-    around contacts, hover instruments, AB-4 and C-75 copilot displays.
-    Toggle TSDRunways off to check restoration without losing the map.
-    Compare contrast and FPS with HighResolutionTSD
-    disabled. Confirm the original map returns on Left Ctrl + Home.
-  - On FS-12 compare the tops and bottoms of the dashed TSD and solid
-    RWR rings. Check for one thin level divider across each header,
-    including below the center bracket during and after a warning.
-  - On FS-12 check the rear silhouette, exhaust proportions and alignment
-    of all seven station badges as you cycle weapons.
-  - Look for (09B) on fixed-wing TSD attachment. Check Heartland, Ignus
-    Archipelago and Inverno. Turn and change range near a coastline.
-    Compare bearings and contacts with the original using Left Ctrl + Home.
-    Select and clear a target. Check the bottom corners and VC in knots.
-    Rotorcraft should keep hover instruments. WideTSD = false restores
-    the previous layout in the extension configuration.
-  - Switch between TSD and RWR during a missile warning. The banner
-    should stay the same size and position on the same display.
-  - Check both flash phases of the TSD and RWR missile banner. Red should
-    reach the sloping edges. Check label clearance on compact displays,
-    the camera popup and copilot RWR. Confirm the warning clears.
-  - Watch moving missile circles and the helicopter drift dot for gaps
-    or changes in thickness as they move across the display.
-  - Check that the rings, ticks and crosshair stay aligned under moving
-    contacts. Cycle pages and repeat camera warnings. Watch for duplicate
-    rings or a grid left behind on the camera or TSD.
-  - Cycle countermeasures, dispense a flare and run the jammer. Compare
-    counts and ECM percentage on simultaneous RWR and rotorcraft stores
-    displays. Check that empty stations show 0 and absent ones show --.
-  - Cockpit and Q-4D: watch overlapping emitters of similar strength.
-    Small fluctuations should no longer cause rapid symbol swaps. Verify
-    lock and guidance changes take priority and lost contacts disappear.
-  - With many overlapping search contacts, check that weaker contacts in
-    clear sectors remain visible on the cockpit RWR. Cycle to another page
-    and back. The HMD should continue to show at most eight contacts.
-  - During a concentrated salvo, check that hidden missiles leave space
-    for other bearings. The cockpit and Q-4D display up to 16 symbols.
-  - Wide enhanced RWR: check SRCH, amber LOCK and red GUIDE counts. Verify
-    the central MISSILE warning leaves all counts and the status badge visible.
-    Compare the pilot, copilot and temporary EOTS warning displays.
-  - Watch a single incoming missile as its seeker signal fades. With a
-    valid warning still present, check for a single M and no count spike.
-    A missile directly above or below may give an alert without a bearing.
-  - Check respawn and aircraft changes. An unavailable receiver should
-    show RWR OFF and dashes, with no old bearings or warnings. A working
-    receiver in quiet air should show zero counts. Check countermeasure
-    quantities independently of receiver availability.
-  - Two nearby missiles: check for two M symbols even on the same bearing.
-    Three within a 15-degree sector should show two symbols and count three.
-    Three spanning 16 degrees should show all three. Check across north.
-    Check for separate rim ticks when bearings differ by more than 10
-    degrees. Bearing lines should continue behind other labels and through
-    unfilled diamonds and circles. Check for gaps around the ship symbol N.
-  - Cockpit RWR: check aircraft numbers against the HMD, A for aircraft
-    with class-only identification and U for unknowns. Check amber locks,
-    red guidance diamonds and the circled M with its line to the rim.
-    Guidance alone can trigger a banner without an M. A confirmed missile
-    can count without a separate seeker bearing. When a seeker appears,
-    its M should not double the count.
-  - Compare pilot, copilot and EOTS warning pages. Check overlapping
-    contacts, page changes, toggling and EnhancedRWR = false. Look for
-    duplicate symbols or a missing ring after returning to the native page.
-  - Compass and other cockpit status strips: check LSR/NIL, OPT/RDR,
-    FLA and NAV/GUN/A2A/A2G/EW/LOG. Look for letters crossing the button
-    edges. Change modes and toggle the extension twice to check restoration.
-  - Q-4D Hammerhead only: check lower-right Clear Glass RWR, 420 px at
-    1440p. Check hard locks, missile alerts, full map, Left Ctrl + Home,
-    respawn and switching to a crewed aircraft. RWR OFF means no receiver.
-    Q4DRWR = false disables this overlay independently.
-    Check continuous rays behind symbols, aircraft codes only when
-    identification permits, and the total in both red warning phases.
-    On VL-49 the SRC field changes to MSL when missiles are detected.
-    Guidance alone should never invent a missile count.
-  - Check the edges of HMD arrows, corners and bearing lines against sky
-    and terrain during a slow turn. Look for jagged steps, shimmer, gaps
-    at the tips or breaks where lines cross dimmed areas.
-  - KR-67 and CI-22: TSD shows heading, speed, altitude; RWR shows SRCH / LOCK /
-    GUIDE. Check amber locks, red guidance and clearance beside DEC.
-    TRK should equal LOCK plus GUIDE. Test the EOTS warning overlay too.
-  - UH-90, SAH-46 and VL-49: compare TSD flight mode with the RWR search
-    count. Check that MISSILE still takes priority on both displays.
-  - Open EOTS manually and through automatic camera switching. A search or
-    lock alone should leave the camera visible. During a MISSILE warning
-    check for a live RWR over EOTS and an unchanged neighboring display.
-    Keep the camera active: it should reappear when the warning clears.
-    Repeat while cycling pages, closing the camera, and toggling the mod.
-    CameraRWR = false disables only the temporary page.
-  - Rotate through contacts at the heading, speed, altitude, weapon and
-    countermeasure readouts. Check that overlapping corner markings fade
-    and recover as you turn, including at different zoom settings.
-  - Optional Fine Corners: pan left/right, look up/down and zoom. Check that
-    emitter IDs stay upright and edge arrows turn into class icons when
-    looking toward the measured direction. Check rear contacts never
-    appear centered while looking forward. AZ is a horizontal cue only.
-    The cockpit RWR and missile spearheads stay aircraft-relative.
-    Check up to eight separated contacts, including a confirmed FS-12 (12).
-    Lower identification quality should leave class labels or U.
-    Short solid green means outside estimated range, dashed amber inside.
-    Range uses nominal weapon options and a recent precise friendly track.
-    A gray dot means unknown. Never rely on this as a safe-distance cue.
-    A hard lock draws a short red stem. Only the symbol flashes during
-    detected missile guidance. Some launches have no guidance indication.
-  - Check map, external camera, respawn, changing seats and switching teams.
-    If permitted, repeat on a compatible host and client. Compare frame
-    times in a busy mission with Left Ctrl + Home on/off. HmdContacts = false
-    disables just the new overlay. Check for stale symbols after disconnect.
-  - Spawn and respawn without cycling countermeasures. Check for the
-    custom icon and centered readout as soon as the displays attach.
-  - Physical HMD: cycle FLARE, CHAFF, JAMMER and DECOY. Check the single
-    thin icon and centered label, count, percentage and XMIT countdown.
-    Toggle Left Ctrl + Home
-    without changing selection. HmdIcons = false restores original art.
-  - Physical HMD: compare ready CHAFF and DECOY icons, labels and counts
-    with FLARE and JAMMER. Empty stays grey and XMIT stays yellow.
-  - Cycle available countermeasures on the VL-49, wide RWRs and copilot
-    displays. The active side highlight should follow the outer arc.
-  - Check page swaps and both seats where available. UFO and modded
-    aircraft are excluded.
-  - UH-90: compare both turbines, shafts and fans. Check the two stores
-    panels, door guns, cargo and native status buttons. Compare heat,
-    fuel and collective. Hover: the cyan dot shows ground velocity with
-    nose up, 2.5 kt per ring. Amber means beyond 5 kt. The display changes
-    to cruise above 12 kt ground speed and returns to hover below 9 kt.
-  - SAH-46: verify turbines, tail duct, turret, stub pylons, bay and tip
-    selections. Check the drift dot, target card and RWR readability.
-  - VL-49: center RADAR defaults to RWR locally. Verify page cycling,
-    live wing tilt, four turbine/prop strips and mirrored outer stores.
-    Cycling away from TSD dismisses stores. Verify the missile warning
-    with stores open. Toggle off to check restoration.
-  - CI-22 and KR-67: select and clear a target. Both TSD rows and the
-    fuel bar should fill the width whenever the target card disappears.
-    Check BASE in KM or NM, ETE, END, ground speed, vertical speed and throttle.
-    Check RWR signal, threat state, relative bearing, CM mode and selection.
-  - Check range buttons against the RWR title, AIR against the TGT FT
-    value, and the full fuel bar against the curved scope boundary.
-  - Check heading digits, degrees, negative values, warning banners and
-    small labels on pilot and copilot displays. Change pages and loadouts.
-    Left Ctrl + Home should restore the original fonts and materials.
-  - Wide TSD/RWR: check that thin underlines follow the scope with an
-    even gap and paired headings are level. Check PRIMARY during a lock.
-  - FS-12: compare TGT FT and CONTACTS baselines. Cycle gun, missile and
-    bomb icons. Check for black rectangles, clipping or blurred outlines.
-  - KR-67: check both wingtips and all ten stations inside the rounded
-    frame. Cycle weapons and check the name, centered icon and quantity.
-  - Check for a single outer frame with no extra line above or left of
-    the aircraft silhouette on the weapon display.
-  - EW-25: check the weapon frame above the switches on both sides.
-    Sweep the nozzle through full travel. Check the center frame, amber
-    command marker and green angle pointer. Toggle original displays.
-  - SFB-81: compare combined and split internal bays, both engines,
-    throttle and RPM. Check that the frame clears the upper switches.
-  - C-75: compare both heat gauges, cycle between cargo and weapons,
-    check empty cargo, loaded cargo, airdrop icon and rearming. The
-    small display lists the four drop bays, nose, cargo and dorsal mount.
-    A dash means empty; report any "?" with the Station mapping log line.
-  - Set TSD range below radar range and check that the radar wedge stays
-    inside the scope. Check that MISSILE flashes in sync on TSD, RWR
-    and copilot displays at launch, stays legible and clears with the
-    warning. Check TSD alone, header clearance and ordinary track locks.
-  - AB-4: check all four engine columns, round heat gauge and overhead
-    strip: weapon, icon, quantity, FWD, AFT, HTR and WNG. Expend a
-    selected rack and rearm. Look for clipping or gaps. In a missile
-    warning the upper strip should keep showing weapons while TSD,
-    RWR and HMD warnings work. Toggle off to restore the original
-    glass and separate light. Toggle back on and check the log for
-    "AB-4 full-width weapons strip ready." once per attachment.
-  - CI-22 and KR-67: check compact rows, map alignment, compass, target
-    card, RWR warnings and CM selection. CI-22: compare prop RPM, AoA, power.
-  - T/A-30, VT-7, A-19, FS-12, FS-20: cycle weapons, expend a rack,
-    rearm and compare ammo and highlighting with the original. Check both
-    A-19 gun options. Look for clipped labels or covered status switches.
-  - FS-12: respawn and select the 20 mm cannon. Confirm the full aircraft
-    and weapon name stay centered above the four native status buttons.
-    At 1024 x 512 the logged stores area should stay 184 x 110.5.
-  - Repeat after respawning on T/A-30, VT-7, A-19 and FS-20. Check
-    the rounded Compass corners and the FS-20 status strip. On UH-90
-    and SAH-46 verify the stores readout stays aligned after moving
-    across the map, toggling the extension and respawning.
-  - EW-25: change nozzle angle. Green shows actual, amber shows command.
-    Compare both engines, both screen pairs and damage warnings.
-  - Use ; to cycle the pilot page. The SFB-81 right seat should keep
-    RWR and the C-75 right seat should keep TSD. AB-4 monitors switch
-    together. Check engine and fuel gauges,
-    C-75 cargo readout and AB-4 bay groups against the original.
-  - Toggle twice, change aircraft, exit and restart the mission. Check
-    that controls, warnings, native pages and normal graphics return.
-  - BASE is the nearest friendly airbase. ETE requires closing speed.
-    END needs a fuel-burn sample. "--" means unavailable. Hardpoint
-    positions are schematic. The Q-4D has only the separate RWR overlay.
+  Radar warning receiver (RWR): a circled M marks a missile bearing.
+  Green diamonds show perpendicular headings. RWR OFF means there is no
+  usable receiver. A missile warning temporarily covers EOTS with the RWR.
 
-Troubleshooting / reporting
-  Set CockpitFont = false in the extension config to keep the original
-  lettering with the overlays enabled. If the TTF cannot load, the
-  extension keeps the original font and writes a warning to the log.
-  In BepInEx\config\local.nuclearoption.cnoextensions.cfg set CopilotRWR,
-  Gauges or Stores to false individually with the game closed, then restart.
-  To remove, close the game and remove only the CNO-Extensions plugin
-  folder. Restore your earlier DLL if desired.
+Default controls (where fitted)
+  ;                 Cycle the left page
+  '                 Cycle the right page
+  /                 Cycle the center page
+  Left Shift + a page key changes the range.
+  Left Ctrl + Home  Toggle the add-on with FrameSummary enabled (default)
+  Left Ctrl + \     VL-49: switch the outer displays between map and stores
+  SFB-81, C-75 and AB-4 use ; for the pilot page.
 
-  Please send the aircraft, loadout, game and mod versions, steps, and
-  matching cockpit screenshots with the extension on and off. Include the
-  CNO Extensions lines and related errors from BepInEx\LogOutput.log
-  before the next launch. Remove personal information before sharing.
+Aircraft
+  CI-22, T/A-30, VT-7, A-19, FS-12, FS-20, KR-67, EW-25, SFB-81, C-75,
+  AB-4, UH-90, SAH-46 and VL-49. Vanilla Q-4D: standalone RWR only.
+
+Settings and removal
+  After the first flight, quit and edit [Display] in
+  BepInEx\config\local.nuclearoption.cnoextensions.cfg.
+  HmdContacts = false keeps the helmet free of extra emitter markers.
+  WideTSD = true and TSDRunways = true enable runways with terrain on.
+  To uninstall, close the game and remove only BepInEx\plugins\CNO-Extensions.
+  If the add-on fails to load, look for "CNO Extensions 0.15.0.0" and
+  dependency errors in BepInEx\LogOutput.log.
+
+Multiplayer
+  Check server rules. Host and clients need matching CNO-EVIL versions
+  (1.2.0 uses protocol 13). The add-on follows CNO-EVIL's active state.
+
+More details: https://github.com/dunlun/CNO-Extensions/tree/v0.15.0
