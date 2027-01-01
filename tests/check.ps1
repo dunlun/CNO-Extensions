@@ -50,7 +50,7 @@ try{
     Set-Content -LiteralPath $sample -Value ("using System; using UnityEngine; namespace CnoExtensions {"+$layout+"}") -Encoding UTF8
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /r:System.Web.Extensions.dll "/out:$out" "$PSScriptRoot\..\Runtime\RunwayMap.cs" "$PSScriptRoot\..\Runtime\RunwayLayer.cs" "$PSScriptRoot\RunwayTest.cs" $sample
     if($LASTEXITCODE){throw 'Runway test compilation failed'}
-    & $out "$PSScriptRoot\..\fleet\runways-local.js"
+    & $out "$PSScriptRoot\..\bin\runways-local.json"
     if($LASTEXITCODE){throw 'Runway tests failed'}
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/out:$out" "$PSScriptRoot\..\Runtime\FrameWindow.cs" "$PSScriptRoot\FrameWindowTest.cs"
     if($LASTEXITCODE){throw 'Frame timing test compilation failed'}

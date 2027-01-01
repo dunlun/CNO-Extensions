@@ -13,14 +13,13 @@ $installed=Join-Path $Plugins 'CNO-Extensions\CnoExtensions.dll'
 $hash=(Get-FileHash $dll).Hash
 $fontFiles='ChakraPetch-SemiBold.ttf','chakrapetch-OFL.txt'
 foreach($name in $fontFiles){
-    $fontHash=(Get-FileHash "$PSScriptRoot\fleet\fonts\$name").Hash
+    $fontHash=(Get-FileHash "$PSScriptRoot\assets\$name").Hash
     if((Get-FileHash "$PSScriptRoot\bin\$name").Hash -ne $fontHash -or
        (Get-FileHash (Join-Path (Split-Path $installed) $name)).Hash -ne $fontHash){throw "Font file mismatch: $name"}
 }
 if((Get-FileHash $installed).Hash -ne $hash){throw 'Installed and built DLLs differ.'}
 & "$PSScriptRoot\tests\Bindings.ps1" -Game $Game -Plugins $Plugins -Dll $dll
-$output=if($development){Join-Path $PSScriptRoot 'bin'}else{$PSScriptRoot}
-$archive=Join-Path $output "CNO-Extensions-$version-test.zip"
+$archive=Join-Path $PSScriptRoot "bin\CNO-Extensions-$version-test.zip"
 if(Test-Path -LiteralPath $archive){throw "Archive already exists: $archive"}
 $temp=Join-Path $PSScriptRoot ('bin\verify-'+[guid]::NewGuid().ToString('N'))
 $zip=[IO.Compression.ZipFile]::Open("$temp.zip",'Create')

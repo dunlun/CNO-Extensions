@@ -13,7 +13,7 @@ The weapons display shows stations, selection and ammunition. Use the game's low
 On the KR-67, `[Display] EngineFuel` defaults to true:
 - `EngineFuel` adds fuel percentage and measured mass loss per minute to the left engine gauge, and endurance (hours:minutes) and RTB margin (minutes) to the right. After five seconds, the estimate uses recent fuel loss including leaks. RTB margin subtracts a direct flight to the nearest friendly base at current ground speed and a five-minute reserve. Negative values mean the reserve is at risk. Missing estimates show `--`.
 
-The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compares HMD missile cues. Related `[Display]` settings:
+Defensive cues and weapon names are configurable under `[Display]`:
 
 - `RWRBeams = true`: Green diamonds mark perpendicular headings for displayed missile bearings. Before a warning, the primary hard lock supplies the reference. No bearing means no steering cue. The diamonds do not confirm a radar notch. Motion chevrons require warning kinematics; seeker signal strength alone cannot establish closure.
 - `HmdFlight = true`: Low selected flares (eight or fewer) and inward spearheads with upright M labels. CNO-EVIL's physical `MISSILE` and `PITBULL` messages move below the reticle. Other EW cues retain their compass position. Text depends on CNO-EVIL's `EnableHUDEWCues` and its threat priority. Spearheads can appear without text. Missile counts remain on the cockpit RWR.
@@ -23,15 +23,15 @@ The [defensive avionics preview](fleet/defense.html) illustrates RWR C and compa
 
 Cockpit readings follow Nuclear Option's Metric or Imperial setting automatically. Aircraft speed and closure use km/h or knots, altitude uses metres or feet, vertical speed uses m/s or ft/min, and map scales use km or nautical miles. The zoom distances and hover thresholds stay fixed. Engine dials use kW and kN or hp and lbf. Diagnostic logs keep kilometres for comparison across flights.
 
-`[Display] TSDRunways = true` enables [C · Approach](fleet/runways.html) on wide TSDs with terrain enabled. Each fixed field shows one runway, preferring the longest landing strip. Its length and orientation follow the actual endpoints. Width stays fixed, and the threshold bars drop out when the symbol is too short. Cyan outlines indicate friendly fields, red pointed ends indicate the opposing side and gray rails indicate unconfirmed control. The layer yields to cockpit readings and contacts. Disabled fields and moving decks are omitted.
+`[Display] TSDRunways = true` shows runways on wide TSDs with terrain enabled. Each fixed field shows one runway, preferring the longest landing strip. Its length and orientation follow the actual endpoints. Width stays fixed, and the threshold bars drop out when the symbol is too short. Cyan outlines indicate friendly fields, red pointed ends indicate the opposing side and gray rails indicate unconfirmed control. The layer yields to cockpit readings and contacts. Disabled fields and moving decks are omitted.
 
-At a TSD range setting of 20 km (10.8 NM) or less, a dashed 5 km (2.7 NM) line extends from the nearest visible friendly landing runway. Reversible runways use the nearer end. This is a geometric reference only; check landing clearance and runway condition separately. The plugin reads live airfields locally and shares one survey per second across displays. The browser preview uses local example missions only.
+At a TSD range setting of 20 km (10.8 NM) or less, a dashed 5 km (2.7 NM) line extends from the nearest visible friendly landing runway. Reversible runways use the nearer end. This is a geometric reference only; check landing clearance and runway condition separately. The plugin reads live airfields locally and shares one survey per second across displays.
 
-`TSDContactData = true` in `[Display]` enables [B3](fleet/target-vectors.html) on fixed-wing 09B maps. Ground speed is normally centered above each eligible hostile aircraft and altitude MSL below. The selected readings and 30-second ground track use the thin selection ring's green. Crossbars mark 10 and 20 seconds where space permits. The arrow assumes constant horizontal velocity. Other readings match each aircraft symbol. Only visible, live, located tracks with recent precise observations qualify. Readings expire within four seconds of their sample; missing velocity also hides the vector.
+`TSDContactData = true` in `[Display]` enables track readings on wide fixed-wing maps. Ground speed is normally centered above each eligible hostile aircraft and altitude MSL below. The selected readings and 30-second ground track use the thin selection ring's green. Crossbars mark 10 and 20 seconds where space permits. The arrow assumes constant horizontal velocity. Other readings match each aircraft symbol. Only visible, live, located tracks with recent precise observations qualify. Readings expire within four seconds of their sample; missing velocity also hides the vector.
 
-[Display settings for TSD readings](fleet/customization.html): `TSDSelectedTextPercent` and `TSDOtherTextPercent` in `[Display]` independently scale the speed and altitude text. Both default to `100` (original size) and accept integers from `90` to `130`. Symbols, rings, vectors and corner text keep their original sizes.
+`TSDSelectedTextPercent` and `TSDOtherTextPercent` in `[Display]` independently scale the speed and altitude text. Both default to `100` (original size) and accept integers from `90` to `130`. Symbols, rings, vectors and corner text keep their original sizes.
 
-[Hybrid D](fleet/formation.html) gives the selected track first choice of space. It checks speed and altitude separately, tries small shifts and then uses a thin leader to a nearby pair. Each display remembers usable offsets as contacts move. Symbols stay at their native positions. Up to 16 aircraft can have labels; a fully occupied display can still run out of space. The browser comparison uses simulated tracks.
+The selected track gets first choice of space. The display checks speed and altitude separately, tries small shifts and then uses a thin leader to a nearby pair. Each display remembers usable offsets as contacts move. Symbols stay at their native positions. Up to 16 aircraft can have labels; a fully occupied display can still run out of space.
 
 ## Cockpit layouts and terrain
 
@@ -69,17 +69,17 @@ To reduce flicker, the cockpit and Q-4D give the previous leading visible emitte
 
 The enhanced cockpit scope considers all valid receiver contacts in priority order until 16 symbols fit. Overlapping emitters leave space for weaker contacts on other bearings. The HMD still evaluates the first 24 candidates and displays up to eight.
 
-[Salvo preview](fleet/rwr-salvo.html): the enhanced cockpit and Q-4D scopes apply the 16-symbol limit after missile grouping. Hidden missiles leave room for contacts from other directions. The preview uses 100 simulated missiles from one direction and one from the opposite direction.
+The enhanced cockpit and Q-4D scopes apply the 16-symbol limit after missile grouping. Hidden missiles leave room for contacts from other directions.
 
 Wide enhanced cockpit RWR pages show separate `SRCH`, `LOCK` and `GUIDE` counts. The center stays reserved for `MISSILE` and the native status badge stays at the right. Compact and helicopter headers retain their previous layouts.
 
 The cockpit and Q-4D count a missile once during the transition from a direct seeker signal to an existing CNO-EVIL warning. An illuminator can confirm a warned missile without providing a separate seeker bearing. Its count is retained without putting a missile symbol on the illuminator. Guidance alone still produces no missile count. Separate missiles on one bearing count individually.
 
-A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss. The preview's Receiver menu simulates both states.
+A working receiver with no contacts shows zero counts. A missing, disabled or mismatched receiver shows `RWR OFF` and `--` for unavailable counts. The extension clears its cached contacts and guidance warning on receiver loss.
 
-[Close pair preview](fleet/rwr-close-pair.html): the enhanced cockpit and Q-4D keep two M symbols even on identical bearings. Overlapping symbols shift along their bearings for clearance. A further missile is hidden if it fits within a 15° sector with two already displayed missiles. Counts include hidden contacts. The cockpit rim ticks within about 9° merge independently. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
+The enhanced cockpit and Q-4D keep two M symbols even on identical bearings. Overlapping symbols shift along their bearings for clearance. A further missile is hidden if it fits within a 15° sector with two already displayed missiles. Counts include hidden contacts. The cockpit rim ticks within about 9° merge independently. Threat symbols have transparent interiors, with continuous bearing lines underneath. The primary emitter readout retains its permitted ID even when a missile obscures its symbol.
 
-The cockpit RWR uses [01 Open Scope](fleet/rwr-concepts.html) with [04 Bearing Line](fleet/rwr-missiles.html). The previews use simulated signals. In flight, the add-on reads the existing CNO-EVIL receiver and warning feed. A red circled M connects to a rim tick only when a missile bearing is available. Guidance can trigger the warning banner on its own. Numeric aircraft codes require classification and a located high-tier track. Overlapping contacts yield to missiles, guidance and locks in that order. Counts include hidden symbols.
+The cockpit RWR reads the existing CNO-EVIL receiver and warning feed. A red circled M connects to a rim tick only when a missile bearing is available. Guidance can trigger the warning banner on its own. Numeric aircraft codes require classification and a located high-tier track. Overlapping contacts yield to missiles, guidance and locks in that order. Counts include hidden symbols.
 
 Set `EnhancedRWR = false` to restore the previous cockpit scope. The standalone Q-4D overlay is independent. See [TESTING.txt](TESTING.txt) for installation, supported aircraft, controls and rollback.
 
@@ -115,38 +115,14 @@ The extension adds no network messages or host-side services. Multiplayer requir
 
 ## Building, testing and artwork
 
-The physical HMD keeps one active countermeasure readout. `HmdIcons = false` restores the original artwork. `Runtime/HmdIcons.png` is the transparent 1024×256 canvas exported by `fleet/hmd.html?atlas` in FLARE, CHAFF, ECM, DECOY order.
+Run `.\tests\check.ps1` for the offline suite. To include the installed maps, use UnityPy to generate the optional local test data first: `python -B tests/RunwayExamples.py "<game folder>\NuclearOption_Data"`. The test reads `bin/runways-local.json` when present. See [performance notes](PERFORMANCE.md) for additional cockpit geometry checks.
 
-Run `.\tests\check.ps1` for the offline suite. Build and install with `.\build.ps1 -Install` while the game is closed. Run `.\package.ps1` to check the installed DLL, reflected bindings and embedded artwork, then create the four-file tester ZIP. Four-part development versions go under `bin\`. Both build and package scripts accept `-Game` for a different Steam library and `-Plugins` for a mod installer profile's plugins directory.
-Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](fleet/fonts/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
+Run `.\build.ps1` to build under `bin\`. Add `-Install` to install while the game is closed. Run `.\package.ps1` to check the installed DLL, reflected bindings and embedded artwork, then create the four-file tester ZIP under `bin\`. Both scripts accept `-Game` for a different Steam library and `-Plugins` for a mod installer profile's plugins directory.
 
-The DLL embeds `Runtime/Rear.png`. Export the 2560×2400 canvas in `fleet/atlas.html` at device scale 1. The ten views fill two columns of five in `Runtime/Fleet.cs` order; AB-4 uses the native bay diagram and a separate weapon strip.
+Keep `ChakraPetch-SemiBold.ttf` and `chakrapetch-OFL.txt` beside the DLL. The font is distributed under the [SIL Open Font License](assets/chakrapetch-OFL.txt). `CockpitFont = false` restores the original lettering.
 
-The UH-90, SAH-46 and VL-49 use `Runtime/Rotor.png`, the transparent 1200×900 canvas from `fleet/rotor-atlas.html`. Preview the layouts in `fleet/rotor.html`. The VL-49 starts with center RWR when the configured center page is RADAR. `Left Ctrl + \` toggles its mirrored outer TSDs between map and stores. `OuterStores` is configurable.
+The DLL embeds three image sheets from `assets/`:
 
-<details>
-<summary>Historical FS-12 development notes (0.1.x, in Russian)</summary>
-
-Local plugin for Nuclear Option, BepInEx 5 and CNO-EVIL 1.2.0. Reference cockpit: FS-12 (`tacScreen_fighter1`), `PortalMFD` preset.
-
-## Установка и управление
-
-Запустить `.\build.ps1` из PowerShell. Для копирования сборки в игру использовать `.\build.ps1 -Install` при закрытой игре. Для другой библиотеки Steam указать `-Game 'путь к Nuclear Option'`. Сборка использует системный компилятор .NET Framework и ссылки на библиотеки установленной игры.
-
-**Левый Ctrl + F10** в кабине переключает дополнительные слои до конца сеанса. В `BepInEx\config\local.nuclearoption.cnoextensions.cfg` можно изменить сочетание, отключить разделители (`Separators`), нижнюю панель (`Stores`) или весь плагин (`Enabled`). Чтобы удалить плагин, при закрытой игре уберите `BepInEx\plugins\CNO-Extensions\CnoExtensions.dll`.
-
-## Индикация
-
-- TSD: курс, приближённая приборная скорость по плотности воздуха, барометрическая шкала высоты в футах относительно уровня моря, Мах, нормальная перегрузка и максимум за время работы слоя. `END` — оценка оставшегося времени по расходу топлива за интервалы по пять секунд. `BASE` и `ETE` — ближайшая база своей стороны и время по текущей скорости сближения. Высота и скорость сближения цели берутся из доступного контакта TSD. Карточку цели рисует CNO-EVIL.
-- RWR: основная угроза по силе сигнала, число источников и сопровождений, относительный пеленг, отметки на 3 и 9 часах. `OTH` объединяет прочие и нераспознанные источники. `PRG` — запущенная программа контрмер CNO-EVIL. `DECOY RDY` означает наличие ловушек. Значения недоступных станций отображаются как `--`.
-- Экран вооружения: вид сзади, выбранная станция, боезапас и спрайт из `WeaponInfo.weaponIcon`. Позиции идут слева направо по локальной координате узла. На месте пустой подвески стоит прочерк. При недоступной панели или выборе груза сохраняется исходная индикация.
-
-В версии `0.1.1` плагин скрывает штатные надписи и изображения `WeaponCMStatus` на нижнем экране FS-12 после отрисовки своего слоя. При отключении он восстанавливает только те элементы, которые сам скрыл. Счётчик `native graphics` в журнале показывает, сколько элементов найдено (ожидается 10).
-
-## Проверка в игре
-
-В одиночном вылете на FS-12 выбрать TSD и RWR. Проверить переключение оружия, контрмер, страниц и возврат на исходные страницы. Сравнить экраны с включённым и выключенным слоем. Проверить, что ряд `LSR / RDR / FLA / NAV` остаётся читаемым. В `BepInEx\LogOutput.log` искать `CNO Extensions`, строки `Attached`, `Stores attached`, `physical mounts` и сообщения об ошибках.
-
-`FS12.html` и файлы изображений — отдельный макет с демонстрационными данными. Игра для работы плагина их не читает.
-
-</details>
+- `HmdIcons.png`: FLARE, CHAFF, ECM and DECOY in that order. `HmdIcons = false` restores the original artwork.
+- `Rear.png`: ten fixed-wing views in two columns of five, in `Runtime/Fleet.cs` order. The AB-4 uses the native bay diagram and a separate weapon strip.
+- `Rotor.png`: UH-90, SAH-46 and VL-49. The VL-49 starts with center RWR when the configured center page is RADAR. `Left Ctrl + \` toggles its mirrored outer TSDs between map and stores. `OuterStores` is configurable.

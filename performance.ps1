@@ -25,7 +25,7 @@ $sessions=@(foreach($file in ($paths | Sort-Object LastWriteTime -Descending)){
     }
 })
 $json=ConvertTo-Json -InputObject $sessions -Compress -Depth 4
-$template=Get-Content "$PSScriptRoot\performance-template.html" -Raw -Encoding UTF8
+$template=Get-Content "$PSScriptRoot\assets\performance-template.html" -Raw -Encoding UTF8
 $output=Join-Path $PSScriptRoot 'flight-report.html'
 Set-Content -LiteralPath $output -Value $template.Replace('/*records*/[]',$json) -Encoding UTF8
 Write-Output "$($sessions.Count) unique logs with frame summaries: $output"

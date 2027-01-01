@@ -78,7 +78,7 @@ try{
         foreach($file in $resources){
             $stream=$built.GetManifestResourceStream($file)
             try{
-                $expected=(Get-FileHash -LiteralPath "$PSScriptRoot\..\Runtime\$file").Hash
+                $expected=(Get-FileHash -LiteralPath "$PSScriptRoot\..\assets\$file").Hash
                 if((Get-FileHash -InputStream $stream).Hash -ne $expected){throw "Embedded artwork mismatch: $file"}
             }finally{$stream.Dispose()}
         }

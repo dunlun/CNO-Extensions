@@ -1,4 +1,4 @@
-"""Generate local data for fleet/runways.html with UnityPy, without running the game.
+"""Generate optional runway test data with UnityPy, without running the game.
 
 python -B tests/RunwayExamples.py <NuclearOption_Data>
 Only static scene runway geometry and sample mission starting teams are used.
@@ -127,8 +127,9 @@ def main(root):
     maps = [extract(root, i, title, missions[title]) for i, title in examples]
     if [len(bases) for bases in maps] != [8, 9, 16]:
         raise ValueError("Check airfield references against the installed game")
-    dest = Path(__file__).resolve().parents[1]/"fleet/runways-local.js"
-    dest.write_text("window.runwayExamples="+json.dumps(maps, separators=(',', ':'))+";\n", encoding="utf-8")
+    dest = Path(__file__).resolve().parents[1]/"bin/runways-local.json"
+    dest.parent.mkdir(exist_ok=True)
+    dest.write_text(json.dumps(maps, separators=(',', ':'))+"\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

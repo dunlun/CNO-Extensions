@@ -21,10 +21,11 @@ $references += "/reference:$dependency"
 $sources = (Get-ChildItem "$PSScriptRoot\Runtime\*.cs").FullName
 $out = New-Item -ItemType Directory -Force "$PSScriptRoot\bin"
 $dll = Join-Path $out.FullName 'CnoExtensions.dll'
-& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$PSScriptRoot\Runtime\Rear.png,Rear.png" "/resource:$PSScriptRoot\Runtime\Rotor.png,Rotor.png" "/resource:$PSScriptRoot\Runtime\HmdIcons.png,HmdIcons.png" "/out:$dll" @references @sources
+$assets = Join-Path $PSScriptRoot 'assets'
+& $compiler /nologo /noconfig /nostdlib /target:library /optimize+ /codepage:65001 "/resource:$assets\Rear.png,Rear.png" "/resource:$assets\Rotor.png,Rotor.png" "/resource:$assets\HmdIcons.png,HmdIcons.png" "/out:$dll" @references @sources
 if ($LASTEXITCODE) { throw 'Build failed; game files unchanged.' }
 $fontFiles='ChakraPetch-SemiBold.ttf','chakrapetch-OFL.txt'
-foreach($name in $fontFiles){Copy-Item -LiteralPath "$PSScriptRoot\fleet\fonts\$name" -Destination $out.FullName -Force}
+foreach($name in $fontFiles){Copy-Item -LiteralPath "$assets\$name" -Destination $out.FullName -Force}
 [Reflection.AssemblyName]::GetAssemblyName($dll).FullName
 if ($Install) {
     if (Get-Process NuclearOption -ErrorAction SilentlyContinue) { throw 'Close Nuclear Option before installing.' }

@@ -4,6 +4,18 @@
 
 In *Nuclear Option*, you can read speed and altitude beside tracked aircraft, line up with a friendly runway, and check missile bearings and countermeasures on the existing cockpit screens. The helmet display keeps emitter labels off by default. Readings follow your Metric or Imperial setting.
 
+## In-game previews
+
+[![FS-12 cockpit with a heading-up tactical map on the left and radar warning receiver on the right](assets/screenshots/fs-12-displays.jpg)](assets/screenshots/fs-12-displays.jpg?raw=true)
+
+<p align="center">
+  <a href="assets/screenshots/fs-12-weapons.jpg?raw=true"><img width="32%" src="assets/screenshots/fs-12-weapons.jpg" alt="FS-12 weapons panel showing selected hardpoints and ammunition"></a>
+  <a href="assets/screenshots/helmet-display.jpg?raw=true"><img width="32%" src="assets/screenshots/helmet-display.jpg" alt="Helmet display with flare count and AGR-24 Kingpin readout over snow-covered mountains"></a>
+  <a href="assets/screenshots/sah-46-hover.jpg?raw=true"><img width="32%" src="assets/screenshots/sah-46-hover.jpg" alt="SAH-46 cockpit in hover mode with engine gauges, tactical map and weapons display"></a>
+</p>
+
+Select an image to enlarge it. Below the FS-12 map and RWR: the weapons panel, helmet display and SAH-46 hover instruments.
+
 **[Download 0.15.0 for Windows x64](https://github.com/dunlun/CNO-Extensions/releases/download/v0.15.0/CNO-Extensions-0.15.0-test.zip)** · [Release notes and test status](https://github.com/dunlun/CNO-Extensions/releases/tag/v0.15.0)
 
 ## Install

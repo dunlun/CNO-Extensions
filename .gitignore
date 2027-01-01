@@ -1,6 +1,10 @@
 /bin/
 /obj/
+/CNO-Extensions-*.zip
 /flight-report.html
-/fleet/terrain-local.png
-/fleet/terrain-local-*.png
-/fleet/runways-local.js
+/fleet/
+/previews/
+__pycache__/
+*.pyc
+*.log
+*.cfg

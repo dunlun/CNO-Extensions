@@ -203,8 +203,7 @@ namespace CnoExtensions {
         public class Example { public float[][] strips {get;set;} }
         static void Examples(string file){
             if(!File.Exists(file))return;
-            string data=File.ReadAllText(file).Trim();
-            var maps=new JavaScriptSerializer().Deserialize<Example[][]>(data.Substring(data.IndexOf('=')+1).TrimEnd(';'));
+            var maps=new JavaScriptSerializer().Deserialize<Example[][]>(File.ReadAllText(file));
             var chart=new HybridLabels();
             var p=new Panel{W=421.4847f,H=296};
             var list=new List<Airstrip>(1);
